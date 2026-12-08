@@ -12,6 +12,8 @@ public partial class Dashboard : Control
     private Label report = null!;
     private OptionButton taxPolicy = null!;
     private Button endMonth = null!;
+    private Label saveStatus = null!;
+    private SaveSlot saveSlot = null!;
 
     public override void _Ready()
     {
@@ -20,12 +22,16 @@ public partial class Dashboard : Control
         report = GetNode<Label>("%Report");
         taxPolicy = GetNode<OptionButton>("%TaxPolicy");
         endMonth = GetNode<Button>("%EndMonth");
+        saveStatus = GetNode<Label>("%SaveStatus");
+        saveSlot = new SaveSlot(ProjectSettings.GlobalizePath("user://harbor-recovery.svrn"));
 
         taxPolicy.AddItem("Tax relief", (int)TaxPolicy.Relief);
         taxPolicy.AddItem("Baseline", (int)TaxPolicy.Baseline);
         taxPolicy.AddItem("Tax increase", (int)TaxPolicy.Increase);
         taxPolicy.Select(1);
         endMonth.Pressed += ResolveMonth;
+        GetNode<Button>("%Save").Pressed += Save;
+        GetNode<Button>("%Load").Pressed += Load;
         GetNode<Button>("%Restart").Pressed += Restart;
         Refresh(campaign.Snapshot);
     }
@@ -35,11 +41,50 @@ public partial class Dashboard : Control
         var policy = (TaxPolicy)taxPolicy.GetSelectedId();
         Refresh(campaign.EndMonth(policy));
         taxPolicy.Select(1);
+        saveStatus.Text = "";
+    }
+
+    private void Save()
+    {
+        try
+        {
+            saveSlot.Write(campaign, (TaxPolicy)taxPolicy.GetSelectedId());
+            saveStatus.Text = "Campaign saved.";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            saveStatus.Text = "Could not write the save file.";
+        }
+    }
+
+    private void Load()
+    {
+        try
+        {
+            var (save, recoveredBackup) = saveSlot.Read();
+            campaign = save.Campaign;
+            taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingPolicy));
+            Refresh(campaign.Snapshot);
+            saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
+        }
+        catch (FileNotFoundException)
+        {
+            saveStatus.Text = "No saved campaign yet.";
+        }
+        catch (InvalidDataException error)
+        {
+            saveStatus.Text = error.Message;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            saveStatus.Text = "Could not read the save file.";
+        }
     }
 
     private void Restart()
     {
         campaign = new Campaign(ScenarioSeed);
+        saveStatus.Text = "";
         taxPolicy.Select(1);
         Refresh(campaign.Snapshot);
     }

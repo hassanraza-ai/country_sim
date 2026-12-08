@@ -27,4 +27,4 @@ jobs:
           editor=$(find "$RUNNER_TEMP/godot" -type f -name "Godot_*_mono_linux*64" -executable -print -quit)
           test -n "$editor"
           "$editor" --headless --path game --editor --import --quit
-          "$editor" --headless --path game --script res://tests/dashboard_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/sovereign-smoke" "$editor" --headless --path game --script res://tests/dashboard_smoke.gd

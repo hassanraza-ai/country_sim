@@ -14,6 +14,9 @@ func _run() -> void:
     var policy: OptionButton = dashboard.get_node("%TaxPolicy")
     var end_month: Button = dashboard.get_node("%EndMonth")
     var restart: Button = dashboard.get_node("%Restart")
+    var save: Button = dashboard.get_node("%Save")
+    var load_save: Button = dashboard.get_node("%Load")
+    var status: Label = dashboard.get_node("%SaveStatus")
     var opening_overview := overview.text
 
     if not "Month 1 of 12" in opening_overview:
@@ -26,7 +29,48 @@ func _run() -> void:
         fail("The dashboard did not resolve January with tax relief.")
         return
 
-    for month in range(11):
+    var february_overview := overview.text
+    var january_report := report.text
+    policy.select(2)
+    save.pressed.emit()
+    if status.text != "Campaign saved.":
+        fail("The dashboard could not save February.")
+        return
+
+    end_month.pressed.emit()
+    var march_overview := overview.text
+    var february_report := report.text
+    save.pressed.emit()
+    if status.text != "Campaign saved.":
+        fail("The dashboard could not replace its manual save.")
+        return
+
+    restart.pressed.emit()
+    load_save.pressed.emit()
+    if status.text != "Campaign loaded." or overview.text != march_overview:
+        fail("The dashboard could not load its latest save after restarting.")
+        return
+
+    var damaged := FileAccess.open("user://harbor-recovery.svrn", FileAccess.WRITE)
+    if damaged == null:
+        fail("The test could not simulate a damaged save.")
+        return
+    damaged.store_string("damaged save")
+    damaged.close()
+    load_save.pressed.emit()
+    if status.text != "Loaded the previous save." or overview.text != february_overview:
+        fail("The dashboard did not recover the previous save.")
+        return
+    if report.text != january_report or policy.selected != 2:
+        fail("The recovered campaign did not restore the report and the queued policy.")
+        return
+
+    end_month.pressed.emit()
+    if overview.text != march_overview or report.text != february_report:
+        fail("The recovered campaign diverged on its next month.")
+        return
+
+    for month in range(10):
         end_month.pressed.emit()
     if not (end_month.disabled and policy.disabled and "Campaign complete" in overview.text):
         fail("The campaign did not stop after twelve months.")

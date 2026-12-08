@@ -12,4 +12,4 @@
 | --- | --- |
 | [0001 · Godot 4 .NET](adr/0001-godot.md) | Selected for the greybox |
 | [0002 · C# simulation core](adr/0002-simulation-core.md) | Accepted |
-| [0003 · Save format](adr/0003-save-format.md) | Proposed, pending benchmarks |
+| [0003 · Save format](adr/0003-save-format.md) | Implemented for Harbor Recovery |

@@ -33,11 +33,11 @@ public sealed record CampaignSnapshot(
 public sealed class Campaign
 {
     private readonly Scenario scenario;
-    private readonly ulong seed;
+    private readonly List<TaxPolicy> resolvedPolicies = [];
 
     public Campaign(ulong seed)
     {
-        this.seed = seed;
+        Seed = seed;
         scenario = Scenario.HarborRecovery;
         Snapshot = new CampaignSnapshot(
             scenario.Name, scenario.Country, new DateOnly(scenario.StartYear, scenario.StartMonth, 1),
@@ -45,6 +45,9 @@ public sealed class Campaign
     }
 
     public CampaignSnapshot Snapshot { get; private set; }
+
+    internal ulong Seed { get; }
+    internal IReadOnlyList<TaxPolicy> ResolvedPolicies => resolvedPolicies;
 
     public CampaignSnapshot EndMonth(TaxPolicy policy)
     {
@@ -77,13 +80,14 @@ public sealed class Campaign
             PublicDebt = Round(Snapshot.PublicDebt - balance),
             LastReport = report,
         };
+        resolvedPolicies.Add(policy);
         return Snapshot;
     }
 
     private double MonthlyDemandSample(int turn)
     {
         // SplitMix64 finalizer over a seed and turn counter. The sample needs no mutable RNG state.
-        ulong value = unchecked(seed + 0x9E3779B97F4A7C15UL * ((ulong)turn + 1));
+        ulong value = unchecked(Seed + 0x9E3779B97F4A7C15UL * ((ulong)turn + 1));
         value = unchecked((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9UL);
         value = unchecked((value ^ (value >> 27)) * 0x94D049BB133111EBUL);
         value ^= value >> 31;
