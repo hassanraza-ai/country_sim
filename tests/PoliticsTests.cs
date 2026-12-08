@@ -12,7 +12,7 @@ public sealed class PoliticsTests
         campaign.EndMonth(TaxPolicy.Relief);
 
         var groups = campaign.PoliticsSnapshot!.Groups;
-        Assert.Equal(6, groups.Count);
+        Assert.Equal(6, groups.Length);
         var business = Assert.Single(groups, group => group.Id == "FIRM");
         var publicService = Assert.Single(groups, group => group.Id == "PUB");
         Assert.True(business.TaxEffect > 0);
