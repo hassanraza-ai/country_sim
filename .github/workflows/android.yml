@@ -1,0 +1,81 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'game/**'
+      - 'core/**'
+      - 'data/**'
+      - 'tools/android-smoke.sh'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      XDG_CONFIG_HOME: ${{ runner.temp }}/godot-config
+      XDG_DATA_HOME: ${{ runner.temp }}/godot-data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android build tools
+        run: sdkmanager 'build-tools;35.0.1' 'platforms;android-35' 'platform-tools'
+      - name: Install Godot .NET and Android templates
+        run: |
+          release=4.6.3-stable
+          base="https://github.com/godotengine/godot-builds/releases/download/$release"
+          curl -fsSL --retry 2 "$base/Godot_v${release}_mono_linux_x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          editor=$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_*_mono_linux*64' -executable -print -quit)
+          test -n "$editor"
+          echo "GODOT_EDITOR=$editor" >> "$GITHUB_ENV"
+
+          curl -fsSL --retry 2 "$base/Godot_v${release}_mono_export_templates.tpz" -o "$RUNNER_TEMP/godot-templates.zip"
+          unzip -q "$RUNNER_TEMP/godot-templates.zip" templates/android_debug.apk -d "$RUNNER_TEMP/godot-templates"
+          template_dir="$XDG_DATA_HOME/godot/export_templates/4.6.3.stable.mono"
+          mkdir -p "$template_dir"
+          mv "$RUNNER_TEMP/godot-templates/templates/android_debug.apk" "$template_dir/"
+      - name: Export and inspect the debug APK
+        run: |
+          mkdir -p "$XDG_CONFIG_HOME/godot"
+          cat > "$XDG_CONFIG_HOME/godot/editor_settings-4.6.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          SETTINGS
+          dotnet build game/Sovereign.Game.sln -m:1 --disable-build-servers
+          "$GODOT_EDITOR" --headless --path game --editor --import
+          "$GODOT_EDITOR" --headless --path game --export-debug "Android Debug" "$RUNNER_TEMP/sovereign-debug.apk"
+          apk="$RUNNER_TEMP/sovereign-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
+          cat "$RUNNER_TEMP/apk-badging.txt"
+          if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/apk-badging.txt"; then
+            exit 1
+          fi
+          unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libgodot_android.so'
+          unzip -Z1 "$apk" | grep -Fx 'lib/x86_64/libgodot_android.so'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-android-debug
+          path: ${{ runner.temp }}/sovereign-debug.apk
