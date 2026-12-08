@@ -33,20 +33,18 @@ public static class CampaignSave
 
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
-        writer.WriteArrayHeader(4);
+        bool containsWorld = campaign.RulesVersion >= Campaign.WorldSaveVersion;
+        writer.WriteArrayHeader(containsWorld ? 5 : 4);
         writer.Write(campaign.World.ScenarioId);
         writer.Write(campaign.Seed);
         WriteDecision(ref writer, pendingDecision, campaign.SupportsTrade);
-        if (campaign.RulesVersion >= Campaign.WorldSaveVersion)
+        writer.WriteArrayHeader(campaign.ResolvedDecisions.Count);
+        foreach (CampaignDecision decision in campaign.ResolvedDecisions)
+            WriteDecision(ref writer, decision, campaign.SupportsTrade);
+        if (containsWorld)
         {
             var snapshot = JsonSerializer.SerializeToUtf8Bytes(campaign.World, ScenarioJsonContext.Default.WorldSnapshot);
             writer.Write(snapshot);
-        }
-        else
-        {
-            writer.WriteArrayHeader(campaign.ResolvedDecisions.Count);
-            foreach (CampaignDecision decision in campaign.ResolvedDecisions)
-                WriteDecision(ref writer, decision, campaign.SupportsTrade);
         }
         writer.Flush();
 
@@ -93,12 +91,19 @@ public static class CampaignSave
                 throw new InvalidDataException("The save payload exceeds the supported size.");
 
             var reader = new MessagePackReader(unpacked.AsMemory(0, length));
-            if (reader.ReadArrayHeader() != 4 || reader.ReadString() != Scenario.HarborRecovery.Id)
+            if (reader.ReadArrayHeader() != (containsWorld ? 5 : 4) || reader.ReadString() != Scenario.HarborRecovery.Id)
                 throw new InvalidDataException("The save scenario is not supported.");
 
             ulong seed = reader.ReadUInt64();
             bool includesTariff = rulesVersion >= Campaign.TradeRulesVersion;
             var pendingDecision = ReadDecision(ref reader, includesTariff);
+            int turns = reader.ReadArrayHeader();
+            if (turns > Scenario.HarborRecovery.DurationMonths)
+                throw new InvalidDataException("The save contains too many months.");
+            var history = new CampaignDecision[turns];
+            for (int turn = 0; turn < turns; turn++)
+                history[turn] = ReadDecision(ref reader, includesTariff);
+
             Campaign campaign;
             if (containsWorld)
             {
@@ -109,17 +114,13 @@ public static class CampaignSave
                     ?? throw new InvalidDataException("The save is missing its world state.");
                 if (json.Read())
                     throw new InvalidDataException("The saved world contains unexpected data.");
-                campaign = new Campaign(seed, rulesVersion, world);
+                campaign = new Campaign(seed, rulesVersion, world, history);
             }
             else
             {
                 campaign = new Campaign(seed, rulesVersion);
-                int turns = reader.ReadArrayHeader();
-                if (turns > campaign.World.Calendar.DurationMonths)
-                    throw new InvalidDataException("The save contains too many months.");
-
-                for (int turn = 0; turn < turns; turn++)
-                    campaign.AdvanceMonth(ReadDecision(ref reader, includesTariff));
+                foreach (CampaignDecision decision in history)
+                    campaign.AdvanceMonth(decision);
             }
 
             if (!reader.End)

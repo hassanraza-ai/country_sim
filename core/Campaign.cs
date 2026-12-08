@@ -49,7 +49,8 @@ public sealed class Campaign
     {
     }
 
-    internal Campaign(ulong seed, byte rulesVersion, WorldSnapshot? restored = null)
+    internal Campaign(
+        ulong seed, byte rulesVersion, WorldSnapshot? restored = null, IReadOnlyList<CampaignDecision>? history = null)
     {
         Seed = seed;
         RulesVersion = rulesVersion;
@@ -60,7 +61,12 @@ public sealed class Campaign
         var calendar = new CalendarSnapshot(new DateOnly(scenario.StartYear, scenario.StartMonth, 1), 0, scenario.DurationMonths);
         var openingWorld = scenario.World.Open(scenario.Id, scenario.Name, calendar, systems);
         if (restored is not null)
+        {
             WorldSaveValidation.Validate(restored, openingWorld);
+            if (history is null || history.Count != restored.Calendar.MonthsResolved)
+                throw new InvalidDataException("The save history does not match the world calendar.");
+            resolvedDecisions.AddRange(history);
+        }
         Publish(restored ?? openingWorld);
     }
 
@@ -132,8 +138,7 @@ public sealed class Campaign
             Systems = new CountrySystems(output, Round(systems.PublicDebt - balance), report, economy, politics, trade),
         };
 
-        if (RulesVersion < WorldSaveVersion)
-            resolvedDecisions.Add(decision);
+        resolvedDecisions.Add(decision);
 
         Publish(before with
         {
