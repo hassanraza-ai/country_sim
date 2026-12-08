@@ -4,6 +4,7 @@
 - [First 90 days](16-first-90-days.md)
 - [Simulation architecture](02-simulation-architecture.md)
 - [Technology](12-technology.md)
+- [Android build and validation](android-validation.md)
 - [Design document index](../README.md#6-document-map)
 
 ## Architecture decisions
