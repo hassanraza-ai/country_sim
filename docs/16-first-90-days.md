@@ -32,6 +32,8 @@
 6. **Background simulation** + responsive UI.
 7. **Battery drain** for 1 hour of play.
 
+See the [technical-spike results](technical-spikes.md) for the economy, save-format, map, and chart measurements on Linux.
+
 ### Exit criteria
 - All spikes pass, or scope adjusted.
 - Benchmark numbers documented.
@@ -42,10 +44,10 @@
 ### Simulation
 - [ ] World state, country state, province state.
 - [ ] Calendar, turn resolver, system pipeline.
-- [ ] Seeded RNG, determinism tests.
-- [ ] Save/load with versioning.
-- [ ] Basic economy: production, labor, prices, budget.
-- [ ] Basic politics: approval, parties, election.
+- [x] Seeded RNG, determinism tests.
+- [x] Save/load with versioning.
+- [x] Basic economy: production, labor, prices, budget.
+- [x] Basic politics: approval, parties, election.
 - [ ] Basic trade: gravity flows.
 - [ ] Basic war: one theater, Lanchester combat, supply.
 - [ ] Event queue and trigger evaluator.
@@ -53,8 +55,8 @@
 ### Data
 - [ ] One country dossier (real data, fictional leaders).
 - [ ] 12 provinces.
-- [ ] 8 sectors.
-- [ ] 6 population groups.
+- [x] 8 sectors.
+- [x] 6 population groups.
 - [ ] 40 policies.
 - [ ] 30 events.
 - [ ] Balance parameter file.

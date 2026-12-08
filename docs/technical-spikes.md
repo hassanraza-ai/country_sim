@@ -20,3 +20,16 @@ Open `tools/rendering/project.godot` in Godot and run the project to inspect the
 ```sh
 "$godot_mono" --path tools/rendering --audio-driver Dummy -- --measure-rendering
 ```
+
+## Linux baseline
+
+The workflow for commit `8b60eed` recorded these measurements on the GitHub-hosted Linux runner. [Benchmark log](https://github.com/hassanraza-ai/country_sim/actions/runs/48117937518)
+
+| Workload | Median | Tail |
+| --- | ---: | ---: |
+| Monthly economy, 200 campaigns | 0.49 ms | 0.60 ms max |
+| Encode, compress, and sync 8 MiB | 31.16 ms | 36.74 ms max |
+| Read, decompress, and verify 8 MiB | 17.16 ms | 20.45 ms max |
+| Map and chart frame interval, llvmpipe | 12.51 ms | 14.59 ms p95 |
+
+The synthetic map and chart stayed under a 16.7 ms frame budget at the 95th percentile on this run. Complete the physical-device pass with real province geometry before using these figures for the Android performance gate.
