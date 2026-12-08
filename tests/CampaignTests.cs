@@ -1,0 +1,82 @@
+using Sovereign.Core;
+using Xunit;
+
+namespace Sovereign.Tests;
+
+public sealed class CampaignTests
+{
+    [Fact]
+    public void CampaignResolvesExactlyTwelveMonths()
+    {
+        var campaign = new Campaign(2025);
+        Assert.Equal(new DateOnly(2025, 1, 1), campaign.Snapshot.Month);
+        Assert.Null(campaign.Snapshot.LastReport);
+
+        for (int month = 1; month <= 12; month++)
+        {
+            Assert.False(campaign.Snapshot.IsComplete);
+            var next = campaign.EndMonth(TaxPolicy.Baseline);
+            Assert.Equal(month, next.MonthsResolved);
+            Assert.Equal(new DateOnly(2025, month, 1), next.LastReport!.Month);
+        }
+
+        var completed = campaign.Snapshot;
+        Assert.True(completed.IsComplete);
+        Assert.Equal(new DateOnly(2026, 1, 1), completed.Month);
+        Assert.Throws<InvalidOperationException>(() => campaign.EndMonth(TaxPolicy.Baseline));
+        Assert.Same(completed, campaign.Snapshot);
+    }
+
+    [Fact]
+    public void TaxReliefTradesRevenueForDemandUnderTheSameShock()
+    {
+        var relief = new Campaign(2025).EndMonth(TaxPolicy.Relief);
+        var increase = new Campaign(2025).EndMonth(TaxPolicy.Increase);
+
+        Assert.Equal(relief.LastReport!.DemandShock, increase.LastReport!.DemandShock);
+        Assert.True(relief.MonthlyOutput > increase.MonthlyOutput);
+        Assert.True(relief.LastReport.Revenue < increase.LastReport.Revenue);
+        Assert.True(relief.PublicDebt > increase.PublicDebt);
+    }
+
+    [Fact]
+    public void MonthlyReportAccountsForTheChangeInDebt()
+    {
+        var campaign = new Campaign(2025);
+        var before = campaign.Snapshot;
+        var after = campaign.EndMonth(TaxPolicy.Baseline);
+        var report = after.LastReport!;
+
+        Assert.Equal(report.Revenue - report.Spending, report.BudgetBalance, 6);
+        Assert.Equal(before.PublicDebt - report.BudgetBalance, after.PublicDebt, 6);
+        Assert.Equal(after.MonthlyOutput * report.TaxRate, report.Revenue, 6);
+        Assert.Equal(0, before.MonthsResolved);
+    }
+
+    [Fact]
+    public void SameSeedAndPoliciesReplayTheFullCampaign()
+    {
+        var first = new Campaign(2025);
+        var replay = new Campaign(2025);
+        var otherSeed = new Campaign(2026);
+
+        for (int turn = 0; turn < 12; turn++)
+        {
+            var policy = (TaxPolicy)(turn % 3);
+            Assert.Equal(first.EndMonth(policy), replay.EndMonth(policy));
+        }
+
+        Assert.NotEqual(new Campaign(2025).EndMonth(TaxPolicy.Baseline).LastReport!.DemandShock,
+            otherSeed.EndMonth(TaxPolicy.Baseline).LastReport!.DemandShock);
+    }
+
+    [Fact]
+    public void InvalidPolicyLeavesTheCampaignUnchanged()
+    {
+        var campaign = new Campaign(2025);
+        var before = campaign.Snapshot;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => campaign.EndMonth((TaxPolicy)99));
+        Assert.Same(before, campaign.Snapshot);
+    }
+}

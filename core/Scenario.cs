@@ -1,0 +1,33 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Sovereign.Core;
+
+internal sealed record Scenario(
+    string Name,
+    string Country,
+    int StartYear,
+    int StartMonth,
+    int DurationMonths,
+    double MonthlyOutput,
+    double PublicDebt,
+    double MonthlySpending,
+    double DefaultTaxRate,
+    double BaseGrowthRate,
+    double DemandResponseToTax,
+    double MonthlyDemandShock)
+{
+    public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
+
+    private static Scenario LoadHarborRecovery()
+    {
+        using var stream = typeof(Scenario).Assembly.GetManifestResourceStream("Sovereign.HarborRecovery.json")
+            ?? throw new InvalidOperationException("The Harbor Recovery scenario is missing.");
+        return JsonSerializer.Deserialize(stream, ScenarioJsonContext.Default.Scenario)
+            ?? throw new InvalidOperationException("The Harbor Recovery scenario is empty.");
+    }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(Scenario))]
+internal sealed partial class ScenarioJsonContext : JsonSerializerContext;

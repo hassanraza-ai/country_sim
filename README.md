@@ -11,6 +11,22 @@
 
 ---
 
+## Development
+
+The first greybox is **Harbor Recovery**, a one-year scenario in Lydora. Set income tax, end the month, and read the report to see how demand, tax revenue, and spending changed output and public debt.
+
+Install the .NET 8 SDK and the [Godot 4.6.3 .NET editor](https://godotengine.org/download/archive/4.6.3-stable/). From the repository root, run:
+
+```sh
+./tools/verify.sh
+```
+
+Open `game/project.godot` in the .NET editor and press **F6** with `Dashboard.tscn` open or **F5** to run the project. The core tests also run on their own with `dotnet test tests/Sovereign.Core.Tests.csproj -m:1`.
+
+See the [development documents](docs/index.md) for the slice scope, decisions, and technical gates. Work on feature branches and use pull requests into `main` once the initial scaffold is in place.
+
+---
+
 ## 1. The Pitch
 
 You are the permanent institution behind a nation — not a single president, but the accumulated will of a state. Steer its economy, negotiate its politics, manage its alliances, command its wars, and shape its culture across decades.

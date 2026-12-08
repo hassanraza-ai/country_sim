@@ -1,0 +1,14 @@
+{
+    "name": "Harbor Recovery",
+    "country": "Lydora",
+    "startYear": 2025,
+    "startMonth": 1,
+    "durationMonths": 12,
+    "monthlyOutput": 100.0,
+    "publicDebt": 120.0,
+    "monthlySpending": 20.0,
+    "defaultTaxRate": 0.18,
+    "baseGrowthRate": 0.003,
+    "demandResponseToTax": 0.2,
+    "monthlyDemandShock": 0.004
+}
