@@ -44,3 +44,16 @@ jobs:
             sudo apt-get install -y xvfb xauth libgl1-mesa-dri
           fi
           xvfb-run -a "$GODOT_EDITOR" --path tools/rendering --audio-driver Dummy -- --measure-rendering
+      - name: Capture the playable dashboard
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '2'
+        run: |
+          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
+            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/dashboard.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-dashboard-preview
+          path: ${{ runner.temp }}/dashboard.png
+          if-no-files-found: error
+          retention-days: 7
