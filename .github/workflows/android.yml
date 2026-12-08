@@ -37,8 +37,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android build tools
-        run: sdkmanager 'build-tools;35.0.1' 'platforms;android-35' 'platform-tools'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'build-tools;35.0.1 platforms;android-35 platform-tools'
       - name: Install Godot .NET and Android templates
         run: |
           release=4.6.3-stable
@@ -80,3 +81,20 @@ jobs:
         with:
           name: sovereign-android-debug
           path: ${{ runner.temp }}/sovereign-debug.apk
+      - name: Export the dashboard test fixture
+        run: |
+          sed -i 's|res://Dashboard.tscn|res://tests/DashboardSmoke.tscn|' game/project.godot
+          sed -i -e '/^exclude_filter=/d' -e 's/com.hassanraza.sovereign/com.hassanraza.sovereign.smoke/' game/export_presets.cfg
+          "$GODOT_EDITOR" --headless --path game --export-debug "Android Debug" "$RUNNER_TEMP/sovereign-smoke.apk"
+      - name: Enable KVM access on the hosted runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test APK launch, save, and recovery on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: ./tools/android-smoke.sh "$RUNNER_TEMP/sovereign-debug.apk" "$RUNNER_TEMP/sovereign-smoke.apk"

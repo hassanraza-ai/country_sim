@@ -1,13 +1,13 @@
-extends SceneTree
+extends Node
 
 
-func _initialize() -> void:
+func _ready() -> void:
     call_deferred("_run")
 
 
 func _run() -> void:
     var dashboard: Control = load("res://Dashboard.tscn").instantiate()
-    root.add_child(dashboard)
+    add_child(dashboard)
 
     var overview: Label = dashboard.get_node("%Overview")
     var report: Label = dashboard.get_node("%Report")
@@ -82,9 +82,9 @@ func _run() -> void:
         return
 
     print("Dashboard smoke test passed.")
-    quit(0)
+    get_tree().quit(0)
 
 
 func fail(message: String) -> void:
     push_error(message)
-    quit(1)
+    get_tree().quit(1)
