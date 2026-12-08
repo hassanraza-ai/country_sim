@@ -5,6 +5,8 @@ namespace Sovereign.Tests;
 
 public sealed class CampaignSaveTests
 {
+    private const string VersionOneSave = "U1ZSTgG7FzWogjCFOzCzt7tKcDlTwiAmnrCHIi4vewY3dxzMwSi1L/0gGMEAAJSvaGFyYm9yLXJlY292ZXJ5zQfpApIAAQ==";
+
     [Theory]
     [InlineData(0)]
     [InlineData(6)]
@@ -31,8 +33,7 @@ public sealed class CampaignSaveTests
     [Fact]
     public void VersionOneKeepsItsOriginalEconomyWhenLoadedAndResaved()
     {
-        const string versionOneSave = "U1ZSTgG7FzWogjCFOzCzt7tKcDlTwiAmnrCHIi4vewY3dxzMwSi1L/0gGMEAAJSvaGFyYm9yLXJlY292ZXJ5zQfpApIAAQ==";
-        var loaded = CampaignSave.Read(Convert.FromBase64String(versionOneSave));
+        var loaded = CampaignSave.Read(Convert.FromBase64String(VersionOneSave));
 
         Assert.Equal(TaxPolicy.Increase, loaded.PendingPolicy);
         Assert.Null(loaded.Campaign.EconomySnapshot);
@@ -45,6 +46,22 @@ public sealed class CampaignSaveTests
         var resumed = CampaignSave.Read(resaved).Campaign.EndMonth(loaded.PendingPolicy);
         Assert.Equal(100.873299, resumed.MonthlyOutput);
         Assert.Equal(125.590529, resumed.PublicDebt);
+    }
+
+    [Fact]
+    public void VersionTwoKeepsItsSectorEconomyWhenElectionRulesAreAdded()
+    {
+        byte[] file = Convert.FromBase64String(VersionOneSave);
+        file[4] = 2; // Version 2 used the same payload layout and checksum as version 1.
+        var loaded = CampaignSave.Read(file);
+        var latest = new Campaign(2025);
+        latest.EndMonth(TaxPolicy.Relief);
+        latest.EndMonth(TaxPolicy.Baseline);
+
+        Assert.Null(loaded.Campaign.PoliticsSnapshot);
+        Assert.Equal(latest.Snapshot, loaded.Campaign.Snapshot);
+        Assert.Equal(latest.EconomySnapshot!.Sectors.ToArray(), loaded.Campaign.EconomySnapshot!.Sectors.ToArray());
+        Assert.Equal(2, CampaignSave.Write(loaded.Campaign, loaded.PendingPolicy)[4]);
     }
 
     [Fact]

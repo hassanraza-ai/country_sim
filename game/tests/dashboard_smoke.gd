@@ -34,6 +34,11 @@ func _run() -> void:
         fail("The dashboard did not show jobs and sector output.")
         return
 
+    var politics: Label = dashboard.get_node("%PoliticsDetails")
+    if not ("Government approval" in politics.text and "Farming households" in politics.text):
+        fail("The dashboard did not show group approval.")
+        return
+
     var february_economy := economy.text
     var february_overview := overview.text
     var january_report := report.text
@@ -80,6 +85,10 @@ func _run() -> void:
         end_month.pressed.emit()
     if not (end_month.disabled and policy.disabled and "Campaign complete" in overview.text):
         fail("The campaign did not stop after twelve months.")
+        return
+
+    if not ("Election" in overview.text and "Legislative election" in report.text and "Harbor Civic Party" in report.text):
+        fail("The dashboard did not publish the election outcome.")
         return
 
     restart.pressed.emit()

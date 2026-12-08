@@ -33,7 +33,8 @@ public sealed record CampaignSnapshot(
 public sealed class Campaign
 {
     internal const byte LegacyRulesVersion = 1;
-    internal const byte CurrentRulesVersion = 2;
+    internal const byte SectorRulesVersion = 2;
+    internal const byte CurrentRulesVersion = 3;
 
     private readonly Scenario scenario;
     private readonly List<TaxPolicy> resolvedPolicies = [];
@@ -47,7 +48,8 @@ public sealed class Campaign
         Seed = seed;
         RulesVersion = rulesVersion;
         scenario = Scenario.HarborRecovery;
-        EconomySnapshot = rulesVersion == CurrentRulesVersion ? Economy.Open(scenario.Economy) : null;
+        EconomySnapshot = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
+        PoliticsSnapshot = rulesVersion == CurrentRulesVersion ? Politics.Open(scenario.Politics) : null;
         Snapshot = new CampaignSnapshot(
             scenario.Name, scenario.Country, new DateOnly(scenario.StartYear, scenario.StartMonth, 1),
             0, scenario.DurationMonths, EconomySnapshot?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null);
@@ -55,6 +57,7 @@ public sealed class Campaign
 
     public CampaignSnapshot Snapshot { get; private set; }
     public EconomySnapshot? EconomySnapshot { get; private set; }
+    public PoliticsSnapshot? PoliticsSnapshot { get; private set; }
 
     internal byte RulesVersion { get; }
     internal ulong Seed { get; }
@@ -86,6 +89,11 @@ public sealed class Campaign
             Snapshot.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, scenario.MonthlySpending, balance);
 
+        var politics = PoliticsSnapshot is { } previousPolitics && EconomySnapshot is { } before && economy is not null
+            ? Politics.Resolve(scenario, previousPolitics, before, economy, report,
+                electionDue: Snapshot.MonthsResolved + 1 == Snapshot.DurationMonths)
+            : null;
+
         Snapshot = Snapshot with
         {
             Month = Snapshot.Month.AddMonths(1),
@@ -95,6 +103,7 @@ public sealed class Campaign
             LastReport = report,
         };
         EconomySnapshot = economy;
+        PoliticsSnapshot = politics;
         resolvedPolicies.Add(policy);
         return Snapshot;
     }

@@ -11,6 +11,7 @@ public partial class Dashboard : Control
     private Label overview = null!;
     private Label report = null!;
     private Label economyDetails = null!;
+    private Label politicsDetails = null!;
     private OptionButton taxPolicy = null!;
     private Button endMonth = null!;
     private Label saveStatus = null!;
@@ -22,6 +23,7 @@ public partial class Dashboard : Control
         overview = GetNode<Label>("%Overview");
         report = GetNode<Label>("%Report");
         economyDetails = GetNode<Label>("%EconomyDetails");
+        politicsDetails = GetNode<Label>("%PoliticsDetails");
         taxPolicy = GetNode<OptionButton>("%TaxPolicy");
         endMonth = GetNode<Button>("%EndMonth");
         saveStatus = GetNode<Label>("%SaveStatus");
@@ -135,8 +137,45 @@ public partial class Dashboard : Control
                 """;
         }
 
+        RefreshPolitics();
         taxPolicy.Disabled = snapshot.IsComplete;
         endMonth.Disabled = snapshot.IsComplete;
+    }
+
+    private void RefreshPolitics()
+    {
+        var politics = campaign.PoliticsSnapshot;
+        politicsDetails.Visible = politics is not null;
+        if (politics is null)
+            return;
+
+        string groups = string.Join("\n", politics.Groups.Select(GroupApprovalLine));
+        politicsDetails.Text = $"Government approval  {politics.NationalApproval:F1}%\n\n{groups}";
+
+        if (politics.Election is { } election)
+        {
+            string headline = election.Majority is { } majority ? $"{majority.Name} majority" : "Hung parliament";
+            overview.Text += $"\nElection · {headline}";
+            string seats = string.Join("\n", election.Parties.Select(
+                party => $"{party.Name}  {party.Seats} seats · {party.VoteShare:P1}"));
+            report.Text += $"\n\nLegislative election · {election.MajoritySeats} seats for a majority\n{seats}";
+        }
+    }
+
+    private static string GroupApprovalLine(GroupApproval group)
+    {
+        (string Source, double Points)[] effects =
+        [
+            ("Jobs", group.JobsEffect),
+            ("Prices", group.PricesEffect),
+            ("Budget", group.BudgetEffect),
+            ("Tax policy", group.TaxEffect),
+        ];
+        var strongest = effects.MaxBy(effect => Math.Abs(effect.Points));
+        string approval = $"{group.Name}  {group.Approval:F1}%";
+        return strongest.Points == 0
+            ? approval
+            : $"{approval}\n{strongest.Source}  {PercentagePoints(strongest.Points / 100)}";
     }
 
     private static string PercentagePoints(double rate) => $"{rate * 100:+0.00;-0.00;0.00} pp";

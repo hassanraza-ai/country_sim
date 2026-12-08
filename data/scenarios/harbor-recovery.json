@@ -84,5 +84,81 @@
                 "consumerWeight": 10
             }
         ]
+    },
+    "politics": {
+        "legislatureSeats": 100,
+        "parties": [
+            "Harbor Civic Party",
+            "Reform Alliance",
+            "Workers and Services"
+        ],
+        "groups": [
+            {
+                "id": "FARM",
+                "name": "Farming households",
+                "weight": 12,
+                "openingApproval": 51,
+                "jobsSensitivity": 0.55,
+                "priceSensitivity": 0.75,
+                "budgetSensitivity": 1.5,
+                "taxSensitivity": 0.33,
+                "reformAffinity": 0.59
+            },
+            {
+                "id": "WAGE",
+                "name": "Private sector workers",
+                "weight": 31,
+                "openingApproval": 52,
+                "jobsSensitivity": 0.92,
+                "priceSensitivity": 1.15,
+                "budgetSensitivity": 1.7,
+                "taxSensitivity": 0.18,
+                "reformAffinity": 0.38
+            },
+            {
+                "id": "FIRM",
+                "name": "Business owners",
+                "weight": 9,
+                "openingApproval": 48,
+                "jobsSensitivity": 0.3,
+                "priceSensitivity": 0.55,
+                "budgetSensitivity": 1.9,
+                "taxSensitivity": 0.65,
+                "reformAffinity": 0.84
+            },
+            {
+                "id": "PRO",
+                "name": "Professionals",
+                "weight": 21,
+                "openingApproval": 55,
+                "jobsSensitivity": 0.46,
+                "priceSensitivity": 0.7,
+                "budgetSensitivity": 2.4,
+                "taxSensitivity": 0.23,
+                "reformAffinity": 0.66
+            },
+            {
+                "id": "PUB",
+                "name": "Public service workers",
+                "weight": 15,
+                "openingApproval": 54,
+                "jobsSensitivity": 0.35,
+                "priceSensitivity": 1.05,
+                "budgetSensitivity": 4.4,
+                "taxSensitivity": -0.1,
+                "reformAffinity": 0.26
+            },
+            {
+                "id": "RET",
+                "name": "Retired households",
+                "weight": 12,
+                "openingApproval": 51,
+                "jobsSensitivity": 0.1,
+                "priceSensitivity": 1.32,
+                "budgetSensitivity": 3.9,
+                "taxSensitivity": 0.04,
+                "reformAffinity": 0.48
+            }
+        ]
     }
 }

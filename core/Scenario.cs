@@ -16,7 +16,8 @@ internal sealed record Scenario(
     double BaseGrowthRate,
     double DemandResponseToTax,
     double MonthlyDemandShock,
-    EconomyDefinition Economy)
+    EconomyDefinition Economy,
+    PoliticsDefinition Politics)
 {
     public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
 

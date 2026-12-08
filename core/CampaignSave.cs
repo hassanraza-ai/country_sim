@@ -50,7 +50,7 @@ public static class CampaignSave
             throw new InvalidDataException("The file is not a SOVEREIGN save.");
 
         byte rulesVersion = file[Magic.Length];
-        if (rulesVersion is not (Campaign.LegacyRulesVersion or Campaign.CurrentRulesVersion))
+        if (rulesVersion is not (Campaign.LegacyRulesVersion or Campaign.SectorRulesVersion or Campaign.CurrentRulesVersion))
             throw new InvalidDataException("This save was made with an unsupported save version.");
 
         var payload = file[PayloadOffset..];
