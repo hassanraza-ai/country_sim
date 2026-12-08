@@ -23,7 +23,8 @@ jobs:
           curl --fail --silent --show-error --location --retry 2 \
             "https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/${archive}.zip" \
             --output "$RUNNER_TEMP/godot.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
-          editor="$RUNNER_TEMP/$archive/$archive"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          editor=$(find "$RUNNER_TEMP/godot" -type f -name "Godot_*_mono_linux*64" -executable -print -quit)
+          test -n "$editor"
           "$editor" --headless --path game --editor --import --quit
           "$editor" --headless --path game --script res://tests/dashboard_smoke.gd
