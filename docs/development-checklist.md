@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Next executable item** S01 defines the world, country, and province state that the map, AI, trade, and conflict systems will share. V01 still needs a physical Android phone. Keep that gate open while advancing S01.
+**Next executable item** S07 expands the slice to 12 selectable provinces, 20 simplified AI countries, and one audited dossier. V01 still needs a physical Android phone.
 
 ## A. Alignment and project setup
 
@@ -59,7 +59,7 @@ Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-
 
 ## S. One-year playable vertical slice
 
-- [ ] **S01** Define and persist world, country, province, calendar, and system state with stable IDs. Publish immutable snapshots through an engine-independent turn boundary.
+- [x] **S01** Define and persist world, country, province, calendar, and system state with stable IDs. Publish immutable snapshots through an engine-independent turn boundary. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48123283429) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48122935461)
 - [x] **S02** Advance a seeded one-country campaign in monthly turns and verify deterministic replay through the final month. [Verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48121163264)
 - [x] **S03** Save, load, and recover a local slot while preserving queued decisions and versioned simulation rules. [Save format](adr/0003-save-format.md) · [Android smoke](https://github.com/hassanraza-ai/country_sim/actions/runs/48121163209)
 - [x] **S04** Simulate eight sectors, capacity, labor, prices, debt, and a playable budget and tax loop. [Economy implementation](https://github.com/hassanraza-ai/country_sim/commit/0c64afe)
