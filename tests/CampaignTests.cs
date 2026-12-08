@@ -49,7 +49,7 @@ public sealed class CampaignTests
 
         Assert.Equal(report.Revenue - report.Spending, report.BudgetBalance, 6);
         Assert.Equal(before.PublicDebt - report.BudgetBalance, after.PublicDebt, 6);
-        Assert.Equal(after.MonthlyOutput * report.TaxRate, report.Revenue, 6);
+        Assert.Equal(Math.Round(after.MonthlyOutput * report.TaxRate, 6) + report.TariffRevenue, report.Revenue, 6);
         Assert.Equal(0, before.MonthsResolved);
     }
 

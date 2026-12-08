@@ -160,5 +160,65 @@
                 "reformAffinity": 0.48
             }
         ]
+    },
+    "trade": {
+        "standardTariff": 0.05,
+        "reducedTariff": 0.01,
+        "raisedTariff": 0.15,
+        "importPriceSensitivity": 4,
+        "partners": [
+            {
+                "name": "Northshore",
+                "marketSize": 1.05,
+                "distanceKilometers": 420,
+                "freightMarkup": 0.025,
+                "routes": [
+                    {
+                        "sectorId": "AGR",
+                        "exportOrders": 0.75,
+                        "importSupply": 0.3,
+                        "foreignPriceIndex": 103
+                    },
+                    {
+                        "sectorId": "MAN",
+                        "exportOrders": 1.25,
+                        "importSupply": 0.65,
+                        "foreignPriceIndex": 99
+                    },
+                    {
+                        "sectorId": "UTL",
+                        "exportOrders": 0,
+                        "importSupply": 0.42,
+                        "foreignPriceIndex": 101
+                    }
+                ]
+            },
+            {
+                "name": "Eastmark",
+                "marketSize": 1.18,
+                "distanceKilometers": 1250,
+                "freightMarkup": 0.06,
+                "routes": [
+                    {
+                        "sectorId": "EXT",
+                        "exportOrders": 0.4,
+                        "importSupply": 0.32,
+                        "foreignPriceIndex": 98
+                    },
+                    {
+                        "sectorId": "MAN",
+                        "exportOrders": 0.72,
+                        "importSupply": 0.42,
+                        "foreignPriceIndex": 96
+                    },
+                    {
+                        "sectorId": "UTL",
+                        "exportOrders": 0,
+                        "importSupply": 0.52,
+                        "foreignPriceIndex": 98
+                    }
+                ]
+            }
+        ]
     }
 }

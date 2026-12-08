@@ -7,6 +7,8 @@ public enum TaxPolicy
     Increase,
 }
 
+public readonly record struct CampaignDecision(TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard);
+
 public sealed record MonthlyReport(
     DateOnly Month,
     double TaxRate,
@@ -15,7 +17,8 @@ public sealed record MonthlyReport(
     double DemandShock,
     double Revenue,
     double Spending,
-    double BudgetBalance);
+    double BudgetBalance,
+    double TariffRevenue = 0);
 
 public sealed record CampaignSnapshot(
     string Scenario,
@@ -34,10 +37,12 @@ public sealed class Campaign
 {
     internal const byte LegacyRulesVersion = 1;
     internal const byte SectorRulesVersion = 2;
-    internal const byte CurrentRulesVersion = 3;
+    internal const byte PoliticsRulesVersion = 3;
+    internal const byte TradeRulesVersion = 4;
+    internal const byte CurrentRulesVersion = TradeRulesVersion;
 
     private readonly Scenario scenario;
-    private readonly List<TaxPolicy> resolvedPolicies = [];
+    private readonly List<CampaignDecision> resolvedDecisions = [];
 
     public Campaign(ulong seed) : this(seed, CurrentRulesVersion)
     {
@@ -49,7 +54,7 @@ public sealed class Campaign
         RulesVersion = rulesVersion;
         scenario = Scenario.HarborRecovery;
         EconomySnapshot = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
-        PoliticsSnapshot = rulesVersion == CurrentRulesVersion ? Politics.Open(scenario.Politics) : null;
+        PoliticsSnapshot = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
         Snapshot = new CampaignSnapshot(
             scenario.Name, scenario.Country, new DateOnly(scenario.StartYear, scenario.StartMonth, 1),
             0, scenario.DurationMonths, EconomySnapshot?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null);
@@ -58,36 +63,46 @@ public sealed class Campaign
     public CampaignSnapshot Snapshot { get; private set; }
     public EconomySnapshot? EconomySnapshot { get; private set; }
     public PoliticsSnapshot? PoliticsSnapshot { get; private set; }
+    public TradeSnapshot? TradeSnapshot { get; private set; }
+    public bool SupportsTrade => RulesVersion >= TradeRulesVersion;
 
     internal byte RulesVersion { get; }
     internal ulong Seed { get; }
-    internal IReadOnlyList<TaxPolicy> ResolvedPolicies => resolvedPolicies;
+    internal IReadOnlyList<CampaignDecision> ResolvedDecisions => resolvedDecisions;
 
-    public CampaignSnapshot EndMonth(TaxPolicy policy)
+    public CampaignSnapshot EndMonth(TaxPolicy policy) => EndMonth(new CampaignDecision(policy));
+
+    public CampaignSnapshot EndMonth(CampaignDecision decision)
     {
         if (Snapshot.IsComplete)
             throw new InvalidOperationException("This campaign is complete.");
 
-        double taxRate = policy switch
+        double taxRate = decision.Tax switch
         {
             TaxPolicy.Relief => scenario.DefaultTaxRate - 0.02,
             TaxPolicy.Baseline => scenario.DefaultTaxRate,
             TaxPolicy.Increase => scenario.DefaultTaxRate + 0.02,
-            _ => throw new ArgumentOutOfRangeException(nameof(policy)),
+            _ => throw new ArgumentOutOfRangeException(nameof(decision)),
         };
 
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
         double demandShock = Round((MonthlyDemandSample(Snapshot.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock;
+        if (!SupportsTrade && decision.Tariff != TariffPolicy.Standard)
+            throw new ArgumentException("This campaign version does not support tariff changes.", nameof(decision));
+
+        var tradeMonth = SupportsTrade ? new TradeMonth(scenario.Trade, decision.Tariff) : null;
         EconomySnapshot? economy = EconomySnapshot is { } previous
-            ? Economy.Resolve(scenario.Economy, previous, growthRate)
+            ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth)
             : null;
         double output = economy?.Output ?? Round(Snapshot.MonthlyOutput * (1 + growthRate));
-        double revenue = Round(output * taxRate);
+        var trade = tradeMonth?.Snapshot();
+        double tariffRevenue = trade?.TariffRevenue ?? 0;
+        double revenue = Round(Round(output * taxRate) + tariffRevenue);
         double balance = Round(revenue - scenario.MonthlySpending);
         var report = new MonthlyReport(
             Snapshot.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
-            revenue, scenario.MonthlySpending, balance);
+            revenue, scenario.MonthlySpending, balance, tariffRevenue);
 
         var politics = PoliticsSnapshot is { } previousPolitics && EconomySnapshot is { } before && economy is not null
             ? Politics.Resolve(scenario, previousPolitics, before, economy, report,
@@ -104,7 +119,8 @@ public sealed class Campaign
         };
         EconomySnapshot = economy;
         PoliticsSnapshot = politics;
-        resolvedPolicies.Add(policy);
+        TradeSnapshot = trade;
+        resolvedDecisions.Add(decision);
         return Snapshot;
     }
 

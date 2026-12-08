@@ -12,7 +12,9 @@ public partial class Dashboard : Control
     private Label report = null!;
     private Label economyDetails = null!;
     private Label politicsDetails = null!;
+    private Label tradeDetails = null!;
     private OptionButton taxPolicy = null!;
+    private OptionButton tariffPolicy = null!;
     private Button endMonth = null!;
     private Label saveStatus = null!;
     private SaveSlot saveSlot = null!;
@@ -24,6 +26,8 @@ public partial class Dashboard : Control
         report = GetNode<Label>("%Report");
         economyDetails = GetNode<Label>("%EconomyDetails");
         politicsDetails = GetNode<Label>("%PoliticsDetails");
+        tradeDetails = GetNode<Label>("%TradeDetails");
+        tariffPolicy = GetNode<OptionButton>("%TariffPolicy");
         taxPolicy = GetNode<OptionButton>("%TaxPolicy");
         endMonth = GetNode<Button>("%EndMonth");
         saveStatus = GetNode<Label>("%SaveStatus");
@@ -33,6 +37,10 @@ public partial class Dashboard : Control
         taxPolicy.AddItem("Baseline", (int)TaxPolicy.Baseline);
         taxPolicy.AddItem("Tax increase", (int)TaxPolicy.Increase);
         taxPolicy.Select(1);
+        tariffPolicy.AddItem("Standard import tariff", (int)TariffPolicy.Standard);
+        tariffPolicy.AddItem("Reduced import tariff", (int)TariffPolicy.Reduced);
+        tariffPolicy.AddItem("Raised import tariff", (int)TariffPolicy.Raised);
+        tariffPolicy.Select(0);
         endMonth.Pressed += ResolveMonth;
         GetNode<Button>("%Save").Pressed += Save;
         GetNode<Button>("%Load").Pressed += Load;
@@ -45,8 +53,7 @@ public partial class Dashboard : Control
 
     private void ResolveMonth()
     {
-        var policy = (TaxPolicy)taxPolicy.GetSelectedId();
-        Refresh(campaign.EndMonth(policy));
+        Refresh(campaign.EndMonth(SelectedDecision()));
         taxPolicy.Select(1);
         saveStatus.Text = "";
     }
@@ -55,7 +62,7 @@ public partial class Dashboard : Control
     {
         try
         {
-            saveSlot.Write(campaign, (TaxPolicy)taxPolicy.GetSelectedId());
+            saveSlot.Write(campaign, SelectedDecision());
             saveStatus.Text = "Campaign saved.";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -71,7 +78,8 @@ public partial class Dashboard : Control
         {
             var (save, recoveredBackup) = saveSlot.Read();
             campaign = save.Campaign;
-            taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingPolicy));
+            taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingDecision.Tax));
+            tariffPolicy.Select(tariffPolicy.GetItemIndex((int)save.PendingDecision.Tariff));
             Refresh(campaign.Snapshot);
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
         }
@@ -93,6 +101,7 @@ public partial class Dashboard : Control
     {
         campaign = new Campaign(ScenarioSeed);
         saveStatus.Text = "";
+        tariffPolicy.Select(0);
         taxPolicy.Select(1);
         Refresh(campaign.Snapshot);
     }
@@ -133,7 +142,7 @@ public partial class Dashboard : Control
                 Unemployment  {economy.UnemploymentRate:P1}
                 Consumer price index  {economy.ConsumerPriceIndex:F2}
                 Monthly inflation  {economy.MonthlyInflation:P2}
-                Unmet demand  {economy.TotalDemand - economy.Output:F2}
+                Unmet domestic demand  {(campaign.TradeSnapshot?.UnmetDomesticDemand ?? economy.TotalDemand - economy.Output):F2}
 
                 Sector output / capacity
                 {sectorOutput}
@@ -141,8 +150,34 @@ public partial class Dashboard : Control
         }
 
         RefreshPolitics();
+        RefreshTrade();
+        tariffPolicy.Visible = campaign.SupportsTrade;
+        tariffPolicy.Disabled = snapshot.IsComplete;
         taxPolicy.Disabled = snapshot.IsComplete;
         endMonth.Disabled = snapshot.IsComplete;
+    }
+
+    private CampaignDecision SelectedDecision() => new(
+        (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId());
+
+    private void RefreshTrade()
+    {
+        tradeDetails.Visible = campaign.SupportsTrade;
+        var trade = campaign.TradeSnapshot;
+        if (trade is null)
+        {
+            tradeDetails.Text = "Trade with Northshore and Eastmark begins after the first month.";
+            return;
+        }
+
+        string partners = string.Join("\n", trade.Flows.GroupBy(flow => flow.Partner).Select(partner =>
+            $"{partner.Key}  Exports {partner.Sum(flow => flow.ExportValue):F2} · Imports {partner.Sum(flow => flow.ImportValue):F2}"));
+        tradeDetails.Text = $"""
+            Bilateral trade
+            Import tariff {trade.TariffRate:P0} · Duties collected {trade.TariffRevenue:F2}
+            Exports {trade.Exports:F2} · Imports {trade.Imports:F2} · Balance {trade.Balance:+0.00;-0.00;0.00}
+            {partners}
+            """;
     }
 
     private void RefreshPolitics()

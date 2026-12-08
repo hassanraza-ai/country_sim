@@ -54,14 +54,33 @@ public sealed class CampaignSaveTests
         byte[] file = Convert.FromBase64String(VersionOneSave);
         file[4] = 2; // Version 2 used the same payload layout and checksum as version 1.
         var loaded = CampaignSave.Read(file);
-        var latest = new Campaign(2025);
-        latest.EndMonth(TaxPolicy.Relief);
-        latest.EndMonth(TaxPolicy.Baseline);
+        file[4] = 3;
+        var withElections = CampaignSave.Read(file).Campaign;
 
         Assert.Null(loaded.Campaign.PoliticsSnapshot);
-        Assert.Equal(latest.Snapshot, loaded.Campaign.Snapshot);
-        Assert.Equal(latest.EconomySnapshot!.Sectors.ToArray(), loaded.Campaign.EconomySnapshot!.Sectors.ToArray());
+        Assert.Equal(withElections.Snapshot, loaded.Campaign.Snapshot);
+        Assert.Equal(withElections.EconomySnapshot!.Sectors.ToArray(), loaded.Campaign.EconomySnapshot!.Sectors.ToArray());
         Assert.Equal(2, CampaignSave.Write(loaded.Campaign, loaded.PendingPolicy)[4]);
+    }
+
+    [Fact]
+    public void VersionThreeKeepsElectionsWithoutAddingTrade()
+    {
+        byte[] file = Convert.FromBase64String(VersionOneSave);
+        file[4] = 3;
+        var loaded = CampaignSave.Read(file);
+
+        Assert.NotNull(loaded.Campaign.PoliticsSnapshot);
+        Assert.False(loaded.Campaign.SupportsTrade);
+        Assert.Equal(TariffPolicy.Standard, loaded.PendingDecision.Tariff);
+        Assert.Equal(3, CampaignSave.Write(loaded.Campaign, loaded.PendingDecision)[4]);
+
+        while (!loaded.Campaign.Snapshot.IsComplete)
+            loaded.Campaign.EndMonth(TaxPolicy.Baseline);
+
+        Assert.NotNull(loaded.Campaign.PoliticsSnapshot!.Election);
+        Assert.Null(loaded.Campaign.TradeSnapshot);
+        Assert.Equal(0, loaded.Campaign.Snapshot.LastReport!.TariffRevenue);
     }
 
     [Fact]

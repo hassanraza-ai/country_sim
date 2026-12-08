@@ -18,6 +18,8 @@ func _run() -> void:
     var load_save: Button = dashboard.get_node("%Load")
     var status: Label = dashboard.get_node("%SaveStatus")
     var economy: Label = dashboard.get_node("%EconomyDetails")
+    var trade: Label = dashboard.get_node("%TradeDetails")
+    var tariff: OptionButton = dashboard.get_node("%TariffPolicy")
     var opening_overview := overview.text
 
     if not "Month 1 of 12" in opening_overview:
@@ -25,6 +27,7 @@ func _run() -> void:
         return
 
     policy.select(0)
+    tariff.select(2)
     end_month.pressed.emit()
     if not ("Month 2 of 12" in overview.text and "Income tax 16" in report.text):
         fail("The dashboard did not resolve January with tax relief.")
@@ -39,10 +42,16 @@ func _run() -> void:
         fail("The dashboard did not show group approval.")
         return
 
+    if not ("Import tariff 15" in trade.text and "Northshore" in trade.text and "Eastmark" in trade.text):
+        fail("The dashboard did not show the selected tariff and bilateral trade.")
+        return
+
+    var january_trade := trade.text
     var february_economy := economy.text
     var february_overview := overview.text
     var january_report := report.text
     policy.select(2)
+    tariff.select(1)
     save.pressed.emit()
     if status.text != "Campaign saved.":
         fail("The dashboard could not save February.")
@@ -51,6 +60,7 @@ func _run() -> void:
     end_month.pressed.emit()
     var march_overview := overview.text
     var february_report := report.text
+    var february_trade := trade.text
     save.pressed.emit()
     if status.text != "Campaign saved.":
         fail("The dashboard could not replace its manual save.")
@@ -72,18 +82,18 @@ func _run() -> void:
     if status.text != "Loaded the previous save." or overview.text != february_overview:
         fail("The dashboard did not recover the previous save.")
         return
-    if report.text != january_report or economy.text != february_economy or policy.selected != 2:
+    if report.text != january_report or economy.text != february_economy or policy.selected != 2 or trade.text != january_trade or tariff.selected != 1:
         fail("The recovered campaign did not restore the report and the queued policy.")
         return
 
     end_month.pressed.emit()
-    if overview.text != march_overview or report.text != february_report:
+    if overview.text != march_overview or report.text != february_report or trade.text != february_trade:
         fail("The recovered campaign diverged on its next month.")
         return
 
     for month in range(10):
         end_month.pressed.emit()
-    if not (end_month.disabled and policy.disabled and "Campaign complete" in overview.text):
+    if not (end_month.disabled and policy.disabled and tariff.disabled and "Campaign complete" in overview.text):
         fail("The campaign did not stop after twelve months.")
         return
 

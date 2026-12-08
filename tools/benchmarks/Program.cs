@@ -14,7 +14,7 @@ const int fileIterations = 7;
 Console.WriteLine($"{Environment.OSVersion} · .NET {Environment.Version} · {Environment.ProcessorCount} logical processors");
 ResolveCampaigns();
 var ticks = ResolveCampaigns();
-Console.WriteLine($"Economy and politics · {countryCount} independent campaigns · {months} monthly samples");
+Console.WriteLine($"Economy, trade, and politics · {countryCount} independent campaigns · {months} monthly samples");
 Report("Monthly campaign", ticks);
 
 // Binary rows have three bytes of MessagePack framing each. The array header brings this to 8 MiB + 3 bytes.

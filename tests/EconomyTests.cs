@@ -20,12 +20,13 @@ public sealed class EconomyTests
             Assert.InRange(economy.UnemploymentRate, 0.035, 1);
             Assert.All(economy.Sectors, sector =>
             {
-                Assert.InRange(sector.Output, 0, Math.Min(sector.Capacity, sector.Demand));
+                double exports = campaign.TradeSnapshot!.Flows.Where(flow => flow.SectorId == sector.Id).Sum(flow => flow.ExportQuantity);
+                Assert.InRange(sector.Output, 0, Math.Min(sector.Capacity, sector.Demand + exports) + 0.000002);
                 Assert.True(sector.PriceIndex > 0);
             });
         }
 
-        Assert.True(campaign.EconomySnapshot!.TotalDemand > campaign.Snapshot.MonthlyOutput);
+        Assert.True(campaign.TradeSnapshot!.UnmetDomesticDemand > 0);
     }
 
     [Fact]

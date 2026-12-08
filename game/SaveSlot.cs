@@ -6,10 +6,10 @@ internal sealed class SaveSlot(string path)
 {
     private string BackupPath => path + ".previous";
 
-    public void Write(Campaign campaign, TaxPolicy pendingPolicy)
+    public void Write(Campaign campaign, CampaignDecision pendingDecision)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        byte[] contents = CampaignSave.Write(campaign, pendingPolicy);
+        byte[] contents = CampaignSave.Write(campaign, pendingDecision);
         string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 
         try

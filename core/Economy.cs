@@ -27,7 +27,8 @@ public sealed record SectorSnapshot(
     double Output,
     double Capacity,
     double JobsThousands,
-    double PriceIndex);
+    double PriceIndex,
+    double DomesticPriceIndex = 100);
 
 public sealed record EconomySnapshot(
     IReadOnlyList<SectorSnapshot> Sectors,
@@ -47,7 +48,7 @@ internal static class Economy
             sector.OpeningJobsThousands, 100)).ToArray(),
         previousPriceIndex: 100);
 
-    public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth)
+    public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth, TradeMonth? trade)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -57,7 +58,8 @@ internal static class Economy
         {
             SectorDefinition sector = definition.Sectors[index];
             demand[index] = Round(previous.Sectors[index].Demand * (1 + demandGrowth));
-            capacityLimitedOutput[index] = Math.Min(demand[index], sector.Capacity);
+            double exportOrders = trade?.ExportOrders(sector.Id) ?? 0;
+            capacityLimitedOutput[index] = Math.Min(demand[index] + exportOrders, sector.Capacity);
             laborNeeded += capacityLimitedOutput[index] * sector.JobsPerUnit;
         }
 
@@ -70,17 +72,34 @@ internal static class Economy
             SectorSnapshot old = previous.Sectors[index];
             double output = Round(capacityLimitedOutput[index] * employmentShare);
             double demandChange = demand[index] / old.Demand - 1;
-            double unmetDemand = (demand[index] - output) / demand[index];
+            double shortage = demand[index] - output;
+            double domesticPriceIndex = old.PriceIndex;
+            var imports = (Imports: 0.0, ImportCostWithTariffs: 0.0);
+            if (trade is not null)
+            {
+                domesticPriceIndex = old.DomesticPriceIndex;
+                imports = trade.ClearSector(sector.Id, demand[index], output, domesticPriceIndex);
+                shortage = Math.Max(0, shortage - imports.Imports);
+            }
+
+            double unmetDemand = shortage / demand[index];
             double priceChange = definition.PriceAdjustmentSpeed *
                 (definition.MonthlyPriceTrend + demandChange * definition.DemandPriceResponse
                     + unmetDemand * definition.ScarcityPriceResponse);
+
+            double nextDomesticPriceIndex = Round(domesticPriceIndex * (1 + priceChange));
+            double served = Math.Min(output, demand[index]) + imports.Imports;
+            double consumerPriceIndex = imports.Imports > 0
+                ? Round((nextDomesticPriceIndex * Math.Min(output, demand[index]) + imports.ImportCostWithTariffs) / served)
+                : nextDomesticPriceIndex;
 
             sectors[index] = old with
             {
                 Demand = demand[index],
                 Output = output,
                 JobsThousands = Round(output * sector.JobsPerUnit),
-                PriceIndex = Round(old.PriceIndex * (1 + priceChange)),
+                PriceIndex = consumerPriceIndex,
+                DomesticPriceIndex = nextDomesticPriceIndex,
             };
         }
 

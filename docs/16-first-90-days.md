@@ -48,7 +48,7 @@ See the [technical-spike results](technical-spikes.md) for the economy, save-for
 - [x] Save/load with versioning.
 - [x] Basic economy: production, labor, prices, budget.
 - [x] Basic politics: approval, parties, election.
-- [ ] Basic trade: gravity flows.
+- [x] Basic trade: gravity flows.
 - [ ] Basic war: one theater, Lanchester combat, supply.
 - [ ] Event queue and trigger evaluator.
 

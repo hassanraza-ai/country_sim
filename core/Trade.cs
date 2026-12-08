@@ -1,0 +1,113 @@
+namespace Sovereign.Core;
+
+public enum TariffPolicy
+{
+    Standard,
+    Reduced,
+    Raised,
+}
+
+internal sealed record TradeDefinition(
+    double StandardTariff, double ReducedTariff, double RaisedTariff, double ImportPriceSensitivity,
+    TradePartnerDefinition[] Partners)
+{
+    public double Rate(TariffPolicy policy) => policy switch
+    {
+        TariffPolicy.Standard => StandardTariff,
+        TariffPolicy.Reduced => ReducedTariff,
+        TariffPolicy.Raised => RaisedTariff,
+        _ => throw new ArgumentOutOfRangeException(nameof(policy)),
+    };
+}
+
+internal sealed record TradePartnerDefinition(
+    string Name, double MarketSize, double DistanceKilometers, double FreightMarkup, TradeRouteDefinition[] Routes);
+
+internal sealed record TradeRouteDefinition(string SectorId, double ExportOrders, double ImportSupply, double ForeignPriceIndex);
+
+public sealed record TradeFlow(
+    string Partner, string SectorId, double ExportQuantity, double ImportQuantity,
+    double ExportValue, double ImportValue, double TariffRevenue);
+
+public sealed record TradeSnapshot(
+    double TariffRate, IReadOnlyList<TradeFlow> Flows, double Exports, double Imports,
+    double TariffRevenue, double UnmetDomesticDemand)
+{
+    public double Balance => Math.Round(Exports - Imports, 6);
+}
+
+internal sealed class TradeMonth
+{
+    private sealed record Offer(
+        string Partner, string SectorId, double ExportOrders, double ImportSupply, double ImportPriceIndex);
+
+    private readonly Offer[] offers;
+    private readonly List<TradeFlow> flows = [];
+    private readonly double tariffRate;
+    private double unmetDomesticDemand;
+
+    public TradeMonth(TradeDefinition definition, TariffPolicy policy)
+    {
+        tariffRate = definition.Rate(policy);
+        offers = definition.Partners.SelectMany(partner =>
+        {
+            // Size raises bilateral potential. Distance reduces it with a 1,000 km reference scale.
+            double gravity = partner.MarketSize / (1 + partner.DistanceKilometers / 1000);
+            return partner.Routes.Select(route => new Offer(
+                partner.Name, route.SectorId, route.ExportOrders * gravity,
+                route.ImportSupply * gravity / (1 + tariffRate * definition.ImportPriceSensitivity),
+                route.ForeignPriceIndex * (1 + partner.FreightMarkup)));
+        }).ToArray();
+    }
+
+    public double ExportOrders(string sectorId) => offers.Where(offer => offer.SectorId == sectorId).Sum(offer => offer.ExportOrders);
+
+    public (double Imports, double ImportCostWithTariffs) ClearSector(
+        string sectorId, double demand, double output, double previousPriceIndex)
+    {
+        double shortage = Math.Max(0, demand - output);
+        double surplus = Math.Max(0, output - demand);
+        double totalExportOrders = 0;
+        double totalImportSupply = 0;
+        foreach (var offer in offers)
+        {
+            if (offer.SectorId != sectorId)
+                continue;
+
+            totalExportOrders += offer.ExportOrders;
+            totalImportSupply += offer.ImportSupply;
+        }
+
+        double exportShare = totalExportOrders > 0 ? Math.Min(1, surplus / totalExportOrders) : 0;
+        double importShare = totalImportSupply > 0 ? Math.Min(1, shortage / totalImportSupply) : 0;
+        double imported = 0;
+        double landedCost = 0;
+        foreach (var offer in offers)
+        {
+            if (offer.SectorId != sectorId)
+                continue;
+
+            double exports = offer.ExportOrders * exportShare;
+            double imports = offer.ImportSupply * importShare;
+            if (exports == 0 && imports == 0)
+                continue;
+
+            double exportValue = Round(exports * previousPriceIndex / 100);
+            double importValue = Round(imports * offer.ImportPriceIndex / 100);
+            double duties = Round(importValue * tariffRate);
+            flows.Add(new TradeFlow(offer.Partner, sectorId, Round(exports), Round(imports), exportValue, importValue, duties));
+            imported += imports;
+            landedCost += (importValue + duties) * 100;
+        }
+
+        unmetDomesticDemand += Math.Max(0, shortage - imported);
+        return (imported, landedCost);
+    }
+
+    public TradeSnapshot Snapshot() => new(
+        tariffRate, flows.AsReadOnly(), Round(flows.Sum(flow => flow.ExportValue)),
+        Round(flows.Sum(flow => flow.ImportValue)), Round(flows.Sum(flow => flow.TariffRevenue)),
+        Round(unmetDomesticDemand));
+
+    private static double Round(double value) => Math.Round(value, 6, MidpointRounding.ToEven);
+}
