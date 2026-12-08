@@ -16,3 +16,14 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: ./tools/verify.sh
+      - name: Test the dashboard in Godot
+        timeout-minutes: 5
+        run: |
+          archive=Godot_v4.6.3-stable_mono_linux_x86_64
+          curl --fail --silent --show-error --location --retry 2 \
+            "https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/${archive}.zip" \
+            --output "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          editor="$RUNNER_TEMP/$archive/$archive"
+          "$editor" --headless --path game --editor --import --quit
+          "$editor" --headless --path game --script res://tests/dashboard_smoke.gd
