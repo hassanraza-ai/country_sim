@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 namespace Sovereign.Core;
 
 internal sealed record Scenario(
+    string Id,
     string Name,
-    string Country,
     int StartYear,
     int StartMonth,
     int DurationMonths,
@@ -18,7 +18,8 @@ internal sealed record Scenario(
     double MonthlyDemandShock,
     EconomyDefinition Economy,
     PoliticsDefinition Politics,
-    TradeDefinition Trade)
+    TradeDefinition Trade,
+    WorldDefinition World)
 {
     public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
 
@@ -26,11 +27,14 @@ internal sealed record Scenario(
     {
         using var stream = typeof(Scenario).Assembly.GetManifestResourceStream("Sovereign.HarborRecovery.json")
             ?? throw new InvalidOperationException("The Harbor Recovery scenario is missing.");
-        return JsonSerializer.Deserialize(stream, ScenarioJsonContext.Default.Scenario)
+        var scenario = JsonSerializer.Deserialize(stream, ScenarioJsonContext.Default.Scenario)
             ?? throw new InvalidOperationException("The Harbor Recovery scenario is empty.");
+        scenario.World.Validate(scenario.Trade);
+        return scenario;
     }
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Scenario))]
+[JsonSerializable(typeof(WorldSnapshot))]
 internal sealed partial class ScenarioJsonContext : JsonSerializerContext;

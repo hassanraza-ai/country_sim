@@ -1,6 +1,6 @@
 {
+    "id": "harbor-recovery",
     "name": "Harbor Recovery",
-    "country": "Lydora",
     "startYear": 2025,
     "startMonth": 1,
     "durationMonths": 12,
@@ -168,7 +168,6 @@
         "importPriceSensitivity": 4,
         "partners": [
             {
-                "name": "Northshore",
                 "marketSize": 1.05,
                 "distanceKilometers": 420,
                 "freightMarkup": 0.025,
@@ -191,10 +190,10 @@
                         "importSupply": 0.42,
                         "foreignPriceIndex": 101
                     }
-                ]
+                ],
+                "countryId": 2
             },
             {
-                "name": "Eastmark",
                 "marketSize": 1.18,
                 "distanceKilometers": 1250,
                 "freightMarkup": 0.06,
@@ -217,7 +216,51 @@
                         "importSupply": 0.52,
                         "foreignPriceIndex": 98
                     }
-                ]
+                ],
+                "countryId": 3
+            }
+        ]
+    },
+    "world": {
+        "playerCountryId": 1,
+        "countries": [
+            {
+                "id": 1,
+                "code": "LYD",
+                "name": "Lydora",
+                "population": 2100000
+            },
+            {
+                "id": 2,
+                "code": "NTH",
+                "name": "Northshore",
+                "population": 2400000
+            },
+            {
+                "id": 3,
+                "code": "EMK",
+                "name": "Eastmark",
+                "population": 2800000
+            }
+        ],
+        "provinces": [
+            {
+                "id": 101,
+                "countryId": 1,
+                "name": "Harbor District",
+                "population": 950000
+            },
+            {
+                "id": 102,
+                "countryId": 1,
+                "name": "River Plain",
+                "population": 670000
+            },
+            {
+                "id": 103,
+                "countryId": 1,
+                "name": "West Ridge",
+                "population": 480000
             }
         ]
     }

@@ -34,7 +34,7 @@ public sealed class PoliticsTests
         campaign.EndMonth(TaxPolicy.Relief);
         var politics = campaign.PoliticsSnapshot!;
         var election = Assert.IsType<ElectionResult>(politics.Election);
-        Assert.Equal(3, election.Parties.Count);
+        Assert.Equal(3, election.Parties.Length);
         Assert.Equal(100, election.Parties.Sum(party => party.Seats));
         Assert.Equal(1, election.Parties.Sum(party => party.VoteShare), 5);
         Assert.Equal(51, election.MajoritySeats);

@@ -14,7 +14,7 @@ public sealed class EconomyTests
         {
             var snapshot = campaign.EndMonth(TaxPolicy.Relief);
             var economy = Assert.IsType<EconomySnapshot>(campaign.EconomySnapshot);
-            Assert.Equal(8, economy.Sectors.Count);
+            Assert.Equal(8, economy.Sectors.Length);
             Assert.Equal(snapshot.MonthlyOutput, economy.Sectors.Sum(sector => sector.Output), 6);
             Assert.Equal(economy.EmploymentThousands, economy.Sectors.Sum(sector => sector.JobsThousands), 6);
             Assert.InRange(economy.UnemploymentRate, 0.035, 1);

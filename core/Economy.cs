@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Sovereign.Core;
 
 internal sealed record EconomyDefinition(
@@ -31,7 +33,7 @@ public sealed record SectorSnapshot(
     double DomesticPriceIndex = 100);
 
 public sealed record EconomySnapshot(
-    IReadOnlyList<SectorSnapshot> Sectors,
+    ImmutableArray<SectorSnapshot> Sectors,
     double TotalDemand,
     double Output,
     double EmploymentThousands,
@@ -127,7 +129,7 @@ internal static class Economy
 
         double priceIndex = Round(weightedPrices / weights);
         return new EconomySnapshot(
-            Array.AsReadOnly(sectors), Round(totalDemand), Round(output), Round(jobs),
+            sectors.ToImmutableArray(), Round(totalDemand), Round(output), Round(jobs),
             Round(1 - jobs / definition.LaborForceThousands), priceIndex,
             Round(priceIndex / previousPriceIndex - 1));
     }

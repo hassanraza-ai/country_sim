@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using System.Text.Json.Serialization;
+
 namespace Sovereign.Core;
 
 internal sealed record PoliticsDefinition(int LegislatureSeats, string[] Parties, VoterGroupDefinition[] Groups);
@@ -18,12 +21,13 @@ public sealed record GroupApproval(
 
 public sealed record PartyResult(string Name, double VoteShare, int Seats);
 
-public sealed record ElectionResult(IReadOnlyList<PartyResult> Parties, int MajoritySeats)
+public sealed record ElectionResult(ImmutableArray<PartyResult> Parties, int MajoritySeats)
 {
+    [JsonIgnore]
     public PartyResult? Majority => Parties.SingleOrDefault(party => party.Seats >= MajoritySeats);
 }
 
-public sealed record PoliticsSnapshot(IReadOnlyList<GroupApproval> Groups, double NationalApproval, ElectionResult? Election);
+public sealed record PoliticsSnapshot(ImmutableArray<GroupApproval> Groups, double NationalApproval, ElectionResult? Election);
 
 internal static class Politics
 {
@@ -80,7 +84,7 @@ internal static class Politics
         double nationalApproval = Round(support / totalWeight * 100);
         double[] voteShares = [support / totalWeight, reformSupport / totalWeight, (totalWeight - support - reformSupport) / totalWeight];
         var election = electionDue ? AllocateSeats(definition, voteShares) : null;
-        return new PoliticsSnapshot(Array.AsReadOnly(groups), nationalApproval, election);
+        return new PoliticsSnapshot(groups.ToImmutableArray(), nationalApproval, election);
     }
 
     private static ElectionResult AllocateSeats(PoliticsDefinition definition, double[] voteShares)
@@ -97,7 +101,7 @@ internal static class Politics
         for (int index = 0; index < parties.Length; index++)
             parties[index] = new PartyResult(definition.Parties[index], Round(voteShares[index]), seats[index]);
 
-        return new ElectionResult(Array.AsReadOnly(parties), definition.LegislatureSeats / 2 + 1);
+        return new ElectionResult(parties.ToImmutableArray(), definition.LegislatureSeats / 2 + 1);
     }
 
     private static double Round(double value) => Math.Round(value, 6, MidpointRounding.ToEven);

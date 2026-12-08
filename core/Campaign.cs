@@ -39,7 +39,8 @@ public sealed class Campaign
     internal const byte SectorRulesVersion = 2;
     internal const byte PoliticsRulesVersion = 3;
     internal const byte TradeRulesVersion = 4;
-    internal const byte CurrentRulesVersion = TradeRulesVersion;
+    internal const byte WorldSaveVersion = 5;
+    internal const byte CurrentRulesVersion = WorldSaveVersion;
 
     private readonly Scenario scenario;
     private readonly List<CampaignDecision> resolvedDecisions = [];
@@ -48,22 +49,26 @@ public sealed class Campaign
     {
     }
 
-    internal Campaign(ulong seed, byte rulesVersion)
+    internal Campaign(ulong seed, byte rulesVersion, WorldSnapshot? restored = null)
     {
         Seed = seed;
         RulesVersion = rulesVersion;
         scenario = Scenario.HarborRecovery;
-        EconomySnapshot = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
-        PoliticsSnapshot = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
-        Snapshot = new CampaignSnapshot(
-            scenario.Name, scenario.Country, new DateOnly(scenario.StartYear, scenario.StartMonth, 1),
-            0, scenario.DurationMonths, EconomySnapshot?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null);
+        var economy = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
+        var politics = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
+        var systems = new CountrySystems(economy?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null, economy, politics, null);
+        var calendar = new CalendarSnapshot(new DateOnly(scenario.StartYear, scenario.StartMonth, 1), 0, scenario.DurationMonths);
+        var openingWorld = scenario.World.Open(scenario.Id, scenario.Name, calendar, systems);
+        if (restored is not null)
+            WorldSaveValidation.Validate(restored, openingWorld);
+        Publish(restored ?? openingWorld);
     }
 
-    public CampaignSnapshot Snapshot { get; private set; }
-    public EconomySnapshot? EconomySnapshot { get; private set; }
-    public PoliticsSnapshot? PoliticsSnapshot { get; private set; }
-    public TradeSnapshot? TradeSnapshot { get; private set; }
+    public WorldSnapshot World { get; private set; } = null!;
+    public CampaignSnapshot Snapshot { get; private set; } = null!;
+    public EconomySnapshot? EconomySnapshot => World.PlayerCountry.Systems!.Economy;
+    public PoliticsSnapshot? PoliticsSnapshot => World.PlayerCountry.Systems!.Politics;
+    public TradeSnapshot? TradeSnapshot => World.PlayerCountry.Systems!.Trade;
     public bool SupportsTrade => RulesVersion >= TradeRulesVersion;
 
     internal byte RulesVersion { get; }
@@ -74,9 +79,19 @@ public sealed class Campaign
 
     public CampaignSnapshot EndMonth(CampaignDecision decision)
     {
-        if (Snapshot.IsComplete)
+        AdvanceMonth(decision);
+        return Snapshot;
+    }
+
+    public WorldSnapshot AdvanceMonth(CampaignDecision decision)
+    {
+        var before = World;
+        var calendar = before.Calendar;
+        if (calendar.IsComplete)
             throw new InvalidOperationException("This campaign is complete.");
 
+        var country = before.PlayerCountry;
+        var systems = country.Systems!;
         double taxRate = decision.Tax switch
         {
             TaxPolicy.Relief => scenario.DefaultTaxRate - 0.02,
@@ -86,42 +101,57 @@ public sealed class Campaign
         };
 
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
-        double demandShock = Round((MonthlyDemandSample(Snapshot.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
+        double demandShock = Round((MonthlyDemandSample(calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock;
         if (!SupportsTrade && decision.Tariff != TariffPolicy.Standard)
             throw new ArgumentException("This campaign version does not support tariff changes.", nameof(decision));
 
-        var tradeMonth = SupportsTrade ? new TradeMonth(scenario.Trade, decision.Tariff) : null;
-        EconomySnapshot? economy = EconomySnapshot is { } previous
+        var tradeMonth = SupportsTrade ? new TradeMonth(scenario.Trade, before, decision.Tariff) : null;
+        EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth)
             : null;
-        double output = economy?.Output ?? Round(Snapshot.MonthlyOutput * (1 + growthRate));
+        double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
         double tariffRevenue = trade?.TariffRevenue ?? 0;
         double revenue = Round(Round(output * taxRate) + tariffRevenue);
         double balance = Round(revenue - scenario.MonthlySpending);
         var report = new MonthlyReport(
-            Snapshot.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
+            calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, scenario.MonthlySpending, balance, tariffRevenue);
 
-        var politics = PoliticsSnapshot is { } previousPolitics && EconomySnapshot is { } before && economy is not null
-            ? Politics.Resolve(scenario, previousPolitics, before, economy, report,
-                electionDue: Snapshot.MonthsResolved + 1 == Snapshot.DurationMonths)
-            : null;
-
-        Snapshot = Snapshot with
+        var nextCalendar = calendar with
         {
-            Month = Snapshot.Month.AddMonths(1),
-            MonthsResolved = Snapshot.MonthsResolved + 1,
-            MonthlyOutput = output,
-            PublicDebt = Round(Snapshot.PublicDebt - balance),
-            LastReport = report,
+            Month = calendar.Month.AddMonths(1),
+            MonthsResolved = calendar.MonthsResolved + 1,
         };
-        EconomySnapshot = economy;
-        PoliticsSnapshot = politics;
-        TradeSnapshot = trade;
-        resolvedDecisions.Add(decision);
-        return Snapshot;
+        var politics = systems.Politics is { } previousPolitics && systems.Economy is { } previousEconomy && economy is not null
+            ? Politics.Resolve(scenario, previousPolitics, previousEconomy, economy, report, electionDue: nextCalendar.IsComplete)
+            : null;
+        var updatedCountry = country with
+        {
+            Systems = new CountrySystems(output, Round(systems.PublicDebt - balance), report, economy, politics, trade),
+        };
+
+        if (RulesVersion < WorldSaveVersion)
+            resolvedDecisions.Add(decision);
+
+        Publish(before with
+        {
+            Calendar = nextCalendar,
+            Countries = before.Countries.SetItem(before.Countries.IndexOf(country), updatedCountry),
+        });
+        return World;
+    }
+
+    private void Publish(WorldSnapshot world)
+    {
+        var country = world.PlayerCountry;
+        var calendar = world.Calendar;
+        var systems = country.Systems!;
+        Snapshot = new CampaignSnapshot(
+            world.Scenario, country.Name, calendar.Month, calendar.MonthsResolved, calendar.DurationMonths,
+            systems.MonthlyOutput, systems.PublicDebt, systems.LastReport);
+        World = world;
     }
 
     private double MonthlyDemandSample(int turn)

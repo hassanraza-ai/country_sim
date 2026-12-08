@@ -1,3 +1,6 @@
+using System.Collections.Immutable;
+using System.Text.Json.Serialization;
+
 namespace Sovereign.Core;
 
 public enum TariffPolicy
@@ -21,40 +24,42 @@ internal sealed record TradeDefinition(
 }
 
 internal sealed record TradePartnerDefinition(
-    string Name, double MarketSize, double DistanceKilometers, double FreightMarkup, TradeRouteDefinition[] Routes);
+    int CountryId, double MarketSize, double DistanceKilometers, double FreightMarkup, TradeRouteDefinition[] Routes);
 
 internal sealed record TradeRouteDefinition(string SectorId, double ExportOrders, double ImportSupply, double ForeignPriceIndex);
 
 public sealed record TradeFlow(
     string Partner, string SectorId, double ExportQuantity, double ImportQuantity,
-    double ExportValue, double ImportValue, double TariffRevenue);
+    double ExportValue, double ImportValue, double TariffRevenue, CountryId PartnerId);
 
 public sealed record TradeSnapshot(
-    double TariffRate, IReadOnlyList<TradeFlow> Flows, double Exports, double Imports,
+    double TariffRate, ImmutableArray<TradeFlow> Flows, double Exports, double Imports,
     double TariffRevenue, double UnmetDomesticDemand)
 {
+    [JsonIgnore]
     public double Balance => Math.Round(Exports - Imports, 6);
 }
 
 internal sealed class TradeMonth
 {
     private sealed record Offer(
-        string Partner, string SectorId, double ExportOrders, double ImportSupply, double ImportPriceIndex);
+        CountrySnapshot Partner, string SectorId, double ExportOrders, double ImportSupply, double ImportPriceIndex);
 
     private readonly Offer[] offers;
     private readonly List<TradeFlow> flows = [];
     private readonly double tariffRate;
     private double unmetDomesticDemand;
 
-    public TradeMonth(TradeDefinition definition, TariffPolicy policy)
+    public TradeMonth(TradeDefinition definition, WorldSnapshot world, TariffPolicy policy)
     {
         tariffRate = definition.Rate(policy);
         offers = definition.Partners.SelectMany(partner =>
         {
             // Size raises bilateral potential. Distance reduces it with a 1,000 km reference scale.
             double gravity = partner.MarketSize / (1 + partner.DistanceKilometers / 1000);
+            var country = world.GetCountry(new CountryId(partner.CountryId));
             return partner.Routes.Select(route => new Offer(
-                partner.Name, route.SectorId, route.ExportOrders * gravity,
+                country, route.SectorId, route.ExportOrders * gravity,
                 route.ImportSupply * gravity / (1 + tariffRate * definition.ImportPriceSensitivity),
                 route.ForeignPriceIndex * (1 + partner.FreightMarkup)));
         }).ToArray();
@@ -95,7 +100,7 @@ internal sealed class TradeMonth
             double exportValue = Round(exports * previousPriceIndex / 100);
             double importValue = Round(imports * offer.ImportPriceIndex / 100);
             double duties = Round(importValue * tariffRate);
-            flows.Add(new TradeFlow(offer.Partner, sectorId, Round(exports), Round(imports), exportValue, importValue, duties));
+            flows.Add(new TradeFlow(offer.Partner.Name, sectorId, Round(exports), Round(imports), exportValue, importValue, duties, offer.Partner.Id));
             imported += imports;
             landedCost += (importValue + duties) * 100;
         }
@@ -105,7 +110,7 @@ internal sealed class TradeMonth
     }
 
     public TradeSnapshot Snapshot() => new(
-        tariffRate, flows.AsReadOnly(), Round(flows.Sum(flow => flow.ExportValue)),
+        tariffRate, flows.ToImmutableArray(), Round(flows.Sum(flow => flow.ExportValue)),
         Round(flows.Sum(flow => flow.ImportValue)), Round(flows.Sum(flow => flow.TariffRevenue)),
         Round(unmetDomesticDemand));
 

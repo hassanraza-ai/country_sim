@@ -13,6 +13,7 @@ public partial class Dashboard : Control
     private Label economyDetails = null!;
     private Label politicsDetails = null!;
     private Label tradeDetails = null!;
+    private Label provinceDetails = null!;
     private OptionButton taxPolicy = null!;
     private OptionButton tariffPolicy = null!;
     private Button endMonth = null!;
@@ -27,6 +28,7 @@ public partial class Dashboard : Control
         economyDetails = GetNode<Label>("%EconomyDetails");
         politicsDetails = GetNode<Label>("%PoliticsDetails");
         tradeDetails = GetNode<Label>("%TradeDetails");
+        provinceDetails = GetNode<Label>("%ProvinceDetails");
         tariffPolicy = GetNode<OptionButton>("%TariffPolicy");
         taxPolicy = GetNode<OptionButton>("%TaxPolicy");
         endMonth = GetNode<Button>("%EndMonth");
@@ -45,7 +47,7 @@ public partial class Dashboard : Control
         GetNode<Button>("%Save").Pressed += Save;
         GetNode<Button>("%Load").Pressed += Load;
         GetNode<Button>("%Restart").Pressed += Restart;
-        Refresh(campaign.Snapshot);
+        Refresh(campaign.World);
 
         if (OS.IsDebugBuild())
             GD.Print("SOVEREIGN dashboard ready.");
@@ -53,7 +55,7 @@ public partial class Dashboard : Control
 
     private void ResolveMonth()
     {
-        Refresh(campaign.EndMonth(SelectedDecision()));
+        Refresh(campaign.AdvanceMonth(SelectedDecision()));
         taxPolicy.Select(1);
         saveStatus.Text = "";
     }
@@ -80,7 +82,7 @@ public partial class Dashboard : Control
             campaign = save.Campaign;
             taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingDecision.Tax));
             tariffPolicy.Select(tariffPolicy.GetItemIndex((int)save.PendingDecision.Tariff));
-            Refresh(campaign.Snapshot);
+            Refresh(campaign.World);
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
@@ -103,22 +105,25 @@ public partial class Dashboard : Control
         saveStatus.Text = "";
         tariffPolicy.Select(0);
         taxPolicy.Select(1);
-        Refresh(campaign.Snapshot);
+        Refresh(campaign.World);
     }
 
-    private void Refresh(CampaignSnapshot snapshot)
+    private void Refresh(WorldSnapshot snapshot)
     {
-        heading.Text = snapshot.Country;
-        string turn = snapshot.IsComplete
+        var calendar = snapshot.Calendar;
+        var player = snapshot.PlayerCountry;
+        var systems = player.Systems!;
+        heading.Text = player.Name;
+        string turn = calendar.IsComplete
             ? "Campaign complete"
-            : $"{snapshot.Month:MMMM yyyy} · Month {snapshot.MonthsResolved + 1} of {snapshot.DurationMonths}";
+            : $"{calendar.Month:MMMM yyyy} · Month {calendar.MonthsResolved + 1} of {calendar.DurationMonths}";
         overview.Text = $"""
             {snapshot.Scenario} · {turn}
-            Monthly output  {snapshot.MonthlyOutput:F2}
-            Public debt  {snapshot.PublicDebt:F2}
+            Monthly output  {systems.MonthlyOutput:F2}
+            Public debt  {systems.PublicDebt:F2}
             """;
 
-        report.Text = snapshot.LastReport is { } month
+        report.Text = systems.LastReport is { } month
             ? $"""
                 {month.Month:MMMM yyyy} · Income tax {month.TaxRate:P0}
                 Revenue {month.Revenue:F2} · Spending {month.Spending:F2}
@@ -131,7 +136,7 @@ public partial class Dashboard : Control
                 """
             : "Tax relief supports demand. Higher taxes raise revenue. Choose a policy and end the month to see the effects.";
 
-        var economy = campaign.EconomySnapshot;
+        var economy = systems.Economy;
         economyDetails.Visible = economy is not null;
         if (economy is not null)
         {
@@ -142,28 +147,30 @@ public partial class Dashboard : Control
                 Unemployment  {economy.UnemploymentRate:P1}
                 Consumer price index  {economy.ConsumerPriceIndex:F2}
                 Monthly inflation  {economy.MonthlyInflation:P2}
-                Unmet domestic demand  {(campaign.TradeSnapshot?.UnmetDomesticDemand ?? economy.TotalDemand - economy.Output):F2}
+                Unmet domestic demand  {(systems.Trade?.UnmetDomesticDemand ?? economy.TotalDemand - economy.Output):F2}
 
                 Sector output / capacity
                 {sectorOutput}
                 """;
         }
 
-        RefreshPolitics();
-        RefreshTrade();
+        RefreshPolitics(systems.Politics);
+        RefreshTrade(systems.Trade);
+        string provinces = string.Join("\n", snapshot.Provinces.Where(province => province.CountryId == player.Id)
+            .Select(province => $"{province.Name}  {province.Population:N0}"));
+        provinceDetails.Text = $"Provinces · Population\n{provinces}";
         tariffPolicy.Visible = campaign.SupportsTrade;
-        tariffPolicy.Disabled = snapshot.IsComplete;
-        taxPolicy.Disabled = snapshot.IsComplete;
-        endMonth.Disabled = snapshot.IsComplete;
+        tariffPolicy.Disabled = calendar.IsComplete;
+        taxPolicy.Disabled = calendar.IsComplete;
+        endMonth.Disabled = calendar.IsComplete;
     }
 
     private CampaignDecision SelectedDecision() => new(
         (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId());
 
-    private void RefreshTrade()
+    private void RefreshTrade(TradeSnapshot? trade)
     {
         tradeDetails.Visible = campaign.SupportsTrade;
-        var trade = campaign.TradeSnapshot;
         if (trade is null)
         {
             tradeDetails.Text = "Trade with Northshore and Eastmark begins after the first month.";
@@ -180,9 +187,8 @@ public partial class Dashboard : Control
             """;
     }
 
-    private void RefreshPolitics()
+    private void RefreshPolitics(PoliticsSnapshot? politics)
     {
-        var politics = campaign.PoliticsSnapshot;
         politicsDetails.Visible = politics is not null;
         if (politics is null)
             return;

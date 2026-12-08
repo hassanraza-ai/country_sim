@@ -20,7 +20,13 @@ func _run() -> void:
     var economy: Label = dashboard.get_node("%EconomyDetails")
     var trade: Label = dashboard.get_node("%TradeDetails")
     var tariff: OptionButton = dashboard.get_node("%TariffPolicy")
+    var provinces: Label = dashboard.get_node("%ProvinceDetails")
+    var opening_provinces := provinces.text
     var opening_overview := overview.text
+
+    if not ("Harbor District" in opening_provinces and "River Plain" in opening_provinces):
+        fail("The dashboard did not show the player's provinces.")
+        return
 
     if not "Month 1 of 12" in opening_overview:
         fail("The dashboard did not show the opening month.")
@@ -68,7 +74,7 @@ func _run() -> void:
 
     restart.pressed.emit()
     load_save.pressed.emit()
-    if status.text != "Campaign loaded." or overview.text != march_overview:
+    if status.text != "Campaign loaded." or overview.text != march_overview or provinces.text != opening_provinces:
         fail("The dashboard could not load its latest save after restarting.")
         return
 

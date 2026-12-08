@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Buffers;
 using System.Security.Cryptography;
 using MessagePack;
@@ -12,12 +13,13 @@ public sealed record SavedCampaign(Campaign Campaign, CampaignDecision PendingDe
 
 public static class CampaignSave
 {
-    public const int MaxFileSize = 4096;
+    public const int MaxFileSize = 32 * 1024;
 
     private const int HeaderSize = 5;
     private const int PayloadOffset = HeaderSize + SHA256.HashSizeInBytes;
-    private const int MaxPayloadSize = 256;
-    private const string ScenarioId = "harbor-recovery";
+    private const int LegacyMaxFileSize = 4096;
+    private const int LegacyMaxPayloadSize = 256;
+    private const int MaxWorldPayloadSize = 64 * 1024;
 
     private static ReadOnlySpan<byte> Magic => "SVRN"u8;
 
@@ -32,16 +34,30 @@ public static class CampaignSave
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
         writer.WriteArrayHeader(4);
-        writer.Write(ScenarioId);
+        writer.Write(campaign.World.ScenarioId);
         writer.Write(campaign.Seed);
         WriteDecision(ref writer, pendingDecision, campaign.SupportsTrade);
-        writer.WriteArrayHeader(campaign.ResolvedDecisions.Count);
-        foreach (CampaignDecision decision in campaign.ResolvedDecisions)
-            WriteDecision(ref writer, decision, campaign.SupportsTrade);
+        if (campaign.RulesVersion >= Campaign.WorldSaveVersion)
+        {
+            var snapshot = JsonSerializer.SerializeToUtf8Bytes(campaign.World, ScenarioJsonContext.Default.WorldSnapshot);
+            writer.Write(snapshot);
+        }
+        else
+        {
+            writer.WriteArrayHeader(campaign.ResolvedDecisions.Count);
+            foreach (CampaignDecision decision in campaign.ResolvedDecisions)
+                WriteDecision(ref writer, decision, campaign.SupportsTrade);
+        }
         writer.Flush();
+
+        if (buffer.WrittenCount > MaxWorldPayloadSize)
+            throw new IOException("The campaign is too large to save.");
 
         using var compressor = new Compressor();
         Span<byte> payload = compressor.Wrap(buffer.WrittenSpan);
+        if (payload.Length > MaxFileSize - PayloadOffset)
+            throw new IOException("The campaign is too large to save.");
+
         byte[] file = new byte[PayloadOffset + payload.Length];
         Magic.CopyTo(file);
         file[Magic.Length] = campaign.RulesVersion;
@@ -59,6 +75,10 @@ public static class CampaignSave
         if (rulesVersion is < Campaign.LegacyRulesVersion or > Campaign.CurrentRulesVersion)
             throw new InvalidDataException("This save was made with an unsupported save version.");
 
+        bool containsWorld = rulesVersion >= Campaign.WorldSaveVersion;
+        if (!containsWorld && file.Length > LegacyMaxFileSize)
+            throw new InvalidDataException("The legacy save file is too large.");
+
         var payload = file[PayloadOffset..];
         Span<byte> checksum = stackalloc byte[SHA256.HashSizeInBytes];
         SHA256.HashData(payload, checksum);
@@ -68,29 +88,46 @@ public static class CampaignSave
         try
         {
             using var decompressor = new Decompressor();
-            byte[] unpacked = new byte[MaxPayloadSize];
+            byte[] unpacked = new byte[containsWorld ? MaxWorldPayloadSize : LegacyMaxPayloadSize];
             if (!decompressor.TryUnwrap(payload, unpacked, out int length))
                 throw new InvalidDataException("The save payload exceeds the supported size.");
 
             var reader = new MessagePackReader(unpacked.AsMemory(0, length));
-            if (reader.ReadArrayHeader() != 4 || reader.ReadString() != ScenarioId)
+            if (reader.ReadArrayHeader() != 4 || reader.ReadString() != Scenario.HarborRecovery.Id)
                 throw new InvalidDataException("The save scenario is not supported.");
 
-            var campaign = new Campaign(reader.ReadUInt64(), rulesVersion);
-            var pendingDecision = ReadDecision(ref reader, campaign.SupportsTrade);
-            int turns = reader.ReadArrayHeader();
-            if (turns > campaign.Snapshot.DurationMonths)
-                throw new InvalidDataException("The save contains too many months.");
+            ulong seed = reader.ReadUInt64();
+            bool includesTariff = rulesVersion >= Campaign.TradeRulesVersion;
+            var pendingDecision = ReadDecision(ref reader, includesTariff);
+            Campaign campaign;
+            if (containsWorld)
+            {
+                var snapshot = reader.ReadBytes()
+                    ?? throw new InvalidDataException("The save is missing its world state.");
+                var json = new Utf8JsonReader(snapshot);
+                var world = JsonSerializer.Deserialize(ref json, ScenarioJsonContext.Default.WorldSnapshot)
+                    ?? throw new InvalidDataException("The save is missing its world state.");
+                if (json.Read())
+                    throw new InvalidDataException("The saved world contains unexpected data.");
+                campaign = new Campaign(seed, rulesVersion, world);
+            }
+            else
+            {
+                campaign = new Campaign(seed, rulesVersion);
+                int turns = reader.ReadArrayHeader();
+                if (turns > campaign.World.Calendar.DurationMonths)
+                    throw new InvalidDataException("The save contains too many months.");
 
-            for (int turn = 0; turn < turns; turn++)
-                campaign.EndMonth(ReadDecision(ref reader, campaign.SupportsTrade));
+                for (int turn = 0; turn < turns; turn++)
+                    campaign.AdvanceMonth(ReadDecision(ref reader, includesTariff));
+            }
 
             if (!reader.End)
                 throw new InvalidDataException("The save contains unexpected data.");
 
             return new SavedCampaign(campaign, pendingDecision);
         }
-        catch (Exception error) when (error is ZstdException or MessagePackSerializationException or EndOfStreamException or OverflowException)
+        catch (Exception error) when (error is JsonException or ZstdException or MessagePackSerializationException or EndOfStreamException or OverflowException)
         {
             throw new InvalidDataException("The save payload is damaged.", error);
         }
