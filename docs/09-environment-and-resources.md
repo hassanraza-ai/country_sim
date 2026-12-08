@@ -1,0 +1,305 @@
+# 09 — Environment & Resources
+
+> **Design goal:** Nature is a creditor that always collects. Resources fuel growth, but depletion, pollution, and climate change create long-run constraints that the player cannot ignore forever.
+
+## 1. Why Environment Is a System
+
+- Energy powers production and transport.
+- Water and land feed people.
+- Minerals build technologies and weapons.
+- Emissions change the climate, which changes agriculture, disasters, and health.
+- Resource dependence shapes politics, corruption, and foreign policy.
+- Environmental degradation creates migration, conflict, and fiscal costs.
+
+Environment is not a "green" side system. It is the material base of everything else.
+
+## 2. Energy
+
+### 2.1 Energy balance
+```
+Primary energy supply = domestic production + imports - exports
+Primary energy consumption = Σ sectors (industry, transport, buildings, agriculture)
+Electricity = generated from coal, gas, oil, nuclear, hydro, wind, solar, biomass, geothermal
+```
+
+### 2.2 Energy sources
+| Source | Cost | Emissions | Security | Notes |
+|---|---|---|---|---|
+| Coal | Low | Very high | High (domestic) | Air pollution |
+| Oil | Medium | High | Low (imports) | Transport, petrostate |
+| Gas | Medium | Medium | Medium | Heating, power, fertilizer |
+| Nuclear | High capex | Very low | High | Waste, proliferation, accidents |
+| Hydro | High capex | Low | High | Drought risk, displacement |
+| Wind | Medium | Very low | Medium | Intermittent |
+| Solar | Falling | Very low | Medium | Intermittent, land |
+| Biomass | Low | Medium | High | Land competition |
+| Geothermal | Medium | Very low | High | Location-specific |
+
+### 2.3 Energy demand
+- Grows with income, population, industrialization, urbanization.
+- Efficiency reduces intensity.
+- Prices and policy shape demand.
+- Electrification of transport and heating.
+
+### 2.4 Energy security
+- Import dependence.
+- Supplier concentration.
+- Chokepoints.
+- Strategic reserves.
+- Grid reliability.
+
+### 2.5 Energy transition
+- Renewables buildout; storage; grid upgrades.
+- Nuclear option.
+- Fossil phase-out; stranded assets.
+- Costs, jobs, politics.
+- Transition speed depends on investment, technology, and policy.
+
+### 2.6 Energy shocks
+- Price spikes (oil, gas).
+- Supply cuts (war, sanctions, embargo).
+- Infrastructure attacks.
+- Effects: inflation, recession, protests, geopolitical leverage.
+
+## 3. Resources
+
+### 3.1 Resource categories
+- **Energy:** oil, gas, coal, uranium.
+- **Minerals:** iron, copper, bauxite, nickel, zinc, gold, silver.
+- **Critical minerals:** lithium, cobalt, rare earths, graphite, manganese.
+- **Agriculture:** arable land, water, fertilizer, fisheries, forests.
+- **Water:** freshwater, groundwater, rivers, desalination.
+
+### 3.2 Reserves & depletion
+```
+reserves_t+1 = reserves_t - production_t + discoveries_t
+production = f(reserves, extractionCapacity, price, technology)
+```
+- Depletion raises extraction cost.
+- New technology/discoveries extend reserves.
+- Peak production; decline curves.
+
+### 3.3 Resource rents
+```
+rent = (price - extractionCost) * production
+```
+- Rents can be taxed; sovereign wealth funds.
+- Dutch disease; corruption; conflict ("resource curse").
+- Diversification policy.
+
+### 3.4 Resource nationalism
+- Nationalization, royalties, local content requirements.
+- Investor backlash, arbitration, sanctions.
+- Political popularity vs investment.
+
+### 3.5 Critical minerals & supply chains
+- Concentration of production (e.g., rare earths, cobalt).
+- Export controls as leverage.
+- Recycling, substitution, stockpiles.
+- Strategic autonomy.
+
+## 4. Agriculture & Food
+
+### 4.1 Production
+```
+foodOutput = f(land, water, fertilizer, labor, machinery, technology, weather)
+```
+- Yields rise with technology, irrigation, inputs.
+- Weather shocks: drought, flood, heat, frost.
+- Pests and disease.
+
+### 4.2 Food security
+```
+foodSecurity = f(domesticProduction, imports, stocks, affordability, distribution)
+```
+- Calories per capita; malnutrition; famine risk.
+- Import dependence; export bans during crises.
+- Food prices and political stability.
+
+### 4.3 Diet transition
+- As incomes rise, demand shifts to meat, dairy, processed food.
+- Health effects (obesity, heart disease).
+- Land and water footprint.
+
+### 4.4 Fisheries & forests
+- Renewable resources with depletion thresholds.
+- Overfishing, deforestation, biodiversity loss.
+- Policy: quotas, protected areas, reforestation.
+
+## 5. Water
+
+- Freshwater availability per capita.
+- Agriculture uses ~70%, industry ~20%, domestic ~10%.
+- Scarcity, pollution, groundwater depletion.
+- Transboundary rivers: cooperation or conflict.
+- Desalination: energy-intensive, expensive.
+- Water pricing and rights.
+
+## 6. Climate
+
+### 6.1 Emissions
+```
+emissions = Σ sources (energy, industry, agriculture, land use, waste)
+```
+- CO2, methane, nitrous oxide, fluorinated gases.
+- Per capita and per GDP intensity.
+- Historical responsibility vs current emissions.
+
+### 6.2 Concentration & temperature
+Simplified:
+```
+ΔT = climateSensitivity * log2(CO2 / CO2_preindustrial) + naturalVariability
+```
+- Climate sensitivity ~3°C per doubling (range 2–5).
+- Lag between emissions and warming.
+- Tipping points: ice sheets, permafrost, Amazon, coral.
+
+### 6.3 Impacts
+| Impact | Effect |
+|---|---|
+| Heat | Health, labor productivity, agriculture |
+| Drought | Water, food, energy (hydro), migration |
+| Flood | Infrastructure, displacement, fiscal cost |
+| Storms | Damage, insurance, reconstruction |
+| Sea level | Coastal cities, salinization, displacement |
+| Ocean acidification | Fisheries, ecosystems |
+| Species loss | Ecosystem services, agriculture |
+
+### 6.4 Adaptation
+- Infrastructure (dikes, drainage, cooling).
+- Crop varieties, irrigation.
+- Early warning, insurance.
+- Managed retreat.
+- Costs rise with warming.
+
+### 6.5 Mitigation
+- Carbon tax, cap-and-trade.
+- Renewable subsidies, nuclear.
+- Efficiency standards.
+- Land use, reforestation.
+- International cooperation, climate finance.
+- Political economy: losers (fossil workers, consumers) vs winners (green industry).
+
+### 6.6 Climate politics
+- Public concern rises with extreme weather.
+- Fossil interests resist.
+- International pressure and agreements.
+- Border carbon adjustments.
+
+## 7. Pollution
+
+- Air pollution: health, productivity, visibility.
+- Water pollution: health, fisheries, tourism.
+- Soil contamination.
+- Plastic waste.
+- Noise, light.
+- Policy: regulation, pricing, technology.
+
+## 8. Disasters
+
+### 8.1 Types
+- Geophysical: earthquake, volcano, tsunami.
+- Meteorological: hurricane, tornado, storm, heatwave, cold wave.
+- Hydrological: flood, drought, landslide.
+- Biological: pandemic, crop disease, locusts.
+- Technological: industrial accident, nuclear.
+- Conflict-related.
+
+### 8.2 Probability
+```
+risk = hazard * exposure * vulnerability
+```
+- Hazard: natural frequency, climate intensity.
+- Exposure: population and assets in harm's way.
+- Vulnerability: infrastructure quality, governance, preparedness.
+
+### 8.3 Response
+- Early warning, evacuation, emergency services.
+- Fiscal cost, international aid.
+- Reconstruction; build back better.
+- Political consequences: blame, competence, solidarity.
+
+### 8.4 Cascading effects
+- Power outage → water → health → economy.
+- Supply chain disruption.
+- Migration, unrest.
+
+## 9. Environment → Other Systems
+
+| Environmental factor | Economy | Politics | War | Diplomacy |
+|---|---|---|---|---|
+| Energy prices | Inflation, growth | Approval | Logistics | Leverage |
+| Resource rents | Budget, Dutch disease | Corruption, conflict | War goals | Resource diplomacy |
+| Food security | Inflation, poverty | Unrest | Manpower | Aid, embargoes |
+| Water scarcity | Agriculture, industry | Regional tension | Conflict | Transboundary disputes |
+| Climate impacts | Damage, adaptation costs | Protest, migration | Instability | Climate diplomacy |
+| Pollution | Health, productivity | Approval | — | Reputation |
+| Disasters | Fiscal shock | Blame, solidarity | — | Aid, solidarity |
+
+## 10. Environmental Policy Levers
+
+- Carbon tax / cap-and-trade.
+- Renewable subsidies and auctions.
+- Nuclear licensing.
+- Efficiency standards.
+- Fuel economy standards.
+- Building codes.
+- Public transport.
+- Land use and reforestation.
+- Water pricing.
+- Fishing quotas.
+- Protected areas.
+- Disaster preparedness.
+- Climate adaptation investment.
+- International climate finance.
+- Border carbon adjustment.
+
+## 11. UI Surfaces
+
+- **Environment dashboard:** emissions, temperature, energy mix, resource depletion, water stress, disaster risk.
+- **Energy:** supply/demand, prices, imports, capacity, transition.
+- **Resources:** reserves, production, rents, depletion.
+- **Food:** production, imports, stocks, prices, security.
+- **Climate:** projections, impacts, adaptation, mitigation.
+- **Disasters:** risk map, preparedness, response.
+- **Map modes:** resources, energy infrastructure, climate risk, water, forests.
+
+## 12. Balance Targets
+
+| Indicator | Target |
+|---|---|
+| Energy consumption per capita | 20–300 GJ/year |
+| CO2 per capita | 1–20 t/year |
+| Renewable share | 5–60% (2025), 20–90% (2050) |
+| Resource depletion | 1–5%/year (varies) |
+| Water stress | 10–80% |
+| Disaster frequency | 0.1–2/year (varies) |
+| Climate damage | 0.5–5% GDP by 2050 (varies) |
+| Food import dependence | 0–60% |
+
+## 13. Example: A Drought Becomes a Crisis
+
+**Situation:** A middle-income country with 15% agricultural GDP and low water storage.
+
+```
+Month 1:
+  Rainfall 40% below normal.
+  Reservoirs low. Hydro power reduced.
+  Crop yields expected -20%.
+
+Month 3:
+  Food prices +15%. Rural incomes fall.
+  Government imports food; currency depreciates.
+  Urban poor protest.
+
+Month 6:
+  If no response: famine risk, migration, unrest.
+  If response: fiscal cost, but stability.
+  Long-term: invest in irrigation, storage, drought-resistant crops.
+
+Month 12:
+  Political consequences: rural approval, urban prices, budget deficit.
+  International aid or loans.
+```
+
+The player's earlier investment in water infrastructure determines the severity.

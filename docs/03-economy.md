@@ -1,0 +1,578 @@
+# 03 — Economy
+
+> **Design goal:** A production economy deep enough that a player can reason about it, simple enough to run 200 countries on a phone, and legible enough that every number has a cause.
+
+## 1. Model Choice
+
+SOVEREIGN uses a **hybrid macro model**:
+
+| Layer | Approach | Why |
+|---|---|---|
+| Long run | Solow/endogenous growth with human capital and TFP | Structural change, convergence, productivity |
+| Medium run | Sectoral input–output with CES production | Realistic supply chains, bottlenecks |
+| Short run | Keynesian demand with sticky prices/wages | Recessions, stimulus, unemployment |
+| Open economy | Armington trade + UIP + current account | Trade, FX, capital flows |
+| Distribution | Deciles/classes + Gini | Inequality, poverty, political feedback |
+| Finance | Aggregate banking sector + credit cycle | Crises, credit crunches |
+| Fiscal | Detailed revenue/expenditure + debt dynamics | Budget politics |
+
+We deliberately avoid a full DSGE or CGE solver. Those are opaque, fragile, and overkill for a game. Instead, we use **calibrated behavioral equations** with explicit elasticities, tuned to produce plausible dynamics.
+
+## 2. Sectors
+
+### 2.1 v1.0 sector list (20)
+| ID | Sector | Key inputs | Tradeable | Notes |
+|---|---|---|---|---|
+| AGR | Agriculture, forestry, fishing | land, water, labor, fuel | Yes | Weather-sensitive |
+| MIN | Mining & quarrying | capital, energy, labor | Yes | Resource rents |
+| OIL | Oil & gas extraction | capital, labor | Yes | Cartel dynamics |
+| FOD | Food, beverages, tobacco | AGR, labor, energy | Yes | Subsistence demand |
+| TEX | Textiles & apparel | labor, chemicals | Yes | Labor-intensive |
+| WOD | Wood & paper | forestry, energy | Yes | — |
+| CHM | Chemicals & pharmaceuticals | energy, MIN, R&D | Yes | Strategic |
+| MET | Basic metals | MIN, energy | Yes | Cyclical |
+| MAC | Machinery & equipment | MET, electronics | Yes | Capital goods |
+| ELE | Electronics & optical | R&D, MET, CHM | Yes | Tech ladder |
+| AUT | Transport equipment | MET, ELE, MAC | Yes | Autos, ships, aircraft |
+| MAN | Other manufacturing | mixed | Yes | — |
+| UTL | Electricity, gas, water | fuel, capital | Partly | Natural monopoly |
+| CON | Construction | MET, WOD, labor | No | Investment-driven |
+| TRD | Wholesale & retail | MAN, transport | No | Margins |
+| TRA | Transport & storage | fuel, infrastructure | Partly | Logistics |
+| HOR | Accommodation & food | labor, FOD | Partly | Tourism |
+| ICT | Information & communication | capital, skills | Partly | Productivity spillovers |
+| FIN | Finance & insurance | capital, skills | Partly | Credit, crises |
+| GOV | Public administration & defense | labor, budget | No | State capacity |
+| EDU | Education | labor, budget | No | Human capital |
+| HLT | Health & social work | labor, budget | No | Health |
+| ART | Arts, entertainment, recreation | labor, culture | Partly | Soft power |
+| OTH | Other services | labor | No | — |
+
+MVP uses 8: AGR, MIN+OIL, MAN (aggregate), UTL, CON, TRD+TRA, FIN+GOV+EDU+HLT, OTH.
+
+### 2.2 Sector state
+Per country, per sector:
+```
+output (real)
+capacity
+capitalStock
+labor
+avgWage
+unitCost
+price
+inventory
+exports
+imports
+investment
+TFP
+technologyLevel
+markup
+capacityUtilization
+```
+Per region (Tier A), the same arrays, with national aggregation.
+
+## 3. Production
+
+### 3.1 Production function
+For sector `s`, region `r`, country `c`:
+
+```
+Y = A * [ α * K^ρ + (1-α) * (h*L)^ρ ]^(1/ρ)
+```
+
+- `Y` = real output
+- `A` = total factor productivity (TFP)
+- `K` = capital stock
+- `L` = employment
+- `h` = human capital index (skills, health)
+- `α` = capital share (sector-specific, ~0.25–0.5)
+- `ρ` = substitution parameter; `σ = 1/(1-ρ)` is the elasticity of substitution (0.5–1.5)
+
+MVP simplification: Cobb–Douglas (`ρ → 0`) for most sectors:
+```
+Y = A * K^α * (h*L)^(1-α)
+```
+
+### 3.2 Intermediates
+Each sector uses intermediates from others via a **Leontief input–output matrix** `A` (sector × sector):
+
+```
+M_s = Σ_j a_{s,j} * Y_j
+```
+
+- `a_{s,j}` = input of sector `s` needed per unit of output in sector `j`.
+- Calibrated from OECD input–output tables (aggregated).
+- Imports can substitute for domestic intermediates, depending on price and availability.
+- Bottleneck rule: if a critical input is unavailable, output is capped:
+  ```
+  Y_max = min(Y_capacity, M_available / a_critical)
+  ```
+
+### 3.3 Capacity and utilization
+```
+capacity = capitalStock * capacityPerUnitCapital * infrastructureQuality
+utilization = clamp(demand / capacity, 0, 1.1)
+output = min(demand, capacity * utilizationLimit)
+```
+- `utilizationLimit` ~1.05 (overwork possible at a cost).
+- Low utilization → layoffs, low investment.
+- High utilization → inflation pressure, investment boom.
+
+### 3.4 TFP growth
+```
+Δlog(A) = g_tech + g_learning + g_institutions + g_trade + shock
+```
+- `g_tech`: global frontier growth (exogenous, ~1.5%/year) × catch-up factor.
+- `g_learning`: experience curve (cumulative output).
+- `g_institutions`: education, rule of law, competition, infrastructure.
+- `g_trade`: openness, imported capital goods, FDI spillovers.
+- `shock`: weather, war, sanctions, disasters.
+
+Catch-up:
+```
+g_catchup = λ * (A_frontier / A) ^ θ
+```
+Poor countries grow faster if institutions allow absorption.
+
+### 3.5 Investment
+```
+I = I0 + κ * (expectedReturn - realInterestRate) + δ * (utilization - normal) + confidenceEffect
+```
+- `expectedReturn` from sector profitability.
+- `realInterestRate` = policy rate - expected inflation.
+- `confidenceEffect` from politics, war risk, corruption.
+- Investment is constrained by savings, credit, and imports of capital goods.
+- Investment becomes capital next period: `K_{t+1} = K_t * (1 - depreciation) + I`.
+
+### 3.6 Sectoral dynamics
+- **Agriculture:** weather shock, yields, land, water; food security.
+- **Mining/Oil:** reserves, extraction cost, depletion, resource rents, price shocks.
+- **Manufacturing:** technology ladder, scale economies, global demand, supply chains.
+- **Utilities:** capacity, fuel costs, grid reliability, subsidies.
+- **Construction:** investment cycle, housing, infrastructure.
+- **Services:** income elasticity, urbanization, digital adoption.
+- **Finance:** credit growth, leverage, bubbles.
+- **Public services:** budget, staffing, quality.
+
+## 4. Labor Market
+
+### 4.1 Labor force
+```
+workingAge = population[15..64]
+participation = base + f(femaleEducation, childcare, culture, policy, wages)
+laborForce = workingAge * participation + migrants
+```
+- Participation varies by gender, age, region, education.
+- Retirement age policy affects participation.
+- Informal work is tracked separately.
+
+### 4.2 Employment
+```
+laborDemand_s = output_s / laborProductivity_s
+totalDemand = Σ laborDemand_s
+employment = min(laborForce, totalDemand)
+unemployment = (laborForce - employment) / laborForce
+```
+- Mismatch: skills and geography can leave vacancies unfilled while unemployment is high.
+- Structural unemployment floor (2–5%) depends on institutions.
+
+### 4.3 Wages
+```
+w_t = w_{t-1} * (1 + π_expected + productivityGrowth + Phillips(unemploymentGap) + unionPower + minimumWageEffect)
+```
+- `Phillips` = `-β * (unemployment - NAIRU)`, with asymmetry (wages sticky downward).
+- Minimum wage raises low-end wages but can increase unemployment among low-skilled.
+- Public sector wages set a benchmark.
+- Wage catch-up after inflation.
+
+### 4.4 NAIRU
+- Estimated per country from institutions, demographics, and history.
+- Rises with long-term unemployment, informality, and mismatch.
+- Falls with active labor market policy, education, and flexibility.
+
+### 4.5 Migration
+- Domestic: rural → urban, driven by wage gaps and services.
+- International: push (conflict, poverty, repression) and pull (wages, safety, visas).
+- Brain drain: skilled emigration reduces human capital but generates remittances.
+- Refugees: sudden inflows, fiscal cost, social tension, diaspora networks.
+
+## 5. Prices & Inflation
+
+### 5.1 Price setting
+For each sector:
+```
+unitCost = (wageBill + capitalCost + intermediateCost + energyCost + taxes) / output
+desiredPrice = unitCost * (1 + markup)
+price_t = price_{t-1} + adjustmentSpeed * (desiredPrice - price_{t-1}) + demandPressure
+```
+- `adjustmentSpeed` ~0.2–0.5/month (sticky).
+- `markup` depends on competition, regulation, and market power.
+- `demandPressure` = `κ * (demand/supply - 1)`.
+
+### 5.2 CPI
+```
+CPI = Σ_s weight_s * price_s
+```
+Weights from household consumption basket, updated slowly.
+
+### 5.3 Inflation
+```
+π = Σ_s weight_s * Δlog(price_s)
+```
+Report:
+- Headline CPI
+- Core (ex food/energy)
+- Food inflation
+- Producer prices
+- Import prices
+- Wage growth
+- Inflation expectations (adaptive + anchored by central bank credibility)
+
+### 5.4 Hyperinflation
+If money growth and fiscal deficits are extreme:
+```
+π_t = π_{t-1} + γ * (deficitMonetization) + expectations
+```
+- Threshold effects: above ~40%/month, behavior changes (dollarization, barter).
+- Central bank independence and fiscal dominance determine risk.
+
+## 6. Fiscal Policy
+
+### 6.1 Revenue
+```
+Revenue = personalIncomeTax + corporateTax + VAT + tariffs + excise
+        + propertyTax + payrollTax + resourceRents + capitalGains
+        + nonTaxRevenue
+```
+Each:
+```
+revenue = rate * base * compliance * (1 - evasion) * administrativeEfficiency
+```
+- **Compliance** depends on trust, enforcement, corruption, informal economy.
+- **Laffer curve:** very high rates reduce the base.
+- **Resource rents:** price × production × royalty rate; volatile.
+- **Tariffs:** rate × imports; retaliation and smuggling.
+
+### 6.2 Expenditure
+| Category | Driver | Notes |
+|---|---|---|
+| Health | policy target, population, cost growth | Outcomes depend on efficiency |
+| Education | enrollment, teachers, capital | Long-run human capital |
+| Infrastructure | investment plan | Capital stock, maintenance |
+| Defense | threat, doctrine, commitments | Equipment, personnel |
+| Pensions | retirees, replacement rate | Demographic pressure |
+| Welfare | unemployment, poverty, policy | Stabilizers |
+| Subsidies | policy | Fiscal cost, distortions |
+| Public wages | headcount, wage index | Patronage risk |
+| R&D | policy | TFP growth |
+| Debt interest | debt × rate | Compounds |
+| Administration | state capacity | Corruption leakage |
+
+### 6.3 Budget balance
+```
+Balance = Revenue - Expenditure
+PrimaryBalance = Balance + Interest
+```
+- Deficit financing: domestic bonds, foreign bonds, central bank, multilateral loans, asset sales.
+- Crowding out: high domestic borrowing raises rates.
+- Fiscal multiplier: 0.5–1.5 depending on state of economy, openness, monetary stance.
+
+### 6.4 Debt dynamics
+```
+D_t = D_{t-1} * (1 + i) + PrimaryDeficit_t
+DebtRatio_t = D_t / GDP_t
+```
+Approximation:
+```
+Δ(debt/GDP) ≈ (i - g) * debt/GDP - primaryBalance/GDP + stock-flow adjustments
+```
+- `i` = effective interest rate (weighted average, with rollover).
+- `g` = nominal GDP growth.
+- If `i > g`, debt snowballs without primary surpluses.
+
+### 6.5 Risk premium & crisis
+```
+spread = base + β1 * max(0, debt/GDP - threshold)
+       + β2 * (1 / reservesMonths)
+       + β3 * inflation
+       + β4 * (1 - governance)
+       + β5 * warRisk
+```
+- Rising spread → higher interest → higher deficit → crisis spiral.
+- **Default:** player choice or forced when reserves exhausted and no lender.
+- **IMF-style bailout:** loans with conditionality (austerity, reforms), unpopular.
+- **Restructuring:** haircuts, maturity extension, reputation cost.
+
+### 6.6 Fiscal rules
+Optional policy: balanced-budget rule, debt brake, expenditure ceiling. Provides credibility but reduces countercyclical space.
+
+## 7. Monetary Policy & Central Bank
+
+### 7.1 Regime
+| Regime | Description | Tradeoffs |
+|---|---|---|
+| Independent inflation targeter | Central bank sets rate | Credibility, but less fiscal financing |
+| Dependent central bank | Government influence | Political business cycle, inflation risk |
+| Currency board / hard peg | Fixed exchange rate | No independent monetary policy |
+| Managed float | Interventions | FX reserves management |
+| Free float | Market-determined | Volatility, imported inflation |
+| Dollarization | Uses foreign currency | No seigniorage, no lender of last resort |
+
+### 7.2 Policy rate
+Taylor-style rule (with inertia):
+```
+i* = r_neutral + π + 0.5*(π - π_target) + 0.5*(outputGap)
+i_t = 0.8*i_{t-1} + 0.2*i* + politicalPressure + crisisNoise
+```
+- Central bank independence affects weight on target vs political pressure.
+- Zero lower bound: unconventional policy (QE) if available.
+- Forward guidance affects expectations.
+
+### 7.3 Money & credit
+```
+M2 growth = f(policyRate, reserve requirements, credit demand, FX intervention)
+creditGrowth = f(M2, bank capital, risk appetite, regulation)
+```
+- Credit boom → asset prices, investment, imports, inflation.
+- Credit crunch → recession, NPLs, bank failures.
+
+### 7.4 Exchange rate
+Uncovered interest parity with frictions:
+```
+E_t+1/E_t = (1 + i_domestic) / (1 + i_foreign) * riskPremium
+```
+Plus trade balance and intervention:
+```
+Δlog(E) = -φ * currentAccount/GDP + ψ * (reservesTarget - reserves) + noise
+```
+- Depreciation improves competitiveness (J-curve) but raises import prices and debt service if foreign-currency debt.
+- Pass-through to CPI ~0.2–0.5.
+
+### 7.5 Reserves
+```
+reserves_t = reserves_{t-1} + currentAccount + capitalInflows - intervention + aid
+```
+- Import cover = reserves / monthly imports. Below 3 months = vulnerable.
+- Currency crisis if reserves fall and peg is defended.
+
+## 8. Financial Sector
+
+### 8.1 Banks (aggregate)
+```
+assets = loans + securities
+liabilities = deposits + wholesale funding + equity
+capitalRatio = equity / riskWeightedAssets
+NPLs = f(unemployment, interest rates, property prices, lending standards)
+```
+- Credit supply depends on capital, NPLs, regulation, confidence.
+- Bank runs if confidence collapses (deposit insurance matters).
+- Bailouts: fiscal cost, moral hazard.
+
+### 8.2 Asset markets
+- **Housing:** prices = f(income, interest rates, supply, credit, speculation); bubbles and crashes.
+- **Equities:** index = f(profits, rates, risk appetite); wealth effect on consumption.
+- **Bonds:** yields = policy rate + term premium + risk premium.
+
+### 8.3 Capital flows
+- FDI: long-term, sensitive to institutions, growth, openness.
+- Portfolio: volatile, sensitive to rates and risk.
+- Sudden stops: capital flight, currency crisis, recession.
+- Capital controls: reduce volatility but deter investment.
+
+### 8.4 Crises
+Types:
+- **Banking crisis:** credit boom, NPLs, bank failures, bailout.
+- **Currency crisis:** peg defense, reserves depletion, devaluation.
+- **Debt crisis:** default/restructuring.
+- **Twin crises:** banking + currency.
+- **Inflation crisis:** fiscal dominance, hyperinflation.
+
+Each has a probability model driven by vulnerabilities, with a trigger event. Crises are rare but memorable.
+
+## 9. Inequality, Poverty & Human Development
+
+### 9.1 Distribution
+Track income shares by decile (or 5 classes: poor, lower-middle, middle, upper-middle, rich).
+
+```
+Gini = f(education, taxes, transfers, labor institutions, informality, asset ownership, discrimination)
+```
+- Policy effects: progressive taxes and transfers reduce Gini; regressive subsidies increase it; inflation hurts the poor.
+- Wealth inequality is stickier than income inequality.
+
+### 9.2 Poverty
+```
+povertyRate = share of population below poverty line
+```
+Lines: $2.15, $3.65, $6.85/day (PPP), plus national line.
+- Growth elasticity of poverty ~1.5–3, varies by inequality.
+- Crises push near-poor back into poverty.
+
+### 9.3 Human development
+```
+HDI = (lifeExpectancyIndex * educationIndex * incomeIndex)^(1/3)
+```
+- Education index: mean years + expected years.
+- Income index: log GDP/capita.
+- Health: life expectancy.
+
+### 9.4 Social mobility
+- Education quality, inequality, geography, caste/ethnicity, gender.
+- Low mobility → persistent inequality → political instability.
+
+## 10. Informal Economy
+
+- Share of GDP and employment not registered/taxed.
+- Drivers: taxes, regulation, corruption, weak enforcement, agriculture, informality trap.
+- Effects: lower tax base, lower productivity, worker vulnerability, underreported output.
+- Policy: simplification, incentives, enforcement, amnesty. Too much enforcement can hurt livelihoods.
+
+## 11. Business Cycle & Shocks
+
+### 11.1 Cycle
+- Investment cycle (3–8 years)
+- Credit cycle (5–15 years)
+- Commodity cycle (5–20 years)
+- Political cycle (election-driven stimulus)
+- Global cycle (trade, rates, demand)
+
+### 11.2 Shocks
+| Shock | Effect |
+|---|---|
+| Oil price spike | Inflation up, importers hurt, exporters boom |
+| Global recession | Exports down, commodity prices down |
+| Natural disaster | Capital destruction, output loss, fiscal cost |
+| Pandemic | Labor supply down, demand shift, health crisis |
+| Sanctions | Trade costs up, finance restricted |
+| War | Uncertainty, destruction, fiscal strain |
+| Tech breakthrough | TFP boost, disruption |
+| Commodity discovery | Dutch disease risk |
+
+### 11.3 Dutch disease
+Resource boom → currency appreciation → manufacturing competitiveness falls → deindustrialization. Policy: sovereign wealth fund, fiscal rules, diversification.
+
+## 12. Economic Policy Levers (Player)
+
+### Fiscal
+- Tax rates (income, corporate, VAT, tariffs, property, resource)
+- Spending levels (health, education, infrastructure, defense, welfare, R&D, subsidies)
+- Deficit and debt strategy
+- Sovereign wealth fund
+- Industrial policy / subsidies
+- Price controls
+- Minimum wage
+- Pension age
+
+### Monetary
+- Policy rate (if independent, influence only)
+- Reserve requirements
+- FX intervention
+- Capital controls
+- Exchange rate regime
+- Quantitative easing (advanced)
+
+### Structural
+- Business regulation
+- Labor market flexibility
+- Competition policy
+- Privatization / nationalization
+- Trade openness
+- Infrastructure investment
+- Education and skills
+- R&D funding
+- Property rights and rule of law
+- Bankruptcy law
+
+### Trade
+- Tariffs, quotas, export controls
+- FTAs, customs unions
+- Sanctions and embargoes
+- Currency manipulation
+- Strategic stockpiles
+- Supply chain diversification
+
+## 13. Economic Indicators (UI)
+
+### Dashboard
+- Real GDP and growth
+- GDP per capita
+- Inflation (headline/core)
+- Unemployment
+- Debt/GDP
+- Budget balance
+- Current account
+- Reserves (months of imports)
+- Policy rate
+- Exchange rate
+- Gini
+- Poverty rate
+- HDI
+- Business confidence
+- Consumer confidence
+- Credit growth
+- Housing prices
+
+### Charts
+- 12-month and 10-year views
+- Compare to peers
+- Forecast (model-based, with uncertainty)
+
+## 14. Calibration Targets
+
+The economy should produce plausible distributions, not exact predictions.
+
+| Indicator | Target range (normal times) |
+|---|---|
+| Real GDP growth | 0–6% (developed 0–3%, emerging 2–8%) |
+| Inflation | 0–6% (crises 10–100%+) |
+| Unemployment | 3–15% (crises 15–30%) |
+| Debt/GDP | 20–120% (crises 150%+) |
+| Current account | -8% to +8% of GDP |
+| Gini | 25–60 |
+| Poverty ($6.85) | 1–80% |
+| Business cycle length | 5–10 years |
+| Crisis frequency | 1 per 10–20 years per country |
+| Fiscal multiplier | 0.5–1.5 |
+
+## 15. Known Simplifications (and Why)
+
+| Simplification | Reason | Mitigation |
+|---|---|---|
+| Aggregated firms | Performance, legibility | Sector × size classes |
+| No full DSGE | Opaque, fragile | Calibrated behavioral equations |
+| 20 sectors | Mobile performance | Expand to 27 post-launch |
+| Annual capital stock | Slow variable | Monthly investment flow |
+| No individual banks | Performance | Aggregate + named major banks |
+| No full IO table | Data/complexity | Aggregated matrix + critical inputs |
+| Rational expectations not assumed | Realism, gameplay | Adaptive expectations + credibility |
+
+## 16. Example: A Policy Chain
+
+**Player action:** Raise minimum wage by 20%.
+
+```
+Month 1:
+  low-wage workers' income +8%
+  firm unit costs +3% in labor-intensive sectors
+  consumer demand +1.5%
+  approval among workers +4, among business -3
+
+Month 3:
+  prices +1.2% (pass-through)
+  youth unemployment +0.8% (labor demand response)
+  informal hiring +1%
+  inflation expectations +0.3%
+
+Month 6:
+  real wages +2% (partially eroded by inflation)
+  central bank raises rate 0.5%
+  investment -0.5%
+  poverty -0.6%
+
+Month 12:
+  employment -0.4% in textiles, +0.2% in services
+  approval net +1 (workers gain, business loses, consumers feel prices)
+  election risk shifts in industrial districts
+```
+
+This is the kind of chain the "Why?" panel should expose.
