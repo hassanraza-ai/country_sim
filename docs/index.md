@@ -5,6 +5,7 @@
 - [Simulation architecture](02-simulation-architecture.md)
 - [Technology](12-technology.md)
 - [Android build and validation](android-validation.md)
+- [Technical spikes and benchmarks](technical-spikes.md)
 - [Design document index](../README.md#6-document-map)
 
 ## Architecture decisions

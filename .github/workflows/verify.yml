@@ -32,3 +32,15 @@ jobs:
           test -n "$editor"
           "$editor" --headless --path game --editor --import --quit
           XDG_DATA_HOME="$RUNNER_TEMP/sovereign-smoke" "$editor" --headless --path game res://tests/DashboardSmoke.tscn
+          echo "GODOT_EDITOR=$editor" >> "$GITHUB_ENV"
+      - name: Measure map and chart rendering
+        timeout-minutes: 4
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '2'
+        run: |
+          if ! command -v xvfb-run > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+          fi
+          xvfb-run -a "$GODOT_EDITOR" --path tools/rendering --audio-driver Dummy -- --measure-rendering
