@@ -7,38 +7,38 @@ package=com.hassanraza.sovereign
 test_package=$package.smoke
 
 launch() {
+    adb -e logcat -c
     adb -e shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$1"
 }
 
-adb -e install -r "$debug_apk"
-launch "$package"
+show_app_logs() {
+    adb -e logcat -d -s godot Godot AndroidRuntime libc DEBUG
+    adb -e logcat -d -s ActivityManager ActivityTaskManager | rg -F "$package" || true
+}
 
-for attempt in {1..20}; do
-    pid=$(adb -e shell pidof "$package" || true)
-    if [[ -n "$pid" ]] && adb -e logcat -d --pid "$pid" | grep -F 'Godot Engine' > /dev/null; then
-        break
-    fi
-    if (( attempt == 20 )); then
-        adb -e logcat -d -t 300
-        exit 1
-    fi
-    sleep 2
-done
+wait_for_message() {
+    local message=$1
+    for attempt in {1..30}; do
+        local logs
+        logs=$(adb -e logcat -d -s godot Godot AndroidRuntime)
+        if [[ "$logs" == *"$message"* ]]; then
+            return 0
+        fi
+        sleep 2
+    done
+
+    printf 'Timed out waiting for "%s".\n' "$message" >&2
+    show_app_logs
+    return 1
+}
+
+adb -e install --no-incremental -r "$debug_apk"
+launch "$package"
+wait_for_message "SOVEREIGN dashboard ready."
 adb -e shell pidof "$package"
 adb -e shell am force-stop "$package"
 
-adb -e install -r "$smoke_apk"
-adb -e logcat -c
+adb -e install --no-incremental -r "$smoke_apk"
 launch "$test_package"
-
-for attempt in {1..30}; do
-    logs=$(adb -e logcat -d)
-    if [[ "$logs" == *"Dashboard smoke test passed."* ]]; then
-        printf '%s\n' "Android dashboard save/load and backup recovery passed."
-        exit 0
-    fi
-    sleep 2
-done
-
-adb -e logcat -d -t 300
-exit 1
+wait_for_message "Dashboard smoke test passed."
+printf '%s\n' "Android dashboard, save/load recovery, and election passed."

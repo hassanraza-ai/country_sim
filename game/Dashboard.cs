@@ -38,6 +38,9 @@ public partial class Dashboard : Control
         GetNode<Button>("%Load").Pressed += Load;
         GetNode<Button>("%Restart").Pressed += Restart;
         Refresh(campaign.Snapshot);
+
+        if (OS.IsDebugBuild())
+            GD.Print("SOVEREIGN dashboard ready.");
     }
 
     private void ResolveMonth()
