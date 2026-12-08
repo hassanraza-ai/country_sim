@@ -66,6 +66,14 @@ X_ij,s = G_s * (Y_i,s^α * Y_j^β) / D_ij^θ * exp(γ_s * FTA - δ_s * tariff_ij
 - Stable baseline prevents wild oscillations.
 - Can be calibrated to real 2025 trade data.
 
+### 3.4 Harbor Recovery implementation
+
+Lydora trades with Northshore and Eastmark. Each route starts with monthly export orders and import supply from the scenario data. Market size increases both offers, and the distance factor is `1 / (1 + distance_km / 1000)`. Imported supply falls as tariffs rise.
+
+Foreign orders feed into sector production, which is limited by capacity and labor. Domestic demand has first claim on output, and trading partners share any exportable surplus in proportion to their orders. Imports fill domestic shortages within each supplier's available offer. The consumer price index incorporates freight and duties on imported goods. Export values use the previous month's domestic price index, and the budget records import duties as revenue.
+
+The [Harbor Recovery scenario](../data/scenarios/harbor-recovery.json) sets the monthly tariff options at 1%, 5%, and 15%. Exchange rates and multilateral clearing remain later milestones.
+
 ## 4. Armington Trade Clearing (Detail)
 
 ### 4.1 Setup
