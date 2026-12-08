@@ -9,6 +9,7 @@ config/features=PackedStringArray("4.6", "C#", "GL Compatibility")
 window/size/viewport_width=540
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+window/handheld/orientation=1
 
 [dotnet]
 project/assembly_name="Sovereign.Game"

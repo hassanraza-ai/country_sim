@@ -8,6 +8,7 @@ internal sealed class SaveSlot(string path)
 
     public void Write(Campaign campaign, TaxPolicy pendingPolicy)
     {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         byte[] contents = CampaignSave.Write(campaign, pendingPolicy);
         string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
 

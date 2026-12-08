@@ -84,7 +84,7 @@ jobs:
       - name: Export the dashboard test fixture
         run: |
           sed -i 's|res://Dashboard.tscn|res://tests/DashboardSmoke.tscn|' game/project.godot
-          sed -i -e '/^exclude_filter=/d' -e 's/com.hassanraza.sovereign/com.hassanraza.sovereign.smoke/' game/export_presets.cfg
+          sed -i -e 's|^exclude_filter=.*|exclude_filter=""|' -e 's/com.hassanraza.sovereign/com.hassanraza.sovereign.smoke/' game/export_presets.cfg
           "$GODOT_EDITOR" --headless --path game --export-debug "Android Debug" "$RUNNER_TEMP/sovereign-smoke.apk"
       - name: Enable KVM access on the hosted runner
         run: |

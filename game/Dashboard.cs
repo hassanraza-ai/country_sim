@@ -53,6 +53,7 @@ public partial class Dashboard : Control
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
+            GD.PushWarning(error.Message);
             saveStatus.Text = "Could not write the save file.";
         }
     }
@@ -67,7 +68,7 @@ public partial class Dashboard : Control
             Refresh(campaign.Snapshot);
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
         }
-        catch (FileNotFoundException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
             saveStatus.Text = "No saved campaign yet.";
         }
