@@ -22,11 +22,12 @@ jobs:
   export:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      XDG_CONFIG_HOME: ${{ runner.temp }}/godot-config
-      XDG_DATA_HOME: ${{ runner.temp }}/godot-data
     steps:
       - uses: actions/checkout@v4
+      - name: Isolate Godot settings and data
+        run: |
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/godot-config" >> "$GITHUB_ENV"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/godot-data" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
