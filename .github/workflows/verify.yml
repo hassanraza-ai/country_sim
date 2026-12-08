@@ -16,6 +16,10 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: ./tools/verify.sh
+      - name: Measure the economy and save-format spikes
+        run: |
+          dotnet build tools/benchmarks/Sovereign.Benchmarks.csproj -c Release -m:1 --disable-build-servers
+          dotnet tools/benchmarks/bin/Release/net8.0/Sovereign.Benchmarks.dll
       - name: Test the dashboard in Godot
         timeout-minutes: 5
         run: |

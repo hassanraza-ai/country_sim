@@ -10,6 +10,7 @@ public partial class Dashboard : Control
     private Label heading = null!;
     private Label overview = null!;
     private Label report = null!;
+    private Label economyDetails = null!;
     private OptionButton taxPolicy = null!;
     private Button endMonth = null!;
     private Label saveStatus = null!;
@@ -20,6 +21,7 @@ public partial class Dashboard : Control
         heading = GetNode<Label>("%Heading");
         overview = GetNode<Label>("%Overview");
         report = GetNode<Label>("%Report");
+        economyDetails = GetNode<Label>("%EconomyDetails");
         taxPolicy = GetNode<OptionButton>("%TaxPolicy");
         endMonth = GetNode<Button>("%EndMonth");
         saveStatus = GetNode<Label>("%SaveStatus");
@@ -108,12 +110,30 @@ public partial class Dashboard : Control
                 Revenue {month.Revenue:F2} · Spending {month.Spending:F2}
                 Budget balance {month.BudgetBalance:+0.00;-0.00;0.00}
 
-                What moved output
+                What moved demand
                 Underlying growth  {PercentagePoints(month.BaseGrowthRate)}
                 Tax effect on demand  {PercentagePoints(month.TaxDemandEffect)}
                 Demand shock  {PercentagePoints(month.DemandShock)}
                 """
             : "Tax relief supports demand. Higher taxes raise revenue. Choose a policy and end the month to see the effects.";
+
+        var economy = campaign.EconomySnapshot;
+        economyDetails.Visible = economy is not null;
+        if (economy is not null)
+        {
+            string sectorOutput = string.Join("\n", economy.Sectors.Select(
+                sector => $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}"));
+            economyDetails.Text = $"""
+                Employment  {economy.EmploymentThousands:F1} thousand
+                Unemployment  {economy.UnemploymentRate:P1}
+                Consumer price index  {economy.ConsumerPriceIndex:F2}
+                Monthly inflation  {economy.MonthlyInflation:P2}
+                Unmet demand  {economy.TotalDemand - economy.Output:F2}
+
+                Sector output / capacity
+                {sectorOutput}
+                """;
+        }
 
         taxPolicy.Disabled = snapshot.IsComplete;
         endMonth.Disabled = snapshot.IsComplete;

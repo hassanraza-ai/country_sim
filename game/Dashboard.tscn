@@ -95,3 +95,8 @@ text = "Load Campaign"
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
+
+[node name="EconomyDetails" type="Label" parent="Margin/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2

@@ -17,6 +17,7 @@ func _run() -> void:
     var save: Button = dashboard.get_node("%Save")
     var load_save: Button = dashboard.get_node("%Load")
     var status: Label = dashboard.get_node("%SaveStatus")
+    var economy: Label = dashboard.get_node("%EconomyDetails")
     var opening_overview := overview.text
 
     if not "Month 1 of 12" in opening_overview:
@@ -29,6 +30,11 @@ func _run() -> void:
         fail("The dashboard did not resolve January with tax relief.")
         return
 
+    if not ("Unemployment" in economy.text and "Utilities" in economy.text):
+        fail("The dashboard did not show jobs and sector output.")
+        return
+
+    var february_economy := economy.text
     var february_overview := overview.text
     var january_report := report.text
     policy.select(2)
@@ -61,7 +67,7 @@ func _run() -> void:
     if status.text != "Loaded the previous save." or overview.text != february_overview:
         fail("The dashboard did not recover the previous save.")
         return
-    if report.text != january_report or policy.selected != 2:
+    if report.text != january_report or economy.text != february_economy or policy.selected != 2:
         fail("The recovered campaign did not restore the report and the queued policy.")
         return
 

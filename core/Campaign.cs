@@ -32,20 +32,31 @@ public sealed record CampaignSnapshot(
 
 public sealed class Campaign
 {
+    internal const byte LegacyRulesVersion = 1;
+    internal const byte CurrentRulesVersion = 2;
+
     private readonly Scenario scenario;
     private readonly List<TaxPolicy> resolvedPolicies = [];
 
-    public Campaign(ulong seed)
+    public Campaign(ulong seed) : this(seed, CurrentRulesVersion)
+    {
+    }
+
+    internal Campaign(ulong seed, byte rulesVersion)
     {
         Seed = seed;
+        RulesVersion = rulesVersion;
         scenario = Scenario.HarborRecovery;
+        EconomySnapshot = rulesVersion == CurrentRulesVersion ? Economy.Open(scenario.Economy) : null;
         Snapshot = new CampaignSnapshot(
             scenario.Name, scenario.Country, new DateOnly(scenario.StartYear, scenario.StartMonth, 1),
-            0, scenario.DurationMonths, scenario.MonthlyOutput, scenario.PublicDebt, null);
+            0, scenario.DurationMonths, EconomySnapshot?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null);
     }
 
     public CampaignSnapshot Snapshot { get; private set; }
+    public EconomySnapshot? EconomySnapshot { get; private set; }
 
+    internal byte RulesVersion { get; }
     internal ulong Seed { get; }
     internal IReadOnlyList<TaxPolicy> ResolvedPolicies => resolvedPolicies;
 
@@ -65,7 +76,10 @@ public sealed class Campaign
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
         double demandShock = Round((MonthlyDemandSample(Snapshot.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock;
-        double output = Round(Snapshot.MonthlyOutput * (1 + growthRate));
+        EconomySnapshot? economy = EconomySnapshot is { } previous
+            ? Economy.Resolve(scenario.Economy, previous, growthRate)
+            : null;
+        double output = economy?.Output ?? Round(Snapshot.MonthlyOutput * (1 + growthRate));
         double revenue = Round(output * taxRate);
         double balance = Round(revenue - scenario.MonthlySpending);
         var report = new MonthlyReport(
@@ -80,6 +94,7 @@ public sealed class Campaign
             PublicDebt = Round(Snapshot.PublicDebt - balance),
             LastReport = report,
         };
+        EconomySnapshot = economy;
         resolvedPolicies.Add(policy);
         return Snapshot;
     }

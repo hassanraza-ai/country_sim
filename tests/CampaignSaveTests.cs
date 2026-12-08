@@ -29,6 +29,25 @@ public sealed class CampaignSaveTests
     }
 
     [Fact]
+    public void VersionOneKeepsItsOriginalEconomyWhenLoadedAndResaved()
+    {
+        const string versionOneSave = "U1ZSTgG7FzWogjCFOzCzt7tKcDlTwiAmnrCHIi4vewY3dxzMwSi1L/0gGMEAAJSvaGFyYm9yLXJlY292ZXJ5zQfpApIAAQ==";
+        var loaded = CampaignSave.Read(Convert.FromBase64String(versionOneSave));
+
+        Assert.Equal(TaxPolicy.Increase, loaded.PendingPolicy);
+        Assert.Null(loaded.Campaign.EconomySnapshot);
+        Assert.Equal(new DateOnly(2025, 3, 1), loaded.Campaign.Snapshot.Month);
+        Assert.Equal(101.016237, loaded.Campaign.Snapshot.MonthlyOutput);
+        Assert.Equal(125.765189, loaded.Campaign.Snapshot.PublicDebt);
+
+        byte[] resaved = CampaignSave.Write(loaded.Campaign, loaded.PendingPolicy);
+        Assert.Equal(1, resaved[4]);
+        var resumed = CampaignSave.Read(resaved).Campaign.EndMonth(loaded.PendingPolicy);
+        Assert.Equal(100.873299, resumed.MonthlyOutput);
+        Assert.Equal(125.590529, resumed.PublicDebt);
+    }
+
+    [Fact]
     public void RejectsCorruptAndTruncatedSaves()
     {
         byte[] file = CampaignSave.Write(new Campaign(2025), TaxPolicy.Baseline);

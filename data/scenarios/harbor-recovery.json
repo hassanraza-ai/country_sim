@@ -10,5 +10,79 @@
     "defaultTaxRate": 0.18,
     "baseGrowthRate": 0.003,
     "demandResponseToTax": 0.2,
-    "monthlyDemandShock": 0.004
+    "monthlyDemandShock": 0.004,
+    "economy": {
+        "laborForceThousands": 1000,
+        "structuralUnemployment": 0.035,
+        "monthlyPriceTrend": 0.002,
+        "priceAdjustmentSpeed": 0.35,
+        "demandPriceResponse": 0.2,
+        "scarcityPriceResponse": 0.25,
+        "sectors": [
+            {
+                "id": "AGR",
+                "name": "Agriculture",
+                "openingOutput": 18,
+                "capacity": 20,
+                "openingJobsThousands": 210,
+                "consumerWeight": 18
+            },
+            {
+                "id": "EXT",
+                "name": "Extraction",
+                "openingOutput": 8,
+                "capacity": 10,
+                "openingJobsThousands": 40,
+                "consumerWeight": 5
+            },
+            {
+                "id": "MAN",
+                "name": "Manufacturing",
+                "openingOutput": 23,
+                "capacity": 26,
+                "openingJobsThousands": 170,
+                "consumerWeight": 22
+            },
+            {
+                "id": "UTL",
+                "name": "Utilities",
+                "openingOutput": 5,
+                "capacity": 5.25,
+                "openingJobsThousands": 30,
+                "consumerWeight": 10
+            },
+            {
+                "id": "CON",
+                "name": "Construction",
+                "openingOutput": 9,
+                "capacity": 11,
+                "openingJobsThousands": 90,
+                "consumerWeight": 8
+            },
+            {
+                "id": "TRD",
+                "name": "Trade and transport",
+                "openingOutput": 14,
+                "capacity": 16,
+                "openingJobsThousands": 129,
+                "consumerWeight": 14
+            },
+            {
+                "id": "PUB",
+                "name": "Finance and public services",
+                "openingOutput": 16,
+                "capacity": 18,
+                "openingJobsThousands": 135,
+                "consumerWeight": 13
+            },
+            {
+                "id": "OTH",
+                "name": "Other services",
+                "openingOutput": 7,
+                "capacity": 9,
+                "openingJobsThousands": 116,
+                "consumerWeight": 10
+            }
+        ]
+    }
 }

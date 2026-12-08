@@ -11,7 +11,6 @@ public static class CampaignSave
 {
     public const int MaxFileSize = 4096;
 
-    private const byte Version = 1;
     private const int HeaderSize = 5;
     private const int PayloadOffset = HeaderSize + SHA256.HashSizeInBytes;
     private const int MaxPayloadSize = 256;
@@ -39,7 +38,7 @@ public static class CampaignSave
         Span<byte> payload = compressor.Wrap(buffer.WrittenSpan);
         byte[] file = new byte[PayloadOffset + payload.Length];
         Magic.CopyTo(file);
-        file[Magic.Length] = Version;
+        file[Magic.Length] = campaign.RulesVersion;
         payload.CopyTo(file.AsSpan(PayloadOffset));
         SHA256.HashData(file.AsSpan(PayloadOffset), file.AsSpan(HeaderSize, SHA256.HashSizeInBytes));
         return file;
@@ -50,7 +49,8 @@ public static class CampaignSave
         if (file.Length <= PayloadOffset || file.Length > MaxFileSize || !file[..Magic.Length].SequenceEqual(Magic))
             throw new InvalidDataException("The file is not a SOVEREIGN save.");
 
-        if (file[Magic.Length] != Version)
+        byte rulesVersion = file[Magic.Length];
+        if (rulesVersion is not (Campaign.LegacyRulesVersion or Campaign.CurrentRulesVersion))
             throw new InvalidDataException("This save was made with an unsupported save version.");
 
         var payload = file[PayloadOffset..];
@@ -70,7 +70,7 @@ public static class CampaignSave
             if (reader.ReadArrayHeader() != 4 || reader.ReadString() != ScenarioId)
                 throw new InvalidDataException("The save scenario is not supported.");
 
-            var campaign = new Campaign(reader.ReadUInt64());
+            var campaign = new Campaign(reader.ReadUInt64(), rulesVersion);
             var pendingPolicy = ReadPolicy(ref reader);
             int turns = reader.ReadArrayHeader();
             if (turns > campaign.Snapshot.DurationMonths)

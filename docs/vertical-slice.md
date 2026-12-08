@@ -14,4 +14,6 @@ Validate the slice with a 45-minute offline session on a mid-range Android phone
 
 The desktop dashboard lets the player set monthly income tax and resolve a full year. Tax changes trade short-run demand for revenue. The report accounts for changes in output and debt. All economic values use fictional monetary units. Scenario inputs are stored in [harbor-recovery.json](../data/scenarios/harbor-recovery.json).
 
-The next technical gates are Godot .NET export on Android, the map and monthly-tick benchmarks, and the save-format spike. Sector production, employment, elections, events, and the rest of the full slice follow the [execution plan](16-first-90-days.md).
+The dashboard now tracks production and jobs across eight sectors. Tax changes shift demand, while capacity and available labor determine how much of it businesses can meet. The report shows employment, unemployment, consumer prices, and unfilled demand. Version 1 saves continue with the original budget model.
+
+The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. Map rendering, physical device measurements, elections, and events follow the [execution plan](16-first-90-days.md).
