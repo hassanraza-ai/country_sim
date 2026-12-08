@@ -1,0 +1,204 @@
+# SOVEREIGN development checklist
+
+Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
+
+**Next executable item** S01 defines the world, country, and province state that the map, AI, trade, and conflict systems will share. V01 still needs a physical Android phone. Keep that gate open while advancing S01.
+
+## A. Alignment and project setup
+
+- [x] **A01** Record SOVEREIGN’s offline-first design contract, one-year slice, and cut priorities. [Vertical slice](vertical-slice.md)
+- [x] **A02** Select Godot .NET, engine-independent C#, and versioned MessagePack with zstd for the prototype. [Decisions](index.md#architecture-decisions)
+- [x] **A03** Establish the private repository, core and game projects, scenario data, tooling, and verification workflows. [Repository setup](https://github.com/hassanraza-ai/country_sim/commit/02a8cda)
+- [x] **A04** Create a fictional slice scenario around Lydora’s recovery from a trade slowdown. [Scenario data](../data/scenarios/harbor-recovery.json)
+- [ ] **A05** Review the whole plan with the team, assign system owners and advisers, and record disagreements and handoffs.
+- [ ] **A06** Reconcile the first-90-days plan with the discovery, slice, alpha, beta, and launch schedule. Set funding, staffing, outsourcing, contingency, and review milestones.
+- [ ] **A07** Set up issue templates, review and branching conventions, code style and analyzers, repeatable builds, and work-in-progress visibility.
+- [ ] **A08** Maintain the risk register, decision log and dependency map. Set weekly planning, playable review and retrospective, daily standups, and monthly balance reports and external playtests.
+- [ ] **A09** Apply each item’s completion standard and update the schedule as gate results, staffing, or funding change. Record trade-offs against the draft cut lists.
+
+### Draft decisions to close at their gates
+
+- [ ] **A10** Confirm monthly turns and the supported sub-ticks after pacing and performance tests.
+- [ ] **A11** Decide real country data versus a fictional world for production, including representation and licensing.
+- [ ] **A12** Fix simulation fidelity and mobile performance budgets after full-world profiling.
+- [ ] **A13** Approve the economy model and cut order after the core economy and trade benchmarks.
+- [ ] **A14** Select final conflict abstraction and explainability after the slice theater.
+- [ ] **A15** Choose AI detail, allowed information, and decision model after world simulation tests.
+- [ ] **A16** Choose authored, templated, or generated narrative by content type and document review requirements.
+- [ ] **A17** Record the multiplayer scope decision and any post-launch research.
+- [ ] **A18** Confirm the edition, demo and pricing model before store preparation.
+- [ ] **A19** Select map fidelity and boundaries after device measurements and data review.
+- [ ] **A20** Confirm launch languages, translation ownership and community language policy.
+- [ ] **A21** Confirm intended content rating and sensitivity controls after scenario review.
+- [ ] **A22** Publish which saves will migrate or replay across releases.
+- [ ] **A23** Set JSON mod boundaries, version guarantees and any later scripting milestone.
+- [ ] **A24** Set the depth and presentation of fictional intelligence systems.
+- [ ] **A25** Choose the depth of abstract strategic deterrence and its safeguards in the game.
+- [ ] **A26** Decide which historical scenarios ship and which enter the expansion backlog.
+- [ ] **A27** Set platform sequencing after Android launch milestones.
+- [ ] **A28** Decide the staffing level and budget scenario before scaling production.
+- [ ] **A29** Answer whether the core loop is worth scaling using observed playtest sessions and the slice gate.
+
+Sources [Vision](00-vision-and-scope.md) · [Roadmap, team and budget](13-roadmap-team-budget.md) · [First 90 days](16-first-90-days.md) · [Open questions](17-open-questions.md)
+
+## V. Technical validation
+
+- [x] **V00** Export and sign a debug APK, verify ARM64 and x86-64 packaging and offline permissions, and exercise launch and save recovery on the Android emulator. [Android validation](android-validation.md)
+- [ ] **V01** Install and run the offline APK on an ADB-authorized mid-range ARM64 phone. Record launch, responsiveness, persistence across process restart, thermal behavior, and compatibility.
+- [x] **V02** Benchmark a synthetic 3,500-province map and a 120-point chart on the Linux runner. [Technical spikes](technical-spikes.md)
+- [ ] **V03** Repeat map and chart tests with real simplified province geometry on Android. Measure p95 frame time, pan and zoom, tap selection, memory, and degraded-device behavior.
+- [x] **V04** Measure 200 independent headless campaigns and encode, flush, read, and verify a synthetic 8 MiB save payload on Linux. [Technical spikes](technical-spikes.md)
+- [ ] **V05** Benchmark an integrated 200-country monthly tick with shared market clearing, AI, and subsystem timings. Aim below 2 seconds on the mid-range tier.
+- [ ] **V06** Benchmark snapshot save and load with a populated world. Measure Android durability, corruption recovery, size, and the 8 MB / 500 ms spike target.
+- [ ] **V07** Run monthly simulation in the background while the Godot UI stays responsive. Measure progress reporting, cancellation or safe completion, and snapshot publication.
+- [ ] **V08** Load and validate a sample data mod. Check conflicts, malformed inputs, and diagnostic output.
+- [ ] **V09** Measure one hour of battery drain and thermals. Validate startup, memory, storage, package size, and 30/60 FPS across low, mid, flagship, and tablet profiles.
+- [ ] **V10** Document results and engine go/no-go. Validate prototype enjoyment and data feasibility before scaling.
+
+Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-weeks-34-technical-spikes) · [Architecture](02-simulation-architecture.md)
+
+## S. One-year playable vertical slice
+
+- [ ] **S01** Define and persist world, country, province, calendar, and system state with stable IDs. Publish immutable snapshots through an engine-independent turn boundary.
+- [x] **S02** Advance a seeded one-country campaign in monthly turns and verify deterministic replay through the final month. [Verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48121163264)
+- [x] **S03** Save, load, and recover a local slot while preserving queued decisions and versioned simulation rules. [Save format](adr/0003-save-format.md) · [Android smoke](https://github.com/hassanraza-ai/country_sim/actions/runs/48121163209)
+- [x] **S04** Simulate eight sectors, capacity, labor, prices, debt, and a playable budget and tax loop. [Economy implementation](https://github.com/hassanraza-ai/country_sim/commit/0c64afe)
+- [x] **S05** Simulate six voter groups, three parties, approval contributions, and a year-end legislative election. [Election implementation](https://github.com/hassanraza-ai/country_sim/commit/d7168d6)
+- [x] **S06** Clear basic bilateral gravity flows with two fictional partners, tariffs, imports, exports, and budget duties. [Trade implementation](https://github.com/hassanraza-ai/country_sim/commit/5113892)
+- [ ] **S07** Expand the slice to 12 selectable provinces, 20 AI countries at simplified detail, and one audited country dossier with fictional leaders.
+- [ ] **S08** Implement a single abstract conflict theater with six unit types, daily resolution, supply constraints, morale, explainable losses, and a limited peace settlement.
+- [ ] **S09** Implement the deterministic event queue, trigger evaluation, cooldowns, choices, delayed effects, and newspaper records.
+- [ ] **S10** Add a real map with three modes plus the nation dashboard, budget screen, policy list, event modal, and tap-to-inspect province view.
+- [ ] **S11** Explain at least five metrics through contributors and history, then cover the slice roadmap’s ten-metric target.
+- [ ] **S12** Write and validate 40 policies and 30 branching events. Externalize and version balance values.
+- [ ] **S13** Add campaign choices, a contested election, coalition formation, and an intelligible transition after the vote.
+- [ ] **S14** Add five diplomatic actions, three treaty mechanics, and the fourth treaty or organization counted in the master scope.
+- [ ] **S15** Build the crisis director with ten events, advisor with 20 hints, 10 characters with portraits, newspaper templates, and a 50-term in-game glossary.
+- [ ] **S16** Deliver an English first-session tutorial and onboarding that teach three meaningful actions, their consequences, and the first political crisis.
+- [ ] **S17** Add pre-turn and post-turn autosaves, recovery, slot UI, and compatible migration or replay fixtures. Test malformed and truncated files.
+- [ ] **S18** Verify a 45-minute offline session with an election and short conflict. Recruit ten external playtesters, observe five sessions, measure three understood cause-and-effect chains and 7/10 wanting to continue, and address their top ten issues.
+- [ ] **S19** Test three phones and one tablet for readability, input, save reliability, and performance. Resolve P0/P1 issues, verify the slice turn gate under 500 ms, and track the master targets of under 300 ms, 2 MB saves, and 60 MB APK.
+- [ ] **S20** Hold the 90-day retrospective and gate review. Record a go, pivot, or stop decision and apply the slice cut order if needed.
+
+Sources [Master scope](../README.md#5-scope-at-a-glance) · [First 90 days](16-first-90-days.md) · [Vertical slice roadmap](13-roadmap-team-budget.md#4-phase-1--vertical-slice-16-weeks)
+
+## C. Shared campaign and simulation architecture
+
+- [ ] **C01** Implement briefing, governance, resolution, and consequences, including the ordered pipeline, month and day calendars, seasonal effects, daily or weekly sub-ticks, and progress feedback.
+- [ ] **C02** Implement political capital, administrative capacity, budgets, ministerial and diplomatic actions, scheduled actions, previewed costs, and invalidation rules.
+- [ ] **C03** Add session and resume design, selectable campaign lengths, scenarios, objectives, difficulty presets, optional challenge rules, and campaign outcomes.
+- [ ] **C04** Calculate and explain Prosperity, Freedom, Security, Influence, Culture, and Sustainability as the six Legacy Score dimensions.
+- [ ] **C05** Implement metric ownership, contributor records, history buffers, confidence and provenance, and data flow audits against the systems matrix.
+- [ ] **C06** Scale storage and iteration with stable IDs, ordered seeded streams, reproducible rounding, transaction boundaries, profiling, and safe recovery from a failed system.
+- [ ] **C07** Implement Tier A/B/C scheduling and conservation when promoting or demoting countries between fidelity levels. Benchmark 20 high-detail countries and roughly 200 countries overall.
+- [ ] **C08** Implement the world AI with filtered observations, goals, personalities, memory, explainable choices, difficulty scaling, and feedback-loop tests.
+- [ ] **C09** Deliver the game/core bridge, background simulation, immutable snapshots, and cached or delta UI updates with cross-device replay checks.
+- [ ] **C10** Implement production snapshot saves, schema headers and migrations, rotating autosaves, named slots, Ironman where approved, and diagnostic export.
+- [ ] **C11** Validate state schemas, ownership, update order, deterministic math, system invariants, tests and documentation, and access from events, AI, and UI before integrating each system.
+- [ ] **C12** Apply the slice definition of done to each delivered system. Verify core tests, game integration, tooltips and explanations, glossary, Monte Carlo balance, three-device checks, localization readiness, and P0/P1 clearance.
+
+Sources [Core loop](01-core-loop-and-time.md) · [Simulation architecture](02-simulation-architecture.md) · [Systems and interactions](18-systems-map.md) · [Formula reference](appendix-a-formulas.md) · [Schema reference](appendix-b-data-schema.md)
+
+## E. Full economy, trade, and international finance
+
+- [ ] **E01** Reconcile the launch 20-sector taxonomy, then implement input-output production, intermediate goods, inventories, bottlenecks, utilization, capital, productivity, technology, and investment.
+- [ ] **E02** Model labor participation, employment, wage adjustment, skills mismatch, migration, informality, prosperity, and distribution by household group.
+- [ ] **E03** Model demand, price and wage stickiness, CPI baskets, core and headline inflation, scarcity, expectations, business cycles, and shocks.
+- [ ] **E04** Expand public finances to taxes and compliance, categorized spending, deficits, borrowing, debt service, fiscal constraints, and sovereign default.
+- [ ] **E05** Add central-bank policy, credit and deposits, financial fragility, crisis response, capital markets, and policy transmission.
+- [ ] **E06** Implement comparative advantage, sector gravity, Armington substitution, shared market clearing, inventories, freight, logistics costs, critical imports, and supply-chain disruption.
+- [ ] **E07** Implement trade agreements and blocs, rules of origin, tariffs and quotas, subsidies, dispute mechanisms, embargoes and sanctions as abstract game mechanics, and their effects on partner relations.
+- [ ] **E08** Implement balance of payments, exchange rates and regimes, reserves, capital flows, FDI, external debt, and currency crises.
+- [ ] **E09** Build budget and banking controls, trade partners and flow maps, exposure and shortage reports, forecasts, economic indicators, and their explanations.
+- [ ] **E10** Calibrate economy and trade against audited benchmarks. Validate identities, trade conservation, cross-system feedback, plausible ranges, and strategic trade-offs.
+
+Sources [Economy](03-economy.md) · [Trade and finance](04-trade-and-finance.md) · [Formulas](appendix-a-formulas.md)
+
+## P. Full politics and society
+
+- [ ] **P01** Implement the supported regime types, legitimacy, institutions, state capacity, constitutional constraints, regional autonomy, and regime transitions.
+- [ ] **P02** Expand parties, characters, factions, ideology, affinity, districts, weighted voter groups, campaign finance and polling, turnout, seat systems, and election explanations.
+- [ ] **P03** Implement legislatures, cabinet and coalition formation, confidence votes, courts, legislation, implementation capacity, and institutional consequences.
+- [ ] **P04** Model corruption, lobbying, interest groups, media, accountability, protest, civil-military relations, coups and secession as fictional game systems with explainable outcomes.
+- [ ] **P05** Expand to 24 launch population groups. Model births, aging, mortality, households, internal and international migration, diaspora, and remittances.
+- [ ] **P06** Model incomes, inequality, poverty, social mobility, education, skills, health, welfare, work and family, and crime and justice.
+- [ ] **P07** Model culture, language, religion, media, civil society, social cohesion, and cultural change. Validate ethical representation and avoid deterministic stereotypes.
+- [ ] **P08** Connect societal and political feedback to economy, culture, migration, stability, international influence, and player decisions. Calibrate and report contributors on the politics and society screens.
+
+Sources [Politics](05-politics.md) · [Society and culture](06-society-and-culture.md) · [Systems map](18-systems-map.md)
+
+## D. Diplomacy, intelligence, and conflict simulation
+
+- [ ] **D01** Model bilateral relations, diplomatic reputation, recognition, claims, treaty terms and enforcement, organizations, membership, voting, and collective security.
+- [ ] **D02** Model aid, statecraft, treaties and alliances, multilateral negotiation, soft power, diplomacy AI, crisis escalation, de-escalation, and mediation.
+- [ ] **D03** Add abstract intelligence, visibility and uncertainty, counterintelligence, covert-action events and attribution. Validate AI information boundaries.
+- [ ] **D04** Expand fictional force structure, readiness, doctrine, personnel, budgets, procurement, research, maintenance, and the planned launch unit roster.
+- [ ] **D05** Resolve abstract land, air, and sea theater contests with logistics, morale, attrition, manpower, terrain, infrastructure, and replacement economics. Validate resource conservation and explain outcomes.
+- [ ] **D06** Model abstract occupation, resistance, civilian and home-front effects, limited escalation and deterrence, intervention, and peace negotiation and enforcement.
+- [ ] **D07** Add diplomacy and intelligence screens, treaty details, fog-aware maps, logistics overlays, military reports, AI evaluation, and balance and ethics review.
+
+Sources [Diplomacy and intelligence](07-diplomacy-and-intelligence.md) · [War](08-war.md) · [Legal and ethics](15-legal-ethics-monetization.md)
+
+## R. Environment and resources
+
+- [ ] **R01** Implement energy sources, generation and grid capacity, fuel trade and shortages, resource reserves, extraction, depletion, and price feedback.
+- [ ] **R02** Implement agricultural yields, food supply, water use and stress, pollution, emissions, sector exposure, land constraints, and resource conflicts through the economic model.
+- [ ] **R03** Implement climate indicators, model uncertainty, mitigation, adaptation, disasters, warnings, temporary shocks, recovery, and cascading effects.
+- [ ] **R04** Implement environmental policies, carbon and energy levers, resource and risk maps, historical charts, events, and balance and attribution checks.
+
+Sources [Environment and resources](09-environment-and-resources.md) · [Formulas](appendix-a-formulas.md) · [Systems map](18-systems-map.md)
+
+## K. Content, world data, and modding
+
+- [ ] **K01** Audit datasets, license compatibility and redistribution, attribution and permissions. Record provenance, uncertainty, version, transformations, review, and corrections.
+- [ ] **K02** Bind country and province IDs, borders, disputed territory presentation, calendars, and real demographic and economic ranges to a validated import pipeline.
+- [ ] **K03** Define SQLite, JSON, localized strings, balance data, binary geometry, save versions, and schema migration rules. Build ETL tooling, spreadsheet or authoring tools, and data validation.
+- [ ] **K04** Standardize country dossiers, parties, characters, policies, events, trade flows, and sources. Validate completeness, values, foreign keys, and sensitivity.
+- [ ] **K05** Implement safe event trigger and effect data, event chains, cooldowns, scheduling, editor preview, batch checks, and narrative quality. Review the narrative and source reference catalog.
+- [ ] **K06** Author fictional characters and portraits, scenarios and alternate starts, events and policy families, newspapers, briefings, advisor text, examples, and glossary.
+- [ ] **K07** Support data and event mods with namespacing, deterministic load order, compatibility, validation, save dependencies, distribution policy, and sample content. Gate advanced scripting separately.
+- [ ] **K08** Provide the scenario editor, development data browsers, source credits, data correction workflow, and confidence or contested-data notes where applicable.
+- [ ] **K09** Implement localization keys and tooling, terminology, fonts, plurals, pseudolocalization and translation QA. Deliver four languages in alpha and eight by launch.
+
+Sources [Content, data and events](10-content-data-and-events.md) · [Data schema](appendix-b-data-schema.md) · [References and inspiration](appendix-c-references.md) · [Glossary](appendix-d-glossary.md) · [Licensing register](../SOURCES.md)
+
+## U. Product interface and device readiness
+
+- [ ] **U01** Implement responsive navigation, home map, nation and world dashboards, readable chart system, metric explanations, and the phased resolution presentation.
+- [ ] **U02** Implement the economy, politics, military, diplomacy, society, environment, decisions and inbox screens, including comparison and detail views.
+- [ ] **U03** Implement scalable map geometry and LOD, map modes, camera input, labels, province selection, synthetic and real map comparisons, and tablet layouts.
+- [ ] **U04** Implement tutorial, first-session scenarios and progressive onboarding, help, in-game glossary, news, accessibility onboarding, and advisor.
+- [ ] **U05** Implement and test typography, scaled text, contrast, color-independent encodings, touch targets, screen-reader semantics, motion and audio options, localization expansion, gestures, notches, and back navigation.
+- [ ] **U06** Deliver the art and audio system, ambient tracks and cues, assets and attribution, and device-appropriate memory and performance.
+- [ ] **U07** Validate Android 9+ support, ARM64 release build, signed APK and AAB, offline operation, pressure recovery, background and resume, and low-end/flagship/tablet behavior.
+- [ ] **U08** Verify cold startup under 3 seconds, warm startup under 1 second, peak memory under 1.2 GB, release APK under 150 MB, installed size under 250 MB, saves under 8 MB, and active battery drain under 8% per hour. Verify mid-tier turns under 2 seconds and 60 FPS, low-tier under 3 seconds and 30 FPS, and flagship turns under 800 ms.
+
+Sources [UI and UX](11-ui-ux.md) · [Technology](12-technology.md) · [Performance targets](01-core-loop-and-time.md#11-turn-resolution-performance-budget)
+
+## Q. Quality, balance, accessibility, and milestones
+
+- [ ] **Q01** Calibrate plausible metrics and counterfactuals, record parameter ranges, and run 10,000 Monte Carlo campaigns with checked seeds and reproducible reports.
+- [ ] **Q02** Assert population, budget, trade, reserve, and seat identities, valid ranges, finite state, cross-system ownership, seeded golden results, and save/mod fuzzing.
+- [ ] **Q03** Test difficulty, accessibility, onboarding, edge cases, AI exploits, dominant strategies, pacing, and deep campaign continuity across scenarios and devices.
+- [ ] **Q04** Operate issue triage, risk review, regression suites, performance monitoring, external playtesting, build reproducibility, and patch rollback.
+- [ ] **Q05** Complete Alpha with integrated systems, a playable 10-year campaign, at least 20 full-detail countries within the larger world, 120 policies, 200 events, and zero game-breaking bugs.
+- [ ] **Q06** Complete Beta content with 200 dossiers and 200 playable or AI-controlled countries, approximately 3,500 provinces, 220 policies, at least 600 events, 10 scenarios, and eight languages. Verify the planned 20 sectors, 24 groups, 40 military types, and 25 treaties or organizations.
+- [ ] **Q07** Complete Monte Carlo and external balance passes, accessibility and localization, release-candidate soak, legal clearance, store preparation, P0 = 0, P1 below 50, and internal rating at least 4.4.
+- [ ] **Q08** Validate launch crash-free sessions above 99.5% and refunds below the platform average. Track first-year targets of 4.4+ store rating, 85%+ positive reviews, 40%+ first-campaign completion, median sessions of 18+ minutes, 4+ weekly campaign sessions, and average turns under 2 seconds on 4 GB devices.
+
+Sources [Balancing, QA and live operations](14-balancing-qa-and-liveops.md) · [Roadmap and gates](13-roadmap-team-budget.md#14-kpis--gates) · [Master scope and product goals](../README.md#8-what-success-looks-like)
+
+## L. Legal, release, and post-launch
+
+- [ ] **L01** Clear third-party data, software, art, audio, trademarks and title, scenario rights, credits, attribution, mod policies, and correction and takedown procedures.
+- [ ] **L02** Complete sensitivity, fictional-character, inclusivity, and accessibility review. Handle controversial borders and events with provenance, neutral presentation, content controls, and rating guidance.
+- [ ] **L03** Verify privacy and offline integrity. Publish privacy, accessibility, refund and relevant license or terms documents. Complete store Data Safety, rating, age and territory requirements where applicable.
+- [ ] **L04** Sign and protect release keys, validate export and distribution requirements, produce signed AAB and APK, configure internal and staged tracks, and prepare rollback.
+- [ ] **L05** Implement a premium upfront purchase, transparent regional pricing, demo, substantive optional expansions, and free fixes. Audit against ads, energy gates, pay-to-win, loot boxes, data sales, and recurring access requirements.
+- [ ] **L06** Prepare store listing, trailer, screenshots, press kit, community and support, launch discount, certification, and a four-week soft launch in the proposed Canada, Australia, and Philippines markets. Gate global release on stability, reviews, pricing, and approvals.
+- [ ] **L07** Run weekly stability fixes during month one, monthly balance releases, release notes and rollback, maintained saved-game compatibility, community triage, and opt-in diagnostics if approved.
+- [ ] **L08** Deliver free events, policies, regions, QoL, performance and accessibility improvements, and the base mod tools on the post-launch cadence.
+- [ ] **L09** Evaluate and deliver planned post-launch packs and Mod Kit+ in order of approved scope. Track Future Shock, The Long War, Green Century, Rise of the South, and City Lights.
+- [ ] **L10** Stage the PC/Steam port, community scenarios, custom world generation, region editing, expanded sector and population models, and later console or multiplayer research at their respective gates.
+
+Sources [Legal, ethics and monetization](15-legal-ethics-monetization.md) · [Launch and post-launch roadmap](13-roadmap-team-budget.md#7-phase-4--launch-8-weeks) · [Live operations](14-balancing-qa-and-liveops.md) · [Sources and licenses](../SOURCES.md)

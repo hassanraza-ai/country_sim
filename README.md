@@ -25,7 +25,7 @@ Open `game/project.godot` in the .NET editor and press **F6** with `Dashboard.ts
 
 **Save Campaign** preserves the current month and the selected tax policy. **Load Campaign** resumes the saved game and recovers the previous save if the latest file is damaged. The slot is stored on the device.
 
-See the [development documents](docs/index.md) for the slice scope, decisions, and technical gates. Work on feature branches and use pull requests into `main` once the initial scaffold is in place.
+Use the [development checklist](docs/development-checklist.md) to track the plan in dependency order. See the [development documents](docs/index.md) for the slice scope, decisions, and technical gates. Work on feature branches and use pull requests into `main` once the initial scaffold is in place.
 
 ---
 

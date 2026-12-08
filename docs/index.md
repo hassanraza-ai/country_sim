@@ -1,6 +1,7 @@
 # Development documents
 
 - [Vertical slice and design contract](vertical-slice.md)
+- [Development checklist](development-checklist.md)
 - [First 90 days](16-first-90-days.md)
 - [Simulation architecture](02-simulation-architecture.md)
 - [Technology](12-technology.md)
