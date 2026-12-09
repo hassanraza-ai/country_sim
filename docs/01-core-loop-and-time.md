@@ -335,6 +335,12 @@ Difficulty changes **constraints and AI behavior**, not hidden dice.
 - Save anywhere, including mid-turn (action queue persisted).
 - Cloud backup optional (local export/import file), no account.
 
+Harbor Recovery opens the Saves panel on launch when it finds existing saves. It offers three manual slots, a quicksave, and the latest and previous automatic checkpoints. Quicksave keeps the original save path.
+
+The game stores the opening state on the first launch, captures queued choices before resolving each month, and writes the settled world afterward. It also saves the confirmed government handover. Each file is written to a temporary file and flushed before replacement. If the newest file is missing or fails verification, loading tries its previous copy. The Saves panel identifies which file will be loaded and which month it covers.
+
+Starting a new campaign leaves the existing files available until the first new turn replaces the automatic checkpoints. Manual slots remain separate from the autosave rotation.
+
 ## 10. Onboarding
 
 ### 10.1 Tutorial (15–25 min)

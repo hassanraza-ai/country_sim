@@ -50,7 +50,9 @@ public partial class Dashboard : Control
     private Label programDetails = null!;
     private Button endMonth = null!;
     private Label saveStatus = null!;
-    private SaveSlot saveSlot = null!;
+    private Label checkpointNotice = null!;
+    private CampaignSaveFiles saveFiles = null!;
+    private SavePanel savePanel = null!;
 
     public override void _Ready()
     {
@@ -132,7 +134,20 @@ public partial class Dashboard : Control
         programPicker.ItemSelected += _ => ShowProgram();
         endMonth = GetNode<Button>("%EndMonth");
         saveStatus = GetNode<Label>("%SaveStatus");
-        saveSlot = new SaveSlot(ProjectSettings.GlobalizePath("user://harbor-recovery.svrn"));
+        checkpointNotice = GetNode<Label>("%CheckpointNotice");
+        saveFiles = new CampaignSaveFiles(ProjectSettings.GlobalizePath("user://"));
+        savePanel = GetNode<SavePanel>("%SavePanel");
+        GetNode<Button>("%OpenSaves").Pressed += () => savePanel.Open(saveFiles);
+        savePanel.SaveRequested += location =>
+        {
+            if (location.CanWrite)
+                savePanel.ReportStatus(WriteManual(location.Slot), refresh: true);
+        };
+        savePanel.LoadRequested += location =>
+        {
+            if (!LoadFrom(location.Slot, location.PreviousOnly))
+                savePanel.ReportStatus(saveStatus.Text, refresh: true);
+        };
 
         taxPolicy.AddItem("Tax relief", (int)TaxPolicy.Relief);
         taxPolicy.AddItem("Baseline", (int)TaxPolicy.Baseline);
@@ -161,8 +176,17 @@ public partial class Dashboard : Control
         tutorial.AdvanceRequested += ResolveMonth;
         PopulatePrograms();
         Refresh(campaign.World);
-        if (!saveSlot.HasFiles && FirstSessionTutorial.ShouldOffer())
-            tutorial.Open(campaign, SelectedDecision(), welcome: true);
+        if (saveFiles.HasFiles)
+        {
+            savePanel.Open(saveFiles);
+        }
+        else
+        {
+            if (!TryCheckpoint(CheckpointPhase.BeforeTurn, SelectedDecision()))
+                ShowCheckpointNotice("The opening autosave could not be written.");
+            if (FirstSessionTutorial.ShouldOffer())
+                tutorial.Open(campaign, SelectedDecision(), welcome: true);
+        }
 
         if (OS.IsDebugBuild())
             GD.Print("SOVEREIGN dashboard ready.");
@@ -170,8 +194,13 @@ public partial class Dashboard : Control
 
     private void ResolveMonth()
     {
+        if (campaign.World.Calendar.IsComplete)
+            return;
+
         bool campaignWasOpen = campaign.CanCampaign;
-        var next = campaign.AdvanceMonth(SelectedDecision());
+        var pending = SelectedDecision();
+        bool beforeSaved = TryCheckpoint(CheckpointPhase.BeforeTurn, pending);
+        var next = campaign.AdvanceMonth(pending);
         queuedEvent = null;
         programPicker.Select(0);
         ShowProgram();
@@ -181,33 +210,48 @@ public partial class Dashboard : Control
         taxPolicy.Select(1);
         conflictOrder.Select(0);
         saveStatus.Text = "";
-        tutorial.RefreshIfOpen(campaign, SelectedDecision());
+        var nextDecision = SelectedDecision();
+        bool afterSaved = TryCheckpoint(CheckpointPhase.AfterTurn, nextDecision);
+        ShowCheckpointNotice((beforeSaved, afterSaved) switch
+        {
+            (false, false) => "Neither turn checkpoint could be written. Use Saves to retry manually.",
+            (false, true) => "The before-turn checkpoint could not be written. The result was autosaved.",
+            (true, false) => "The result could not be autosaved. The before-turn checkpoint is available.",
+            _ => "",
+        });
+        tutorial.RefreshIfOpen(campaign, nextDecision);
     }
 
     private void CompleteGovernment(int partner)
     {
         Refresh(campaign.CompleteGovernment(partner));
+        ShowCheckpointNotice(TryCheckpoint(CheckpointPhase.Handover, SelectedDecision())
+            ? "" : "The handover autosave could not be written. Use Saves to retry manually.");
     }
 
-    private void Save()
+    private void Save() => saveStatus.Text = WriteManual(saveFiles.Quicksave);
+
+    private string WriteManual(SaveSlot slot)
     {
         try
         {
-            saveSlot.Write(campaign, SelectedDecision());
-            saveStatus.Text = "Campaign saved.";
+            slot.Write(campaign, SelectedDecision());
+            return "Campaign saved.";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             GD.PushWarning(error.Message);
-            saveStatus.Text = "Could not write the save file.";
+            return "Could not write the save file.";
         }
     }
 
-    private void Load()
+    private void Load() => LoadFrom(saveFiles.Quicksave);
+
+    private bool LoadFrom(SaveSlot slot, bool previousOnly = false)
     {
         try
         {
-            var (save, recoveredBackup) = saveSlot.Read();
+            var (save, phase, recoveredBackup) = slot.Read(previousOnly);
             campaign = save.Campaign;
             PopulatePrograms(save.PendingDecision.PolicyId);
             taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingDecision.Tax));
@@ -217,10 +261,15 @@ public partial class Dashboard : Control
             decisionOverlay.Hide();
             guidePanel.Hide();
             tutorial.Hide();
+            savePanel.Hide();
             Refresh(campaign.World, save.PendingDecision.Outreach, save.PendingDecision.Diplomacy);
             if (campaign.CanCampaign || campaign.HasElectionCampaign && campaign.World.Calendar.IsComplete)
                 screens.CurrentTab = electionTab;
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
+            ShowCheckpointNotice(phase is not null
+                ? recoveredBackup ? "Recovered the previous automatic checkpoint." : "Automatic checkpoint loaded."
+                : "");
+            return true;
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -234,6 +283,27 @@ public partial class Dashboard : Control
         {
             saveStatus.Text = "Could not read the save file.";
         }
+        return false;
+    }
+
+    private bool TryCheckpoint(CheckpointPhase phase, CampaignDecision decision)
+    {
+        try
+        {
+            saveFiles.Automatic.Write(campaign, decision, phase);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning(error.Message);
+            return false;
+        }
+    }
+
+    private void ShowCheckpointNotice(string message)
+    {
+        checkpointNotice.Text = message;
+        checkpointNotice.Visible = message.Length > 0;
     }
 
     private void Restart()
@@ -244,6 +314,8 @@ public partial class Dashboard : Control
         decisionOverlay.Hide();
         guidePanel.Hide();
         tutorial.Hide();
+        savePanel.Hide();
+        ShowCheckpointNotice("");
         saveStatus.Text = "";
         tariffPolicy.Select(0);
         conflictOrder.Select(0);
@@ -513,7 +585,9 @@ public partial class Dashboard : Control
         if (input is not InputEventKey { Keycode: Key.Escape, Pressed: true })
             return;
 
-        if (tutorial.Visible)
+        if (savePanel.Visible)
+            savePanel.Hide();
+        else if (tutorial.Visible)
             tutorial.Dismiss();
         else if (guidePanel.Visible)
             guidePanel.Hide();

@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://Dashboard.cs" id="1"]
 [ext_resource type="Script" path="res://ProvinceMap.cs" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://DiplomacyPanel.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://GuidePanel.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://FirstSessionTutorial.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://SavePanel.tscn" id="9"]
 
 [node name="Dashboard" type="Control"]
 layout_mode = 3
@@ -65,6 +66,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(82, 34)
 layout_mode = 2
 text = "Tutorial"
+
+[node name="OpenSaves" type="Button" parent="Margin/Shell/Masthead"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 34)
+layout_mode = 2
+text = "Saves"
 
 [node name="Heading" type="Label" parent="Margin/Shell"]
 unique_name_in_owner = true
@@ -228,14 +235,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Save Campaign"
+text = "Quick save"
 
 [node name="Load" type="Button" parent="Margin/Shell/Screens/Nation/Padding/Content/SaveActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Load Campaign"
+text = "Quick load"
 
 [node name="Restart" type="Button" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 unique_name_in_owner = true
@@ -448,6 +455,12 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "End Month"
 
+[node name="CheckpointNotice" type="Label" parent="Margin/Shell"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="DecisionOverlay" type="ColorRect" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -537,4 +550,7 @@ size_flags_horizontal = 3
 unique_name_in_owner = true
 
 [node name="Tutorial" parent="." instance=ExtResource("8")]
+unique_name_in_owner = true
+
+[node name="SavePanel" parent="." instance=ExtResource("9")]
 unique_name_in_owner = true

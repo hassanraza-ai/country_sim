@@ -322,6 +322,8 @@ func _run() -> void:
     if overview.text != march_overview or report.text != february_report or trade.text != february_trade:
         fail("The recovered campaign diverged on its next month.")
         return
+    if not verify_autosaves(dashboard, march_overview, february_overview, february_report, february_trade):
+        return
 
     var conflict_order: OptionButton = dashboard.get_node("%ConflictOrder")
     var conflict: Label = dashboard.get_node("%ConflictDetails")
@@ -470,6 +472,9 @@ func _run() -> void:
         fail("Restart did not reset the metric history.")
         return
 
+    if not verify_saved_handover_and_legacy():
+        return
+
     print("Dashboard smoke test passed.")
     get_tree().quit(0)
 
@@ -486,6 +491,9 @@ func verify_tutorial(dashboard: Control) -> bool:
     var open_tutorial: Button = dashboard.get_node("%OpenTutorial")
     var budget: Label = dashboard.get_node("%BudgetSummary")
     var overview: Label = dashboard.get_node("%Overview")
+    if not FileAccess.file_exists("user://harbor-recovery-auto.svrn"):
+        fail("A fresh campaign did not write its opening autosave.")
+        return false
     if not tutorial.visible or title.text != "Your first turns in Lydora":
         fail("A fresh player was not offered the English tutorial.")
         return false
@@ -546,6 +554,99 @@ func verify_tutorial(dashboard: Control) -> bool:
     if tutorial.visible or not "Month 1 of 12" in overview.text:
         fail("A completed tutorial reopened when starting a new campaign.")
         return false
+    return true
+
+
+func verify_autosaves(dashboard: Control, post_overview: String, pre_overview: String, post_report: String, post_trade: String) -> bool:
+    var panel: Control = dashboard.get_node("%SavePanel")
+    var picker: OptionButton = panel.get_node("%SavePicker")
+    var save: Button = panel.get_node("%SaveSelected")
+    var load_slot: Button = panel.get_node("%LoadSelected")
+    var open_saves: Button = dashboard.get_node("%OpenSaves")
+    var overview: Label = dashboard.get_node("%Overview")
+    var report: Label = dashboard.get_node("%Report")
+    var trade: Label = dashboard.get_node("%TradeDetails")
+    var auto_path := "user://harbor-recovery-auto.svrn"
+    open_saves.pressed.emit()
+    if picker.item_count != 6 or not "After February" in picker.get_item_text(0) or not "Before February" in picker.get_item_text(1):
+        fail("The save manager did not show the before- and after-turn checkpoints and four manual locations.")
+        return false
+    picker.select(2)
+    picker.item_selected.emit(2)
+    save.pressed.emit()
+    if not "March 2025" in picker.get_item_text(2) or not "Empty" in picker.get_item_text(3):
+        fail("Writing slot 1 affected a second manual slot.")
+        return false
+
+    var orphan := FileAccess.open(auto_path + ".interrupted.tmp", FileAccess.WRITE)
+    orphan.store_string("interrupted write")
+    orphan.close()
+    picker.select(0)
+    picker.item_selected.emit(0)
+    load_slot.pressed.emit()
+    if overview.text != post_overview or report.text != post_report or panel.visible:
+        fail("The latest autosave did not load the completed turn with an orphaned temporary file present.")
+        return false
+
+    var complete := FileAccess.get_file_as_bytes(auto_path)
+    var broken := FileAccess.open(auto_path, FileAccess.WRITE)
+    broken.store_buffer(complete.slice(0, 11))
+    broken.close()
+    open_saves.pressed.emit()
+    if not "Recovery available" in picker.get_item_text(0):
+        fail("The save manager did not identify the truncated autosave and available recovery.")
+        return false
+    load_slot.pressed.emit()
+    var notice: Label = dashboard.get_node("%CheckpointNotice")
+    var policy: OptionButton = dashboard.get_node("%TaxPolicy")
+    var programs: OptionButton = dashboard.get_node("%ProgramPicker")
+    var diplomatic_queue: Label = dashboard.get_node("%Foreign").get_node("%DiplomacyQueue")
+    if overview.text != pre_overview or not "Recovered" in notice.text or policy.selected != 2 or programs.get_selected_id() != 1 or not "Northshore · Trade agreement" in diplomatic_queue.text:
+        fail("The previous autosave did not recover the queued February decisions.")
+        return false
+
+    open_saves.pressed.emit()
+    picker.select(3)
+    picker.item_selected.emit(3)
+    save.pressed.emit()
+    if not "March 2025" in picker.get_item_text(2) or not "February 2025" in picker.get_item_text(3):
+        fail("Manual save slots did not retain independent campaigns.")
+        return false
+    (panel.get_node("%CloseSaves") as Button).pressed.emit()
+    (dashboard.get_node("%EndMonth") as Button).pressed.emit()
+    if overview.text != post_overview or report.text != post_report or trade.text != post_trade:
+        fail("Replaying the recovered before-turn checkpoint did not reproduce the autosaved result.")
+        return false
+    return true
+
+
+func verify_saved_handover_and_legacy() -> bool:
+    var reopened: Control = load("res://Dashboard.tscn").instantiate()
+    add_child(reopened)
+    var panel: Control = reopened.get_node("%SavePanel")
+    var picker: OptionButton = panel.get_node("%SavePicker")
+    var load_slot: Button = panel.get_node("%LoadSelected")
+    var overview: Label = reopened.get_node("%Overview")
+    if not panel.visible or not "Handover" in picker.get_item_text(0):
+        fail("Relaunching the dashboard did not offer the latest handover autosave.")
+        return false
+    load_slot.pressed.emit()
+    if not "Campaign complete" in overview.text:
+        fail("The handover autosave did not restore the completed government transition.")
+        return false
+
+    # Released v1 replay-format fixture, loaded through a numbered slot.
+    var fixture := FileAccess.open("user://harbor-recovery-slot-3.svrn", FileAccess.WRITE)
+    fixture.store_buffer(Marshalls.base64_to_raw("U1ZSTgG7FzWogjCFOzCzt7tKcDlTwiAmnrCHIi4vewY3dxzMwSi1L/0gGMEAAJSvaGFyYm9yLXJlY292ZXJ5zQfpApIAAQ=="))
+    fixture.close()
+    (reopened.get_node("%OpenSaves") as Button).pressed.emit()
+    picker.select(4)
+    picker.item_selected.emit(4)
+    load_slot.pressed.emit()
+    if not ("Month 3 of 12" in overview.text and "101.02" in overview.text and "125.77" in overview.text):
+        fail("The numbered slot could not replay the legacy v1 campaign.")
+        return false
+    reopened.queue_free()
     return true
 
 
