@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Next executable item** S10 adds the province map, three map modes, and the slice’s main screens. V01 still needs a physical Android phone.
+**Next executable item** S11 explains the slice’s key metrics through contributors and history. V01 still needs a physical Android phone.
 
 ## A. Alignment and project setup
 
@@ -68,7 +68,7 @@ Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-
 - [x] **S07** Expand the slice to 12 selectable provinces, 20 AI countries at simplified detail, and one audited country dossier with fictional leaders. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48342555277) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48342561814) · [Dossier audit](../SOURCES.md#8-harbor-recovery-dossier-audit)
 - [x] **S08** Implement a single abstract conflict theater with six unit types, daily resolution, supply constraints, morale, explainable losses, and a limited peace settlement. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48344521321) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48344362913)
 - [x] **S09** Implement the deterministic event queue, trigger evaluation, cooldowns, choices, delayed effects, and newspaper records. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48346148236) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48346154363)
-- [ ] **S10** Add a real map with three modes plus the nation dashboard, budget screen, policy list, event modal, and tap-to-inspect province view.
+- [x] **S10** Add a real map with three modes plus the nation dashboard, budget screen, policy list, event modal, and tap-to-inspect province view. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48349842300) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48349847056)
 - [ ] **S11** Explain at least five metrics through contributors and history, then cover the slice roadmap’s ten-metric target.
 - [ ] **S12** Write and validate 40 policies and 30 branching events. Externalize and version balance values.
 - [ ] **S13** Add campaign choices, a contested election, coalition formation, and an intelligible transition after the vote.
