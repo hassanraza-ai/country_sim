@@ -79,3 +79,4 @@ TabContainer/styles/tab_unselected = SubResource("Tab")
 TabContainer/styles/tab_hovered = SubResource("Button")
 TabContainer/styles/tab_selected = SubResource("Active")
 TabContainer/styles/tab_focus = SubResource("Focus")
+TabContainer/font_sizes/font_size = 14

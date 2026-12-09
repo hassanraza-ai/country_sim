@@ -100,15 +100,18 @@ public partial class DiplomacyPanel : ScrollContainer
 
         var forecast = campaign.PreviewDiplomacy(selected);
         var actionInfo = campaign.DiplomaticActions.Single(item => item.Id == selected.Action);
-        preview.Text = forecast is { BlockedReason: null, RefusalReason: null }
-            ? $"{actionInfo.Description}\n{actionInfo.Cost:F2} spending · Relation {actionInfo.Relation:+0;-0;0} · Trust {actionInfo.Trust:+0;-0;0}"
-            : $"{actionInfo.Description}\n{actionInfo.Cost:F2} spending";
         if (selected.Agreement != AgreementKind.None)
         {
             var terms = campaign.DiplomaticAgreements.Single(item => item.Id == selected.Agreement);
-            preview.Text += $"\n\n{terms.Description}";
+            preview.Text = $"{terms.Description}\n{actionInfo.Cost:F2} to host talks";
             if (terms.MonthlyCost > 0)
-                preview.Text += $" {terms.MonthlyCost:F2} each month.";
+                preview.Text += $" · {terms.MonthlyCost:F2} monthly if ratified";
+        }
+        else
+        {
+            preview.Text = $"{actionInfo.Description}\n{actionInfo.Cost:F2} spending";
+            if (forecast.BlockedReason is null)
+                preview.Text += $" · Relation {actionInfo.Relation:+0;-0;0} · Trust {actionInfo.Trust:+0;-0;0}";
         }
         if ((forecast.BlockedReason ?? forecast.RefusalReason) is { } reason)
             preview.Text += $"\n{reason}";
