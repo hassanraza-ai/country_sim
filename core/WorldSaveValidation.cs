@@ -13,9 +13,15 @@ internal static class WorldSaveValidation
         {
             var country = world.Countries[index];
             var original = opening.Countries[index];
-            if (country is null || (country with { Systems = null }) != (original with { Systems = null }) ||
-                (country.Systems is null) != (original.Systems is null))
+            if (country is null || (country with { Systems = null, AiEconomy = null }) != (original with { Systems = null, AiEconomy = null }) ||
+                (country.Systems is null) != (original.Systems is null) ||
+                (country.AiEconomy is null) != (original.AiEconomy is null))
                 throw new InvalidDataException("The save contains an invalid country.");
+
+            if (country.AiEconomy is { } ai &&
+                (ai.MonthlyOutput <= 0 || ai.PublicDebt < 0 || ai.MonthlyInflation is < -0.005 or > 0.015 ||
+                 !Enum.IsDefined(ai.Policy)))
+                throw new InvalidDataException("The save contains an invalid AI economy.");
         }
 
         if (!world.Provinces.SequenceEqual(opening.Provinces))

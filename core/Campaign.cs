@@ -40,7 +40,8 @@ public sealed class Campaign
     internal const byte PoliticsRulesVersion = 3;
     internal const byte TradeRulesVersion = 4;
     internal const byte WorldSaveVersion = 5;
-    internal const byte CurrentRulesVersion = WorldSaveVersion;
+    internal const byte ExpandedWorldVersion = 6;
+    internal const byte CurrentRulesVersion = ExpandedWorldVersion;
 
     private readonly Scenario scenario;
     private readonly List<CampaignDecision> resolvedDecisions = [];
@@ -59,7 +60,7 @@ public sealed class Campaign
         var politics = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
         var systems = new CountrySystems(economy?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null, economy, politics, null);
         var calendar = new CalendarSnapshot(new DateOnly(scenario.StartYear, scenario.StartMonth, 1), 0, scenario.DurationMonths);
-        var openingWorld = scenario.World.Open(scenario.Id, scenario.Name, calendar, systems);
+        var openingWorld = scenario.World.Open(scenario.Id, scenario.Name, calendar, systems, rulesVersion >= ExpandedWorldVersion);
         if (restored is not null)
         {
             WorldSaveValidation.Validate(restored, openingWorld);
@@ -75,6 +76,7 @@ public sealed class Campaign
     public EconomySnapshot? EconomySnapshot => World.PlayerCountry.Systems!.Economy;
     public PoliticsSnapshot? PoliticsSnapshot => World.PlayerCountry.Systems!.Politics;
     public TradeSnapshot? TradeSnapshot => World.PlayerCountry.Systems!.Trade;
+    public CountryDossier Dossier => scenario.Dossier;
     public bool SupportsTrade => RulesVersion >= TradeRulesVersion;
 
     internal byte RulesVersion { get; }
@@ -107,7 +109,7 @@ public sealed class Campaign
         };
 
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
-        double demandShock = Round((MonthlyDemandSample(calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
+        double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock;
         if (!SupportsTrade && decision.Tariff != TariffPolicy.Standard)
             throw new ArgumentException("This campaign version does not support tariff changes.", nameof(decision));
@@ -138,13 +140,22 @@ public sealed class Campaign
             Systems = new CountrySystems(output, Round(systems.PublicDebt - balance), report, economy, politics, trade),
         };
 
-        resolvedDecisions.Add(decision);
-
-        Publish(before with
+        var countries = before.Countries.ToBuilder();
+        for (int index = 0; index < countries.Count; index++)
         {
-            Calendar = nextCalendar,
-            Countries = before.Countries.SetItem(before.Countries.IndexOf(country), updatedCountry),
-        });
+            var current = countries[index];
+            if (current.Id == country.Id)
+                countries[index] = updatedCountry;
+            else if (current.AiEconomy is not null)
+            {
+                ulong countrySeed = Seed ^ unchecked((ulong)current.Id.Value * 0xD6E8FEB86659FD93UL);
+                double shock = (MonthlySample(countrySeed, calendar.MonthsResolved) * 2 - 1) * 0.003;
+                countries[index] = AiEconomy.Advance(current, shock);
+            }
+        }
+
+        resolvedDecisions.Add(decision);
+        Publish(before with { Calendar = nextCalendar, Countries = countries.MoveToImmutable() });
         return World;
     }
 
@@ -159,10 +170,10 @@ public sealed class Campaign
         World = world;
     }
 
-    private double MonthlyDemandSample(int turn)
+    private static double MonthlySample(ulong seed, int turn)
     {
         // SplitMix64 finalizer over a seed and turn counter. The sample needs no mutable RNG state.
-        ulong value = unchecked(Seed + 0x9E3779B97F4A7C15UL * ((ulong)turn + 1));
+        ulong value = unchecked(seed + 0x9E3779B97F4A7C15UL * ((ulong)turn + 1));
         value = unchecked((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9UL);
         value = unchecked((value ^ (value >> 27)) * 0x94D049BB133111EBUL);
         value ^= value >> 31;

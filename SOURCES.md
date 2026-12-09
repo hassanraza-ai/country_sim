@@ -137,3 +137,14 @@ Proprietary. Do not copy. Use SIPRI, open sources, and estimates.
 ---
 
 *This document is not legal advice. Consult a lawyer before shipping.*
+
+## 8. Harbor Recovery dossier audit
+
+Lydora and its leaders, administrative divisions, opening economy, and in-game population are fictional. The dossier also displays two 2024 observations for Albania as a separate real-world sense of scale. The simulation does not use the source observations as inputs. The project data stores the API values, and the UI rounds GDP to two decimal places in billions of U.S. dollars.
+
+| Field | Country and year | API observation | Attribution |
+| --- | --- | ---: | --- |
+| Population, total | Albania, 2024 | 2,377,128 people | The World Bank: World Development Indicators: UN Population Division, national statistical offices and other listed providers. [Indicator and CC BY 4.0 notice](https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AL) · [API observation](https://api.worldbank.org/v2/country/ALB/indicator/SP.POP.TOTL?date=2024&format=json) |
+| GDP, current U.S. dollars | Albania, 2024 | 27,037,474,263.2977 | The World Bank: World Development Indicators: national statistical organizations and central banks, OECD national accounts and World Bank staff estimates. [Indicator and CC BY 4.0 notice](https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=AL) · [API observation](https://api.worldbank.org/v2/country/ALB/indicator/NY.GDP.MKTP.CD?date=2024&format=json) |
+
+The audit checked both indicator IDs, the `ALB` country code, the observation year, units, and the CC BY 4.0 notices. Both observations are published WDI values. The 12 fictional province populations reconcile to Lydora’s opening population of 2,100,000. [World Bank dataset terms](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Scenario data](data/scenarios/harbor-recovery.json)

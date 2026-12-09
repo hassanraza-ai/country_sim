@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text;
 using MessagePack;
 using Sovereign.Core;
@@ -9,6 +11,8 @@ namespace Sovereign.Tests;
 
 public sealed class WorldTests
 {
+    private const string VersionFourSave = "U1ZSTgRFP0P6QQPts7Nqvr7ew/4ANA2XnAMTdnTjRSWURR/TKyi1L/0gHvEAAJSvaGFyYm9yLXJlY292ZXJ5zQfpkgIBkpIAApIBAQ==";
+
     [Fact]
     public void OpeningWorldHasStableCountryAndProvinceRelationships()
     {
@@ -17,8 +21,9 @@ public sealed class WorldTests
 
         Assert.Equal("harbor-recovery", world.ScenarioId);
         Assert.Equal(world.PlayerCountryId, restarted.PlayerCountryId);
-        Assert.Equal(new[] { "LYD", "NTH", "EMK" }, world.Countries.Select(country => country.Code));
-        Assert.Equal(new[] { 101, 102, 103 }, world.Provinces.Select(province => province.Id.Value));
+        Assert.Equal(21, world.Countries.Length);
+        Assert.Equal(20, world.Countries.Count(country => country.AiEconomy is not null));
+        Assert.Equal(Enumerable.Range(101, 12), world.Provinces.Select(province => province.Id.Value));
         Assert.Equal(world.Provinces.ToArray(), restarted.Provinces.ToArray());
         Assert.Equal(world.PlayerCountry.Population, world.Provinces.Sum(province => province.Population));
         Assert.All(world.Provinces, province =>
@@ -47,7 +52,7 @@ public sealed class WorldTests
         Assert.Null(opening.PlayerCountry.Systems!.LastReport);
         Assert.Equal(120, opening.PlayerCountry.Systems.PublicDebt);
         Assert.Equal(next.PlayerCountry.Systems!.PublicDebt, campaign.Snapshot.PublicDebt);
-        Assert.Same(opening.GetCountry(new CountryId(2)), next.GetCountry(new CountryId(2)));
+        Assert.NotEqual(opening.GetCountry(new CountryId(2)).AiEconomy, next.GetCountry(new CountryId(2)).AiEconomy);
         Assert.Equal(opening.Provinces, next.Provinces);
         Assert.All(next.PlayerCountry.Systems.Trade!.Flows, flow =>
             Assert.Equal(flow.Partner, next.GetCountry(flow.PartnerId).Name));
@@ -67,9 +72,11 @@ public sealed class WorldTests
         byte[] save = CampaignSave.Write(campaign, pending);
         var resumed = CampaignSave.Read(save);
 
-        Assert.Equal(5, save[4]);
+        Assert.Equal(6, save[4]);
         Assert.Equal(campaign.World.Calendar, resumed.Campaign.World.Calendar);
         Assert.Equal(campaign.World.Provinces.ToArray(), resumed.Campaign.World.Provinces.ToArray());
+        Assert.Equal(campaign.World.Countries.Select(country => country.AiEconomy),
+            resumed.Campaign.World.Countries.Select(country => country.AiEconomy));
         Assert.Equal(campaign.Snapshot, resumed.Campaign.Snapshot);
         Assert.Equal(pending, resumed.PendingDecision);
         Assert.Equal(save, CampaignSave.Write(resumed.Campaign, resumed.PendingDecision));
@@ -120,7 +127,7 @@ public sealed class WorldTests
     public void VersionFourKeepsItsReplayLayoutAndTrade()
     {
         // Version 4 save of two turns with raised then reduced tariffs and a queued tax increase.
-        byte[] versionFour = Convert.FromBase64String("U1ZSTgRFP0P6QQPts7Nqvr7ew/4ANA2XnAMTdnTjRSWURR/TKyi1L/0gHvEAAJSvaGFyYm9yLXJlY292ZXJ5zQfpkgIBkpIAApIBAQ==");
+        byte[] versionFour = Convert.FromBase64String(VersionFourSave);
         var loaded = CampaignSave.Read(versionFour);
         var newCampaign = new Campaign(2025);
         newCampaign.AdvanceMonth(new CampaignDecision(TaxPolicy.Relief, TariffPolicy.Raised));
@@ -131,4 +138,68 @@ public sealed class WorldTests
         Assert.Equal(new CampaignDecision(TaxPolicy.Increase, TariffPolicy.Reduced), loaded.PendingDecision);
         Assert.Equal(4, CampaignSave.Write(loaded.Campaign, loaded.PendingDecision)[4]);
     }
+    [Fact]
+    public void TwentyAiCountriesMakeDeterministicPolicyDecisionsEachMonth()
+    {
+        var first = new Campaign(2025);
+        var second = new Campaign(2025);
+        var opening = first.World.Countries.Where(country => country.AiEconomy is not null).ToArray();
+        var next = first.AdvanceMonth(new CampaignDecision(TaxPolicy.Baseline));
+        var repeat = second.AdvanceMonth(new CampaignDecision(TaxPolicy.Relief));
+
+        var abroad = next.Countries.Where(country => country.AiEconomy is not null).ToArray();
+        Assert.Equal(20, abroad.Length);
+        Assert.Equal(abroad, repeat.Countries.Where(country => country.AiEconomy is not null).ToArray());
+        Assert.All(abroad, country =>
+        {
+            var economy = Assert.IsType<AiEconomySnapshot>(country.AiEconomy);
+            Assert.NotEqual(opening.Single(prior => prior.Id == country.Id).AiEconomy, economy);
+            Assert.True(economy.MonthlyOutput > 0);
+        });
+        Assert.Contains(abroad, country => country.AiEconomy!.Policy == AiEconomicPolicy.Invest);
+        Assert.Contains(abroad, country => country.AiEconomy!.Policy == AiEconomicPolicy.LowerInflation);
+        Assert.Contains(abroad, country => country.AiEconomy!.Policy == AiEconomicPolicy.ReduceDeficit);
+    }
+
+    [Fact]
+    public void VersionFiveContinuesWithItsOriginalRoster()
+    {
+        var legacy = CampaignSave.Read(Convert.FromBase64String(VersionFourSave)).Campaign;
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        var buffer = new ArrayBufferWriter<byte>();
+        var writer = new MessagePackWriter(buffer);
+        writer.WriteArrayHeader(5);
+        writer.Write("harbor-recovery");
+        writer.Write(2025UL);
+        writer.WriteArrayHeader(2);
+        writer.Write((int)TaxPolicy.Increase);
+        writer.Write((int)TariffPolicy.Reduced);
+        writer.WriteArrayHeader(2);
+        writer.WriteArrayHeader(2);
+        writer.Write((int)TaxPolicy.Relief);
+        writer.Write((int)TariffPolicy.Raised);
+        writer.WriteArrayHeader(2);
+        writer.Write((int)TaxPolicy.Baseline);
+        writer.Write((int)TariffPolicy.Reduced);
+        writer.Write(JsonSerializer.SerializeToUtf8Bytes(legacy.World, options));
+        writer.Flush();
+
+        using var compressor = new Compressor();
+        var compressed = compressor.Wrap(buffer.WrittenSpan);
+        const int offset = 5 + SHA256.HashSizeInBytes;
+        byte[] save = new byte[offset + compressed.Length];
+        "SVRN"u8.CopyTo(save);
+        save[4] = 5;
+        SHA256.HashData(compressed, save.AsSpan(5, SHA256.HashSizeInBytes));
+        compressed.CopyTo(save.AsSpan(offset));
+
+        var restored = CampaignSave.Read(save);
+        Assert.Equal(3, restored.Campaign.World.Countries.Length);
+        Assert.Equal(3, restored.Campaign.World.Provinces.Length);
+        Assert.Equal(legacy.Snapshot, restored.Campaign.Snapshot);
+        Assert.Equal(legacy.EndMonth(restored.PendingDecision), restored.Campaign.EndMonth(restored.PendingDecision));
+        Assert.All(restored.Campaign.World.Countries, country => Assert.Null(country.AiEconomy));
+        Assert.Equal(5, CampaignSave.Write(restored.Campaign, restored.PendingDecision)[4]);
+    }
+
 }

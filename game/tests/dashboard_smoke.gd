@@ -21,11 +21,30 @@ func _run() -> void:
     var trade: Label = dashboard.get_node("%TradeDetails")
     var tariff: OptionButton = dashboard.get_node("%TariffPolicy")
     var provinces: Label = dashboard.get_node("%ProvinceDetails")
-    var opening_provinces := provinces.text
+    var province_picker: OptionButton = dashboard.get_node("%ProvincePicker")
+    var country_picker: OptionButton = dashboard.get_node("%CountryPicker")
+    var country_details: Label = dashboard.get_node("%CountryDetails")
     var opening_overview := overview.text
 
-    if not ("Harbor District" in opening_provinces and "River Plain" in opening_provinces):
-        fail("The dashboard did not show the player's provinces.")
+    if province_picker.item_count != 12 or country_picker.item_count != 21:
+        fail("The dashboard did not show twelve provinces and twenty AI countries.")
+        return
+    if not ("Mira Venn" in country_details.text and "World Development Indicators" in country_details.text):
+        fail("The Lydora dossier is missing a fictional leader or source attribution.")
+        return
+
+    province_picker.select(11)
+    province_picker.item_selected.emit(11)
+    var opening_provinces := provinces.text
+    if not "Cedar Basin" in opening_provinces:
+        fail("Selecting the last province did not show its details.")
+        return
+
+    country_picker.select(1)
+    country_picker.item_selected.emit(1)
+    var opening_ai := country_details.text
+    if not ("Northshore" in opening_ai and "AI policy" in opening_ai):
+        fail("Selecting an AI country did not show its economy.")
         return
 
     if not "Month 1 of 12" in opening_overview:
@@ -35,6 +54,10 @@ func _run() -> void:
     policy.select(0)
     tariff.select(2)
     end_month.pressed.emit()
+    if country_details.text == opening_ai or province_picker.selected != 11 or country_picker.selected != 1:
+        fail("The AI economy did not advance or the province selection changed.")
+        return
+
     if not ("Month 2 of 12" in overview.text and "Income tax 16" in report.text):
         fail("The dashboard did not resolve January with tax relief.")
         return
@@ -67,6 +90,7 @@ func _run() -> void:
     var march_overview := overview.text
     var february_report := report.text
     var february_trade := trade.text
+    var february_ai := country_details.text
     save.pressed.emit()
     if status.text != "Campaign saved.":
         fail("The dashboard could not replace its manual save.")
@@ -74,7 +98,7 @@ func _run() -> void:
 
     restart.pressed.emit()
     load_save.pressed.emit()
-    if status.text != "Campaign loaded." or overview.text != march_overview or provinces.text != opening_provinces:
+    if status.text != "Campaign loaded." or overview.text != march_overview or provinces.text != opening_provinces or country_details.text != february_ai:
         fail("The dashboard could not load its latest save after restarting.")
         return
 

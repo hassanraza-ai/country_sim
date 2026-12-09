@@ -22,7 +22,9 @@ public sealed record CountrySystems(
     PoliticsSnapshot? Politics,
     TradeSnapshot? Trade);
 
-public sealed record CountrySnapshot(CountryId Id, string Code, string Name, int Population, CountrySystems? Systems);
+public sealed record CountrySnapshot(
+    CountryId Id, string Code, string Name, int Population, CountrySystems? Systems,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AiEconomySnapshot? AiEconomy = null);
 
 public sealed record WorldSnapshot(
     string ScenarioId,
@@ -43,38 +45,57 @@ public sealed record WorldSnapshot(
 }
 
 internal sealed record WorldDefinition(
-    int PlayerCountryId, CountryDefinition[] Countries, ProvinceDefinition[] Provinces)
+    int PlayerCountryId, CountryDefinition[] Countries, ProvinceDefinition[] Provinces,
+    CountryDefinition[] AdditionalCountries, ProvinceDefinition[] ExpandedProvinces)
 {
-    public WorldSnapshot Open(string scenarioId, string scenario, CalendarSnapshot calendar, CountrySystems playerSystems) => new(
+    public WorldSnapshot Open(
+        string scenarioId, string scenario, CalendarSnapshot calendar, CountrySystems playerSystems, bool expanded) => new(
         scenarioId,
         scenario,
         new CountryId(PlayerCountryId),
         calendar,
-        Countries.OrderBy(country => country.Id).Select(country => new CountrySnapshot(
+        (expanded ? Countries.Concat(AdditionalCountries) : Countries).OrderBy(country => country.Id).Select(country => new CountrySnapshot(
             new CountryId(country.Id), country.Code, country.Name, country.Population,
-            country.Id == PlayerCountryId ? playerSystems : null)).ToImmutableArray(),
-        Provinces.OrderBy(province => province.Id).Select(province => new ProvinceSnapshot(
+            country.Id == PlayerCountryId ? playerSystems : null,
+            expanded ? country.OpeningAiEconomy : null)).ToImmutableArray(),
+        (expanded ? ExpandedProvinces : Provinces).OrderBy(province => province.Id).Select(province => new ProvinceSnapshot(
             new ProvinceId(province.Id), new CountryId(province.CountryId), province.Name, province.Population)).ToImmutableArray());
 
     public void Validate(TradeDefinition trade)
     {
-        if (Countries.Select(country => country.Id).Distinct().Count() != Countries.Length ||
-            Countries.Select(country => country.Code).Distinct(StringComparer.Ordinal).Count() != Countries.Length ||
-            Countries.Any(country => country.Id < 0 || string.IsNullOrWhiteSpace(country.Code) ||
+        ValidateRoster(Countries, Provinces, trade);
+        var expanded = Countries.Concat(AdditionalCountries).ToArray();
+        ValidateRoster(expanded, ExpandedProvinces, trade);
+        if (expanded.Any(country => country.Id == PlayerCountryId
+                ? country.OpeningAiEconomy is not null
+                : country.OpeningAiEconomy is not { MonthlyOutput: > 0, PublicDebt: >= 0, MonthlyInflation: >= -0.005 and <= 0.015 }))
+            throw new InvalidDataException("The scenario contains an invalid opening AI economy.");
+    }
+
+    private void ValidateRoster(CountryDefinition[] countries, ProvinceDefinition[] provinces, TradeDefinition trade)
+    {
+        if (countries.Select(country => country.Id).Distinct().Count() != countries.Length ||
+            countries.Select(country => country.Code).Distinct(StringComparer.Ordinal).Count() != countries.Length ||
+            countries.Any(country => country.Id < 0 || string.IsNullOrWhiteSpace(country.Code) ||
                 string.IsNullOrWhiteSpace(country.Name) || country.Population < 0))
             throw new InvalidDataException("The scenario contains an invalid or duplicate country.");
 
-        var ids = Countries.Select(country => country.Id).ToHashSet();
+        var ids = countries.Select(country => country.Id).ToHashSet();
         if (!ids.Contains(PlayerCountryId) ||
             trade.Partners.Any(partner => partner.CountryId == PlayerCountryId || !ids.Contains(partner.CountryId)))
             throw new InvalidDataException("The scenario references an unknown player country or trade partner.");
 
-        if (Provinces.Select(province => province.Id).Distinct().Count() != Provinces.Length ||
-            Provinces.Any(province => province.Id < 0 || !ids.Contains(province.CountryId) ||
+        if (provinces.Select(province => province.Id).Distinct().Count() != provinces.Length ||
+            provinces.Any(province => province.Id < 0 || !ids.Contains(province.CountryId) ||
                 string.IsNullOrWhiteSpace(province.Name) || province.Population < 0))
             throw new InvalidDataException("The scenario contains an invalid province or country reference.");
+
+        int playerPopulation = countries.Single(country => country.Id == PlayerCountryId).Population;
+        if (provinces.Where(province => province.CountryId == PlayerCountryId).Sum(province => (long)province.Population) != playerPopulation)
+            throw new InvalidDataException("The province population does not match the player country.");
     }
 }
 
-internal sealed record CountryDefinition(int Id, string Code, string Name, int Population);
+internal sealed record CountryDefinition(
+    int Id, string Code, string Name, int Population, AiEconomySnapshot? OpeningAiEconomy = null);
 internal sealed record ProvinceDefinition(int Id, int CountryId, string Name, int Population);

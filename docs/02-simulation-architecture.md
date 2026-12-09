@@ -43,7 +43,7 @@ World
 
 `WorldSnapshot` is the engine-independent read boundary. It holds the calendar, country and province records, and the player country ID. The active country owns its budget, economy, politics, and trade snapshots. Trade flows reference partners by country ID. Country and province IDs are keyed from scenario data and published in ID order.
 
-A turn calculates its result from the previous immutable world and publishes a new world after all active systems resolve. Godot reads that snapshot. Version 5 saves persist the whole slice snapshot, while the version 1–4 reader reconstructs worlds from recorded decisions. The slice starts with three provisional Lydoran provinces and two partner identities. The selectable map and AI expansion are tracked in the [development checklist](development-checklist.md).
+A turn calculates its result from the previous immutable world and publishes a new world after all active systems resolve. Godot reads that snapshot. Version 5 saves persist the whole slice snapshot, while the version 1–4 reader reconstructs worlds from recorded decisions. Version 6 starts with 12 selectable Lydoran provinces and 20 simplified foreign economies. Each foreign economy chooses investment, deficit reduction, or inflation control from its preceding state and resolves output, debt, and inflation with a seed keyed to its country ID. The trade offers retain their bilateral scenario rules. Map geometry and deeper AI remain in the [development checklist](development-checklist.md).
 
 ## 3. Level of Detail (LOD)
 

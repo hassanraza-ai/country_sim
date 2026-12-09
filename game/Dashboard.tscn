@@ -116,7 +116,30 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
+[node name="ProvinceLabel" type="Label" parent="Margin/Scroll/Content"]
+layout_mode = 2
+text = "Lydoran provinces"
+
+[node name="ProvincePicker" type="OptionButton" parent="Margin/Scroll/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
 [node name="ProvinceDetails" type="Label" parent="Margin/Scroll/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="CountryLabel" type="Label" parent="Margin/Scroll/Content"]
+layout_mode = 2
+text = "Country dossier"
+
+[node name="CountryPicker" type="OptionButton" parent="Margin/Scroll/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
+[node name="CountryDetails" type="Label" parent="Margin/Scroll/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2

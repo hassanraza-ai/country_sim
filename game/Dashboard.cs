@@ -14,6 +14,9 @@ public partial class Dashboard : Control
     private Label politicsDetails = null!;
     private Label tradeDetails = null!;
     private Label provinceDetails = null!;
+    private Label countryDetails = null!;
+    private OptionButton provincePicker = null!;
+    private OptionButton countryPicker = null!;
     private OptionButton taxPolicy = null!;
     private OptionButton tariffPolicy = null!;
     private Button endMonth = null!;
@@ -29,6 +32,11 @@ public partial class Dashboard : Control
         politicsDetails = GetNode<Label>("%PoliticsDetails");
         tradeDetails = GetNode<Label>("%TradeDetails");
         provinceDetails = GetNode<Label>("%ProvinceDetails");
+        countryDetails = GetNode<Label>("%CountryDetails");
+        provincePicker = GetNode<OptionButton>("%ProvincePicker");
+        countryPicker = GetNode<OptionButton>("%CountryPicker");
+        provincePicker.ItemSelected += _ => ShowProvince();
+        countryPicker.ItemSelected += _ => ShowCountry();
         tariffPolicy = GetNode<OptionButton>("%TariffPolicy");
         taxPolicy = GetNode<OptionButton>("%TaxPolicy");
         endMonth = GetNode<Button>("%EndMonth");
@@ -156,13 +164,77 @@ public partial class Dashboard : Control
 
         RefreshPolitics(systems.Politics);
         RefreshTrade(systems.Trade);
-        string provinces = string.Join("\n", snapshot.Provinces.Where(province => province.CountryId == player.Id)
-            .Select(province => $"{province.Name}  {province.Population:N0}"));
-        provinceDetails.Text = $"Provinces · Population\n{provinces}";
+        RefreshWorldPickers(snapshot);
         tariffPolicy.Visible = campaign.SupportsTrade;
         tariffPolicy.Disabled = calendar.IsComplete;
         taxPolicy.Disabled = calendar.IsComplete;
         endMonth.Disabled = calendar.IsComplete;
+    }
+
+    private void RefreshWorldPickers(WorldSnapshot snapshot)
+    {
+        PopulatePicker(provincePicker, snapshot.Provinces
+            .Where(province => province.CountryId == snapshot.PlayerCountryId)
+            .Select(province => (province.Id.Value, province.Name)));
+        PopulatePicker(countryPicker, snapshot.Countries.Select(country => (country.Id.Value, country.Name)));
+        ShowProvince();
+        ShowCountry();
+    }
+
+    private static void PopulatePicker(OptionButton picker, IEnumerable<(int Id, string Name)> choices)
+    {
+        int previousId = picker.GetSelectedId();
+        picker.Clear();
+        foreach (var (id, name) in choices)
+            picker.AddItem(name, id);
+        picker.Select(Math.Max(0, picker.GetItemIndex(previousId)));
+    }
+
+    private void ShowProvince()
+    {
+        var province = campaign.World.GetProvince(new ProvinceId(provincePicker.GetSelectedId()));
+        provinceDetails.Text = $"{province.Name} · Population {province.Population:N0}";
+    }
+
+    private void ShowCountry()
+    {
+        var country = campaign.World.GetCountry(new CountryId(countryPicker.GetSelectedId()));
+        if (country.Id == campaign.World.PlayerCountryId)
+        {
+            var dossier = campaign.Dossier;
+            var reference = dossier.Reference;
+            countryDetails.Text = $"""
+                {country.Name} · Population {country.Population:N0}
+                {dossier.Capital} · {dossier.Government}
+                Prime Minister {dossier.PrimeMinister}
+                Opposition leader {dossier.OppositionLeader}
+                {dossier.Summary}
+
+                Real-world reference · {reference.Country}, {reference.Year}
+                Population {reference.Population:N0} · GDP US${reference.NominalGdpUsDollars / 1_000_000_000m:F2} billion
+                {reference.Dataset} · {reference.License}
+                """;
+        }
+        else if (country.AiEconomy is { } economy)
+        {
+            string policy = economy.Policy switch
+            {
+                AiEconomicPolicy.Invest => "Invest",
+                AiEconomicPolicy.ReduceDeficit => "Reduce deficit",
+                AiEconomicPolicy.LowerInflation => "Lower inflation",
+                _ => "Maintain budget",
+            };
+            countryDetails.Text = $"""
+                {country.Name} · Population {country.Population:N0}
+                Monthly output {economy.MonthlyOutput:F2} · Public debt {economy.PublicDebt:F2}
+                Monthly inflation {economy.MonthlyInflation:P2}
+                AI policy · {policy}
+                """;
+        }
+        else
+        {
+            countryDetails.Text = $"{country.Name} · Population {country.Population:N0}";
+        }
     }
 
     private CampaignDecision SelectedDecision() => new(

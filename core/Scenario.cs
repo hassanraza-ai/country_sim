@@ -19,7 +19,8 @@ internal sealed record Scenario(
     EconomyDefinition Economy,
     PoliticsDefinition Politics,
     TradeDefinition Trade,
-    WorldDefinition World)
+    WorldDefinition World,
+    CountryDossier Dossier)
 {
     public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
 
@@ -33,6 +34,14 @@ internal sealed record Scenario(
         return scenario;
     }
 }
+
+public sealed record CountryDossier(
+    string Capital, string Government, string PrimeMinister, string OppositionLeader, string Summary,
+    DossierReference Reference);
+
+public sealed record DossierReference(
+    string Country, int Year, int Population, decimal NominalGdpUsDollars,
+    string Dataset, string License, string PopulationUrl, string GdpUrl);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Scenario))]

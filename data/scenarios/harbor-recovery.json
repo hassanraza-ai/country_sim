@@ -234,13 +234,23 @@
                 "id": 2,
                 "code": "NTH",
                 "name": "Northshore",
-                "population": 2400000
+                "population": 2400000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 114,
+                    "publicDebt": 105,
+                    "monthlyInflation": 0.0034
+                }
             },
             {
                 "id": 3,
                 "code": "EMK",
                 "name": "Eastmark",
-                "population": 2800000
+                "population": 2800000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 128,
+                    "publicDebt": 158,
+                    "monthlyInflation": 0.0041
+                }
             }
         ],
         "provinces": [
@@ -262,6 +272,297 @@
                 "name": "West Ridge",
                 "population": 480000
             }
+        ],
+        "additionalCountries": [
+            {
+                "id": 4,
+                "code": "SVC",
+                "name": "Silver Coast",
+                "population": 1550000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 64,
+                    "publicDebt": 48,
+                    "monthlyInflation": 0.0034
+                }
+            },
+            {
+                "id": 5,
+                "code": "ALR",
+                "name": "Alder Republic",
+                "population": 3400000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 108,
+                    "publicDebt": 102,
+                    "monthlyInflation": 0.0028
+                }
+            },
+            {
+                "id": 6,
+                "code": "BRS",
+                "name": "Bracken Sound",
+                "population": 1080000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 44,
+                    "publicDebt": 60,
+                    "monthlyInflation": 0.0036
+                }
+            },
+            {
+                "id": 7,
+                "code": "CRV",
+                "name": "Cedar Vale",
+                "population": 2880000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 88,
+                    "publicDebt": 66,
+                    "monthlyInflation": 0.0025
+                }
+            },
+            {
+                "id": 8,
+                "code": "DLN",
+                "name": "Dalen",
+                "population": 4400000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 125,
+                    "publicDebt": 147,
+                    "monthlyInflation": 0.003
+                }
+            },
+            {
+                "id": 9,
+                "code": "ELD",
+                "name": "Eldermere",
+                "population": 1950000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 77,
+                    "publicDebt": 55,
+                    "monthlyInflation": 0.0064
+                }
+            },
+            {
+                "id": 10,
+                "code": "FBR",
+                "name": "Fairbarrow",
+                "population": 1200000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 53,
+                    "publicDebt": 35,
+                    "monthlyInflation": 0.0031
+                }
+            },
+            {
+                "id": 11,
+                "code": "GLR",
+                "name": "Glenreach",
+                "population": 3100000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 94,
+                    "publicDebt": 120,
+                    "monthlyInflation": 0.0042
+                }
+            },
+            {
+                "id": 12,
+                "code": "IVD",
+                "name": "Iverdale",
+                "population": 1900000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 79,
+                    "publicDebt": 82,
+                    "monthlyInflation": 0.0059
+                }
+            },
+            {
+                "id": 13,
+                "code": "JMR",
+                "name": "Juniper March",
+                "population": 2500000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 83,
+                    "publicDebt": 77,
+                    "monthlyInflation": 0.0027
+                }
+            },
+            {
+                "id": 14,
+                "code": "KBY",
+                "name": "Kettlebay",
+                "population": 1050000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 49,
+                    "publicDebt": 33,
+                    "monthlyInflation": 0.0068
+                }
+            },
+            {
+                "id": 15,
+                "code": "LNR",
+                "name": "Lantern Coast",
+                "population": 5100000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 143,
+                    "publicDebt": 126,
+                    "monthlyInflation": 0.0036
+                }
+            },
+            {
+                "id": 16,
+                "code": "MRW",
+                "name": "Morrow Isles",
+                "population": 980000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 46,
+                    "publicDebt": 41,
+                    "monthlyInflation": 0.0024
+                }
+            },
+            {
+                "id": 17,
+                "code": "ORV",
+                "name": "Orvale",
+                "population": 3700000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 114,
+                    "publicDebt": 95,
+                    "monthlyInflation": 0.0055
+                }
+            },
+            {
+                "id": 18,
+                "code": "PNF",
+                "name": "Pinefell",
+                "population": 1500000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 68,
+                    "publicDebt": 86,
+                    "monthlyInflation": 0.0034
+                }
+            },
+            {
+                "id": 19,
+                "code": "RGM",
+                "name": "Redgum Union",
+                "population": 4800000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 138,
+                    "publicDebt": 122,
+                    "monthlyInflation": 0.0038
+                }
+            },
+            {
+                "id": 20,
+                "code": "SKD",
+                "name": "Skeld",
+                "population": 2600000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 92,
+                    "publicDebt": 111,
+                    "monthlyInflation": 0.0044
+                }
+            },
+            {
+                "id": 21,
+                "code": "TVD",
+                "name": "Tern Valley",
+                "population": 1700000,
+                "openingAiEconomy": {
+                    "monthlyOutput": 72,
+                    "publicDebt": 53,
+                    "monthlyInflation": 0.0029
+                }
+            }
+        ],
+        "expandedProvinces": [
+            {
+                "id": 101,
+                "countryId": 1,
+                "name": "Harbor District",
+                "population": 410000
+            },
+            {
+                "id": 102,
+                "countryId": 1,
+                "name": "River Plain",
+                "population": 320000
+            },
+            {
+                "id": 103,
+                "countryId": 1,
+                "name": "West Ridge",
+                "population": 210000
+            },
+            {
+                "id": 104,
+                "countryId": 1,
+                "name": "Breakwater",
+                "population": 170000
+            },
+            {
+                "id": 105,
+                "countryId": 1,
+                "name": "South Quay",
+                "population": 155000
+            },
+            {
+                "id": 106,
+                "countryId": 1,
+                "name": "Silver Marsh",
+                "population": 145000
+            },
+            {
+                "id": 107,
+                "countryId": 1,
+                "name": "Alderbank",
+                "population": 140000
+            },
+            {
+                "id": 108,
+                "countryId": 1,
+                "name": "Lantern Point",
+                "population": 125000
+            },
+            {
+                "id": 109,
+                "countryId": 1,
+                "name": "North Farms",
+                "population": 115000
+            },
+            {
+                "id": 110,
+                "countryId": 1,
+                "name": "Slate Hills",
+                "population": 110000
+            },
+            {
+                "id": 111,
+                "countryId": 1,
+                "name": "Tern Bay",
+                "population": 105000
+            },
+            {
+                "id": 112,
+                "countryId": 1,
+                "name": "Cedar Basin",
+                "population": 95000
+            }
         ]
+    },
+    "dossier": {
+        "capital": "Port Lydora",
+        "government": "Parliamentary republic",
+        "primeMinister": "Mira Venn",
+        "oppositionLeader": "Oren Vale",
+        "summary": "A coastal republic rebuilding its export economy after a downturn. Harbor Civic leads the government into the December election.",
+        "reference": {
+            "country": "Albania",
+            "year": 2024,
+            "population": 2377128,
+            "nominalGdpUsDollars": 27037474263.2977,
+            "dataset": "The World Bank: World Development Indicators",
+            "license": "CC BY 4.0",
+            "populationUrl": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AL",
+            "gdpUrl": "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=AL"
+        }
     }
 }
