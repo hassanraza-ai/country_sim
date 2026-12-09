@@ -72,7 +72,7 @@ public sealed class WorldTests
         byte[] save = CampaignSave.Write(campaign, pending);
         var resumed = CampaignSave.Read(save);
 
-        Assert.Equal(7, save[4]);
+        Assert.Equal(8, save[4]);
         Assert.Equal(campaign.World.Calendar, resumed.Campaign.World.Calendar);
         Assert.Equal(campaign.World.Provinces.ToArray(), resumed.Campaign.World.Provinces.ToArray());
         Assert.Equal(campaign.World.Countries.Select(country => country.AiEconomy),
@@ -164,7 +164,8 @@ public sealed class WorldTests
     [Theory]
     [InlineData(5, 3, 3, 0)]
     [InlineData(6, 21, 12, 20)]
-    public void SnapshotSavesBeforeConflictContinueWithTheirOriginalRules(
+    [InlineData(7, 21, 12, 20)]
+    public void OlderSnapshotsContinueWithTheirOriginalRules(
         byte version, int countryCount, int provinceCount, int aiCount)
     {
         Campaign legacy;
@@ -184,7 +185,8 @@ public sealed class WorldTests
         prior = prior with
         {
             Countries = prior.Countries.SetItem(prior.Countries.IndexOf(player),
-                player with { Systems = player.Systems! with { Conflict = null } }),
+                player with { Systems = player.Systems! with { Conflict = version < 7 ? null : player.Systems.Conflict } }),
+            Events = null,
         };
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         var buffer = new ArrayBufferWriter<byte>();
@@ -192,16 +194,10 @@ public sealed class WorldTests
         writer.WriteArrayHeader(5);
         writer.Write("harbor-recovery");
         writer.Write(2025UL);
+        WritePriorDecision(ref writer, version, TaxPolicy.Increase, TariffPolicy.Reduced);
         writer.WriteArrayHeader(2);
-        writer.Write((int)TaxPolicy.Increase);
-        writer.Write((int)TariffPolicy.Reduced);
-        writer.WriteArrayHeader(2);
-        writer.WriteArrayHeader(2);
-        writer.Write((int)TaxPolicy.Relief);
-        writer.Write((int)TariffPolicy.Raised);
-        writer.WriteArrayHeader(2);
-        writer.Write((int)TaxPolicy.Baseline);
-        writer.Write((int)TariffPolicy.Reduced);
+        WritePriorDecision(ref writer, version, TaxPolicy.Relief, TariffPolicy.Raised);
+        WritePriorDecision(ref writer, version, TaxPolicy.Baseline, TariffPolicy.Reduced);
         writer.Write(JsonSerializer.SerializeToUtf8Bytes(prior, options));
         writer.Flush();
 
@@ -220,9 +216,18 @@ public sealed class WorldTests
         Assert.Equal(legacy.Snapshot, restored.Campaign.Snapshot);
         Assert.Equal(legacy.EndMonth(restored.PendingDecision), restored.Campaign.EndMonth(restored.PendingDecision));
         Assert.Equal(aiCount, restored.Campaign.World.Countries.Count(country => country.AiEconomy is not null));
-        Assert.False(restored.Campaign.SupportsConflict);
-        Assert.Null(restored.Campaign.World.PlayerCountry.Systems!.Conflict);
+        Assert.Equal(version >= 7, restored.Campaign.SupportsConflict);
+        Assert.Null(restored.Campaign.World.Events);
         Assert.Equal(version, CampaignSave.Write(restored.Campaign, restored.PendingDecision)[4]);
     }
+    private static void WritePriorDecision(ref MessagePackWriter writer, byte version, TaxPolicy tax, TariffPolicy tariff)
+    {
+        writer.WriteArrayHeader(version >= 7 ? 3 : 2);
+        writer.Write((int)tax);
+        writer.Write((int)tariff);
+        if (version >= 7)
+            writer.Write((int)ConflictOrder.Hold);
+    }
+
 
 }

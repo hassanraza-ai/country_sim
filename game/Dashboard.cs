@@ -15,6 +15,10 @@ public partial class Dashboard : Control
     private Label tradeDetails = null!;
     private Label conflictDetails = null!;
     private OptionButton conflictOrder = null!;
+    private OptionButton eventPicker = null!;
+    private OptionButton eventChoice = null!;
+    private Label eventBriefing = null!;
+    private Label newspaper = null!;
     private Label provinceDetails = null!;
     private Label countryDetails = null!;
     private OptionButton provincePicker = null!;
@@ -39,6 +43,11 @@ public partial class Dashboard : Control
         conflictOrder.AddItem("Fund extra supplies", (int)ConflictOrder.Resupply);
         conflictOrder.AddItem("Seek ceasefire", (int)ConflictOrder.SeekCeasefire);
         conflictOrder.Select(0);
+        eventPicker = GetNode<OptionButton>("%EventPicker");
+        eventChoice = GetNode<OptionButton>("%EventChoice");
+        eventBriefing = GetNode<Label>("%EventBriefing");
+        newspaper = GetNode<Label>("%Newspaper");
+        eventPicker.ItemSelected += _ => RefreshEventChoice();
         provinceDetails = GetNode<Label>("%ProvinceDetails");
         countryDetails = GetNode<Label>("%CountryDetails");
         provincePicker = GetNode<OptionButton>("%ProvincePicker");
@@ -101,6 +110,12 @@ public partial class Dashboard : Control
             tariffPolicy.Select(tariffPolicy.GetItemIndex((int)save.PendingDecision.Tariff));
             conflictOrder.Select(conflictOrder.GetItemIndex((int)save.PendingDecision.Conflict));
             Refresh(campaign.World);
+            if (save.PendingDecision.Event is { } pendingEvent)
+            {
+                eventPicker.Select(eventPicker.GetItemIndex(pendingEvent.InstanceId));
+                RefreshEventChoice();
+                eventChoice.Select(eventChoice.GetItemIndex(pendingEvent.OptionId));
+            }
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
@@ -155,6 +170,12 @@ public partial class Dashboard : Control
                 """
             : "Tax relief supports demand. Higher taxes raise revenue. Choose a policy and end the month to see the effects.";
 
+        if (systems.LastReport is { } eventReport &&
+            (eventReport.EventSpending != 0 || eventReport.EventDemandEffect != 0))
+        {
+            report.Text += $"\nEvents · Spending {eventReport.EventSpending:F2} · Demand {PercentagePoints(eventReport.EventDemandEffect)}";
+        }
+
         var economy = systems.Economy;
         economyDetails.Visible = economy is not null;
         if (economy is not null)
@@ -177,10 +198,47 @@ public partial class Dashboard : Control
         RefreshTrade(systems.Trade);
         RefreshWorldPickers(snapshot);
         RefreshConflict(snapshot);
+        RefreshEvents(snapshot);
         tariffPolicy.Visible = campaign.SupportsTrade;
         tariffPolicy.Disabled = calendar.IsComplete;
         taxPolicy.Disabled = calendar.IsComplete;
         endMonth.Disabled = calendar.IsComplete;
+    }
+
+    private void RefreshEvents(WorldSnapshot snapshot)
+    {
+        var events = snapshot.Events;
+        bool showInbox = events is not null && !events.Inbox.IsEmpty && !snapshot.Calendar.IsComplete;
+        eventPicker.Visible = showInbox;
+        eventBriefing.Visible = showInbox;
+        eventChoice.Visible = showInbox;
+        if (showInbox)
+        {
+            PopulatePicker(eventPicker, events!.Inbox.Select(item =>
+                (item.InstanceId, campaign.GetEventDefinition(item.DefinitionId).Title)));
+            RefreshEventChoice();
+        }
+
+        var edition = events?.Newspaper.LastOrDefault();
+        newspaper.Visible = edition is not null;
+        if (edition is not null)
+        {
+            string stories = string.Join("\n\n", edition.Entries.Select(entry => $"{entry.Headline}\n{entry.Detail}"));
+            newspaper.Text = $"Lydora Herald · {edition.Month:MMMM yyyy}\n\n{stories}";
+        }
+    }
+
+    private void RefreshEventChoice()
+    {
+        var events = campaign.World.Events!;
+        var item = events.Inbox.Single(queued => queued.InstanceId == eventPicker.GetSelectedId());
+        var definition = campaign.GetEventDefinition(item.DefinitionId);
+        eventBriefing.Text = definition.Briefing;
+        eventChoice.Clear();
+        eventChoice.AddItem("Leave in inbox", 0);
+        foreach (var option in definition.Options)
+            eventChoice.AddItem(option.Label, option.Id);
+        eventChoice.Select(0);
     }
 
     private void RefreshConflict(WorldSnapshot snapshot)
@@ -288,7 +346,10 @@ public partial class Dashboard : Control
 
     private CampaignDecision SelectedDecision() => new(
         (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId(),
-        (ConflictOrder)conflictOrder.GetSelectedId());
+        (ConflictOrder)conflictOrder.GetSelectedId(),
+        eventChoice.Visible && eventChoice.GetSelectedId() > 0
+            ? new EventResponse(eventPicker.GetSelectedId(), eventChoice.GetSelectedId())
+            : null);
 
     private void RefreshTrade(TradeSnapshot? trade)
     {

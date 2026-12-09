@@ -608,5 +608,124 @@
                 "readiness": 100
             }
         ]
-    }
+    },
+    "events": [
+        {
+            "id": 1,
+            "title": "Export orders return to Port Lydora",
+            "briefing": "The port authority can clear its backlog with temporary staff or wait for shipping schedules to normalize.",
+            "trigger": 0,
+            "earliestTurn": 1,
+            "threshold": 0.1,
+            "cooldownMonths": 12,
+            "options": [
+                {
+                    "id": 1,
+                    "label": "Fund port staffing · 0.80 today",
+                    "effects": [
+                        {
+                            "headline": "Port authority hires temporary staff",
+                            "spending": 0.8,
+                            "demandGrowth": 0,
+                            "delayMonths": 0
+                        },
+                        {
+                            "headline": "Port clears delayed shipments",
+                            "spending": 0,
+                            "demandGrowth": 0.006,
+                            "delayMonths": 1
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "label": "Wait for shipping schedules to normalize",
+                    "effects": [
+                        {
+                            "headline": "Exporters absorb another month of delays",
+                            "spending": 0,
+                            "demandGrowth": -0.002,
+                            "delayMonths": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 2,
+            "title": "Retailers report shortages",
+            "briefing": "Shops are carrying less stock than customers want. An emergency purchasing program can steady demand.",
+            "trigger": 1,
+            "earliestTurn": 4,
+            "threshold": 0.6,
+            "cooldownMonths": 3,
+            "options": [
+                {
+                    "id": 1,
+                    "label": "Fund emergency purchasing · 0.60 today",
+                    "effects": [
+                        {
+                            "headline": "Emergency purchasing approved",
+                            "spending": 0.6,
+                            "demandGrowth": 0.002,
+                            "delayMonths": 0
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "label": "Leave purchasing to retailers",
+                    "effects": [
+                        {
+                            "headline": "Retailers scale back orders",
+                            "spending": 0,
+                            "demandGrowth": -0.003,
+                            "delayMonths": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 3,
+            "title": "West Ridge reopens after the ceasefire",
+            "briefing": "Local businesses can reopen gradually or receive a short recovery grant.",
+            "trigger": 2,
+            "earliestTurn": 4,
+            "threshold": 0,
+            "cooldownMonths": 12,
+            "options": [
+                {
+                    "id": 1,
+                    "label": "Fund a recovery grant · 0.70 today",
+                    "effects": [
+                        {
+                            "headline": "West Ridge receives recovery funds",
+                            "spending": 0.7,
+                            "demandGrowth": 0,
+                            "delayMonths": 0
+                        },
+                        {
+                            "headline": "West Ridge businesses restart",
+                            "spending": 0,
+                            "demandGrowth": 0.004,
+                            "delayMonths": 1
+                        }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "label": "Reopen on the existing budget",
+                    "effects": [
+                        {
+                            "headline": "West Ridge begins a gradual reopening",
+                            "spending": 0,
+                            "demandGrowth": 0,
+                            "delayMonths": 0
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
 }

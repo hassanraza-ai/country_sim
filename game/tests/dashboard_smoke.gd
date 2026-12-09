@@ -75,6 +75,12 @@ func _run() -> void:
         fail("The dashboard did not show the selected tariff and bilateral trade.")
         return
 
+    var event_choice: OptionButton = dashboard.get_node("%EventChoice")
+    var newspaper: Label = dashboard.get_node("%Newspaper")
+    if not event_choice.visible or not "Export orders return" in newspaper.text:
+        fail("January's trade event did not reach the inbox and newspaper.")
+        return
+    event_choice.select(1)
     var january_trade := trade.text
     var february_economy := economy.text
     var february_overview := overview.text
@@ -112,7 +118,7 @@ func _run() -> void:
     if status.text != "Loaded the previous save." or overview.text != february_overview:
         fail("The dashboard did not recover the previous save.")
         return
-    if report.text != january_report or economy.text != february_economy or policy.selected != 2 or trade.text != january_trade or tariff.selected != 1:
+    if report.text != january_report or economy.text != february_economy or policy.selected != 2 or trade.text != january_trade or tariff.selected != 1 or event_choice.selected != 1:
         fail("The recovered campaign did not restore the report and the queued policy.")
         return
 
@@ -124,6 +130,9 @@ func _run() -> void:
     var conflict_order: OptionButton = dashboard.get_node("%ConflictOrder")
     var conflict: Label = dashboard.get_node("%ConflictDetails")
     end_month.pressed.emit()
+    if not "Port clears delayed shipments" in newspaper.text:
+        fail("The scheduled port effect did not reach the newspaper.")
+        return
     if not conflict_order.visible or not "West Ridge dispute" in conflict.text:
         fail("The conflict controls were not available in April.")
         return

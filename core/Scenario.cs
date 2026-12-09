@@ -21,8 +21,12 @@ internal sealed record Scenario(
     TradeDefinition Trade,
     WorldDefinition World,
     CountryDossier Dossier,
-    ConflictDefinition Conflict)
+    ConflictDefinition Conflict,
+    EventDefinition[] Events)
 {
+    [JsonIgnore]
+    public CampaignEvents EventCatalog { get; } = new(Events);
+
     public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
 
     private static Scenario LoadHarborRecovery()

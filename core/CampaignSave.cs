@@ -32,16 +32,18 @@ public static class CampaignSave
             !Enum.IsDefined(pendingDecision.Conflict) || (!campaign.SupportsConflict && pendingDecision.Conflict != ConflictOrder.Hold))
             throw new ArgumentOutOfRangeException(nameof(pendingDecision));
 
+        campaign.ValidateEventResponse(pendingDecision.Event);
+
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
         bool containsWorld = campaign.RulesVersion >= Campaign.WorldSaveVersion;
         writer.WriteArrayHeader(containsWorld ? 5 : 4);
         writer.Write(campaign.World.ScenarioId);
         writer.Write(campaign.Seed);
-        WriteDecision(ref writer, pendingDecision, campaign.SupportsTrade, campaign.SupportsConflict);
+        WriteDecision(ref writer, pendingDecision, campaign.SupportsTrade, campaign.SupportsConflict, campaign.SupportsEvents);
         writer.WriteArrayHeader(campaign.ResolvedDecisions.Count);
         foreach (CampaignDecision decision in campaign.ResolvedDecisions)
-            WriteDecision(ref writer, decision, campaign.SupportsTrade, campaign.SupportsConflict);
+            WriteDecision(ref writer, decision, campaign.SupportsTrade, campaign.SupportsConflict, campaign.SupportsEvents);
         if (containsWorld)
         {
             var snapshot = JsonSerializer.SerializeToUtf8Bytes(campaign.World, ScenarioJsonContext.Default.WorldSnapshot);
@@ -98,13 +100,14 @@ public static class CampaignSave
             ulong seed = reader.ReadUInt64();
             bool includesTariff = rulesVersion >= Campaign.TradeRulesVersion;
             bool includesConflict = rulesVersion >= Campaign.ConflictRulesVersion;
-            var pendingDecision = ReadDecision(ref reader, includesTariff, includesConflict);
+            bool includesEvents = rulesVersion >= Campaign.EventRulesVersion;
+            var pendingDecision = ReadDecision(ref reader, includesTariff, includesConflict, includesEvents);
             int turns = reader.ReadArrayHeader();
             if (turns > Scenario.HarborRecovery.DurationMonths)
                 throw new InvalidDataException("The save contains too many months.");
             var history = new CampaignDecision[turns];
             for (int turn = 0; turn < turns; turn++)
-                history[turn] = ReadDecision(ref reader, includesTariff, includesConflict);
+                history[turn] = ReadDecision(ref reader, includesTariff, includesConflict, includesEvents);
 
             Campaign campaign;
             if (containsWorld)
@@ -128,6 +131,15 @@ public static class CampaignSave
             if (!reader.End)
                 throw new InvalidDataException("The save contains unexpected data.");
 
+            try
+            {
+                campaign.ValidateEventResponse(pendingDecision.Event);
+            }
+            catch (ArgumentException error)
+            {
+                throw new InvalidDataException("The saved event choice is invalid.", error);
+            }
+
             return new SavedCampaign(campaign, pendingDecision);
         }
         catch (Exception error) when (error is JsonException or ZstdException or MessagePackSerializationException or EndOfStreamException or OverflowException)
@@ -137,21 +149,34 @@ public static class CampaignSave
     }
 
     private static void WriteDecision(
-        ref MessagePackWriter writer, CampaignDecision decision, bool includesTariff, bool includesConflict)
+        ref MessagePackWriter writer, CampaignDecision decision, bool includesTariff, bool includesConflict, bool includesEvents)
     {
         if (includesTariff)
-            writer.WriteArrayHeader(includesConflict ? 3 : 2);
+            writer.WriteArrayHeader(includesEvents ? 4 : includesConflict ? 3 : 2);
         writer.Write((int)decision.Tax);
         if (includesTariff)
             writer.Write((int)decision.Tariff);
         if (includesConflict)
             writer.Write((int)decision.Conflict);
+        if (includesEvents)
+        {
+            if (decision.Event is { } choice)
+            {
+                writer.WriteArrayHeader(2);
+                writer.Write(choice.InstanceId);
+                writer.Write(choice.OptionId);
+            }
+            else
+            {
+                writer.WriteNil();
+            }
+        }
     }
 
     private static CampaignDecision ReadDecision(
-        ref MessagePackReader reader, bool includesTariff, bool includesConflict)
+        ref MessagePackReader reader, bool includesTariff, bool includesConflict, bool includesEvents)
     {
-        if (includesTariff && reader.ReadArrayHeader() != (includesConflict ? 3 : 2))
+        if (includesTariff && reader.ReadArrayHeader() != (includesEvents ? 4 : includesConflict ? 3 : 2))
             throw new InvalidDataException("The save contains an invalid decision.");
 
         var tax = (TaxPolicy)reader.ReadInt32();
@@ -160,6 +185,13 @@ public static class CampaignSave
         if (!Enum.IsDefined(tax) || !Enum.IsDefined(tariff) || !Enum.IsDefined(order))
             throw new InvalidDataException("The save contains an unknown policy.");
 
-        return new CampaignDecision(tax, tariff, order);
+        EventResponse? choice = null;
+        if (includesEvents && !reader.TryReadNil())
+        {
+            if (reader.ReadArrayHeader() != 2)
+                throw new InvalidDataException("The save contains an invalid event choice.");
+            choice = new EventResponse(reader.ReadInt32(), reader.ReadInt32());
+        }
+        return new CampaignDecision(tax, tariff, order, choice);
     }
 }

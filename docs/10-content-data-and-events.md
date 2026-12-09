@@ -184,6 +184,10 @@ drought → food_prices → urban_unrest → crackdown → international_condemn
 - Avoids piling crises when the player is already overwhelmed.
 - Ensures at least one major decision every 2–3 turns.
 
+### 3.8 Harbor Recovery event flow
+
+At the end of a turn, stable definition IDs order trigger evaluation against recorded exports, unmet domestic demand, and the theater’s settlement. A qualifying event stays in a selectable inbox until the player picks a response. Responses start a per-definition cooldown and can change spending or demand that month or schedule an effect in a later campaign month. The newspaper records the dated trigger, response, and applied effect. Three scenario entries exercise the system. The vertical-slice content target of thirty events is tracked separately.
+
 ## 4. Narrative & Writing
 
 ### 4.1 Voice

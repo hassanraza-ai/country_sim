@@ -9,3 +9,5 @@ Version 5 stores a materialized world snapshot in a fifth MessagePack field and 
 Version 6 keeps the snapshot layout and opens the expanded roster of 12 Lydoran provinces and 20 AI countries. The saved world records each AI country’s output, debt, inflation, and last policy. The version 5 reader retains the three-province roster and its rules. Versions 1–4 continue to replay their original decisions.
 
 Version 7 stores the conflict theater as part of the player country's snapshot and stores the queued theater order as the third field of each decision. Saves from versions 1–6 retain their original decision shapes and run with their original systems.
+
+Version 8 adds the event inbox, cooldowns, scheduled effects, and dated newspaper records to the saved world. Its decision tuples store the event instance and option when a response is queued. Versions 1–7 retain their previous layouts and rules.

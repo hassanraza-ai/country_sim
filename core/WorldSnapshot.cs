@@ -33,7 +33,8 @@ public sealed record WorldSnapshot(
     CountryId PlayerCountryId,
     CalendarSnapshot Calendar,
     ImmutableArray<CountrySnapshot> Countries,
-    ImmutableArray<ProvinceSnapshot> Provinces)
+    ImmutableArray<ProvinceSnapshot> Provinces,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CampaignEventsSnapshot? Events = null)
 {
     [JsonIgnore]
     public CountrySnapshot PlayerCountry => Countries.Single(country => country.Id == PlayerCountryId);

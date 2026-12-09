@@ -8,7 +8,8 @@ public enum TaxPolicy
 }
 
 public readonly record struct CampaignDecision(
-    TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold);
+    TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold,
+    EventResponse? Event = null);
 
 public sealed record MonthlyReport(
     DateOnly Month,
@@ -21,7 +22,11 @@ public sealed record MonthlyReport(
     double BudgetBalance,
     double TariffRevenue = 0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    double ConflictSpending = 0);
+    double ConflictSpending = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double EventSpending = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double EventDemandEffect = 0);
 
 public sealed record CampaignSnapshot(
     string Scenario,
@@ -45,7 +50,8 @@ public sealed class Campaign
     internal const byte WorldSaveVersion = 5;
     internal const byte ExpandedWorldVersion = 6;
     internal const byte ConflictRulesVersion = 7;
-    internal const byte CurrentRulesVersion = ConflictRulesVersion;
+    internal const byte EventRulesVersion = 8;
+    internal const byte CurrentRulesVersion = EventRulesVersion;
 
     private readonly Scenario scenario;
     private readonly List<CampaignDecision> resolvedDecisions = [];
@@ -67,9 +73,15 @@ public sealed class Campaign
             economy?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null, economy, politics, null, conflict);
         var calendar = new CalendarSnapshot(new DateOnly(scenario.StartYear, scenario.StartMonth, 1), 0, scenario.DurationMonths);
         var openingWorld = scenario.World.Open(scenario.Id, scenario.Name, calendar, systems, rulesVersion >= ExpandedWorldVersion);
+        if (rulesVersion >= EventRulesVersion)
+            openingWorld = openingWorld with { Events = CampaignEvents.Open() };
         if (restored is not null)
         {
             WorldSaveValidation.Validate(restored, openingWorld);
+            if ((restored.Events is null) != (openingWorld.Events is null))
+                throw new InvalidDataException("The save contains unexpected event state.");
+            if (restored.Events is { } events)
+                scenario.EventCatalog.ValidateState(events, restored.Calendar);
             if (history is null || history.Count != restored.Calendar.MonthsResolved)
                 throw new InvalidDataException("The save history does not match the world calendar.");
             resolvedDecisions.AddRange(history);
@@ -87,6 +99,11 @@ public sealed class Campaign
 
     public bool SupportsConflict => RulesVersion >= ConflictRulesVersion;
     public int ConflictOpeningMonth => scenario.Conflict.OpeningMonth;
+
+    public EventDefinition GetEventDefinition(int id) => scenario.EventCatalog.Get(id);
+    internal bool SupportsEvents => RulesVersion >= EventRulesVersion;
+
+    internal void ValidateEventResponse(EventResponse? response) => scenario.EventCatalog.ValidateResponse(World.Events, response);
 
     internal byte RulesVersion { get; }
     internal ulong Seed { get; }
@@ -119,7 +136,13 @@ public sealed class Campaign
 
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
         double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
-        double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock;
+        if (before.Events is null && decision.Event is not null)
+            throw new ArgumentException("This campaign version does not support event choices.", nameof(decision));
+
+        var eventTurn = before.Events is { } events ? scenario.EventCatalog.Begin(events, calendar, decision.Event) : null;
+        double eventDemand = eventTurn?.DemandGrowth ?? 0;
+        double eventSpending = eventTurn?.Spending ?? 0;
+        double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand;
         if (!SupportsTrade && decision.Tariff != TariffPolicy.Standard)
             throw new ArgumentException("This campaign version does not support tariff changes.", nameof(decision));
 
@@ -140,11 +163,11 @@ public sealed class Campaign
         var trade = tradeMonth?.Snapshot();
         double tariffRevenue = trade?.TariffRevenue ?? 0;
         double revenue = Round(Round(output * taxRate) + tariffRevenue);
-        double spending = Round(scenario.MonthlySpending + conflictSpending);
+        double spending = Round(scenario.MonthlySpending + conflictSpending + eventSpending);
         double balance = Round(revenue - spending);
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
-            revenue, spending, balance, tariffRevenue, conflictSpending);
+            revenue, spending, balance, tariffRevenue, conflictSpending, eventSpending, eventDemand);
 
         var nextCalendar = calendar with
         {
@@ -173,8 +196,9 @@ public sealed class Campaign
             }
         }
 
+        var nextEvents = eventTurn is null ? null : scenario.EventCatalog.Finish(eventTurn, calendar, updatedCountry.Systems!);
         resolvedDecisions.Add(decision);
-        Publish(before with { Calendar = nextCalendar, Countries = countries.MoveToImmutable() });
+        Publish(before with { Calendar = nextCalendar, Countries = countries.MoveToImmutable(), Events = nextEvents });
         return World;
     }
 
