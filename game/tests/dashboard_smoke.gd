@@ -55,15 +55,17 @@ func _run() -> void:
             fail("A province polygon could not be hit-tested.")
             return
 
-    var point: Vector2 = province_map.call("ProvinceCenter", 112)
-    var click := InputEventMouseButton.new()
-    click.button_index = MOUSE_BUTTON_LEFT
-    click.position = province_map.get_global_transform_with_canvas() * point
-    click.global_position = click.position
-    click.pressed = true
-    get_viewport().push_input(click)
-    click.pressed = false
-    get_viewport().push_input(click)
+    var center: Vector2 = province_map.call("ProvinceCenter", 112)
+    var position := province_map.get_global_transform_with_canvas() * center
+    var viewport := get_viewport()
+    viewport.notify_mouse_entered()
+    for pressed in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.position = position
+        click.global_position = position
+        click.pressed = pressed
+        viewport.push_input(click, true)
     var opening_provinces := provinces.text
     if not "Cedar Basin" in opening_provinces:
         fail("Selecting the last province did not show its details.")
