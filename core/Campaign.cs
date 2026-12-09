@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Sovereign.Core;
 
 public enum TaxPolicy
@@ -86,11 +88,16 @@ public sealed class Campaign
                 throw new InvalidDataException("The save history does not match the world calendar.");
             resolvedDecisions.AddRange(history);
         }
+
+        MetricHistory = restored is not null && resolvedDecisions.Count > 0
+            ? RestoreMetricHistory(restored, calendar.Month)
+            : [CampaignMetrics.Capture(scenario, (restored ?? openingWorld).PlayerCountry.Systems!, calendar.Month)];
         Publish(restored ?? openingWorld);
     }
 
     public WorldSnapshot World { get; private set; } = null!;
     public CampaignSnapshot Snapshot { get; private set; } = null!;
+    public ImmutableArray<MetricMonth> MetricHistory { get; private set; }
     public EconomySnapshot? EconomySnapshot => World.PlayerCountry.Systems!.Economy;
     public PoliticsSnapshot? PoliticsSnapshot => World.PlayerCountry.Systems!.Politics;
     public TradeSnapshot? TradeSnapshot => World.PlayerCountry.Systems!.Trade;
@@ -197,9 +204,30 @@ public sealed class Campaign
         }
 
         var nextEvents = eventTurn is null ? null : scenario.EventCatalog.Finish(eventTurn, calendar, updatedCountry.Systems!);
+        var metrics = CampaignMetrics.Capture(scenario, updatedCountry.Systems!, calendar.Month, systems);
         resolvedDecisions.Add(decision);
+        MetricHistory = MetricHistory.Add(metrics);
         Publish(before with { Calendar = nextCalendar, Countries = countries.MoveToImmutable(), Events = nextEvents });
         return World;
+    }
+
+    private ImmutableArray<MetricMonth> RestoreMetricHistory(WorldSnapshot restored, DateOnly openingMonth)
+    {
+        // Older saves already carry the seed and resolved decisions. Replay the earlier turns under
+        // their original rules and read the last month from the authoritative saved world.
+        var replay = new Campaign(Seed, RulesVersion);
+        try
+        {
+            for (int index = 0; index < resolvedDecisions.Count - 1; index++)
+                replay.AdvanceMonth(resolvedDecisions[index]);
+        }
+        catch (ArgumentException error)
+        {
+            throw new InvalidDataException("The save contains an invalid resolved decision.", error);
+        }
+
+        return replay.MetricHistory.Add(CampaignMetrics.Capture(
+            scenario, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
     }
 
     private void Publish(WorldSnapshot world)

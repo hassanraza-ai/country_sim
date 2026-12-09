@@ -153,6 +153,14 @@ Each card:
 └────────────────────────────────────┘
 ```
 
+### Harbor Recovery metric explanations
+
+The Why? tab shows monthly output, employment, unemployment, the consumer price index, monthly inflation, government approval, revenue, spending, budget balance, and public debt. Pick a metric and month to see its value, change, contributors, and all recorded months on the chart. Nation opens the panel at output and Budget opens it at the budget balance.
+
+Output, jobs, and prices use changes recorded for individual sectors. Approval uses weighted voter-group effects, including approval limits. Budget items use settled income tax, duties, and spending. Contributions explain the selected month’s change when a previous reading exists. For inflation they explain the month’s rate, and for the first settled budget they explain the value itself. Opening positions appear where a baseline exists.
+
+The twelve resolved months and opening position are derived from the campaign’s results. Existing saves recover history using the recorded decisions and original simulation rules.
+
 ## 5. Economy Screen
 
 ### 5.1 Sections

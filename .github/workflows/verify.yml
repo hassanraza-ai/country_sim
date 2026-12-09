@@ -51,9 +51,13 @@ jobs:
         run: |
           xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
             --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/dashboard.png"
+          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
+            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/metrics.png" metrics
       - uses: actions/upload-artifact@v4
         with:
           name: sovereign-dashboard-preview
-          path: ${{ runner.temp }}/dashboard.png
+          path: |
+            ${{ runner.temp }}/dashboard.png
+            ${{ runner.temp }}/metrics.png
           if-no-files-found: error
           retention-days: 7

@@ -20,6 +20,7 @@ public partial class Dashboard : Control
     private Label eventBriefing = null!;
     private Label newspaper = null!;
     private TabContainer screens = null!;
+    private MetricPanel metricPanel = null!;
     private ProvinceMap provinceMap = null!;
     private Label mapLegend = null!;
     private Label budgetSummary = null!;
@@ -57,6 +58,8 @@ public partial class Dashboard : Control
         eventBriefing = GetNode<Label>("%EventBriefing");
         newspaper = GetNode<Label>("%Newspaper");
         screens = GetNode<TabContainer>("%Screens");
+        metricPanel = GetNode<MetricPanel>("%Why");
+        screens.SetTabTitle(screens.GetTabIdxFromControl(metricPanel), "Why?");
         provinceMap = GetNode<ProvinceMap>("%ProvinceMap");
         mapLegend = GetNode<Label>("%MapLegend");
         budgetSummary = GetNode<Label>("%BudgetSummary");
@@ -77,6 +80,8 @@ public partial class Dashboard : Control
         };
         provinceMap.ProvinceSelected += SelectProvince;
         GetNode<Button>("%BudgetPolicies").Pressed += () => screens.CurrentTab = 3;
+        GetNode<Button>("%BudgetMetrics").Pressed += () => OpenMetrics(MetricId.BudgetBalance);
+        GetNode<Button>("%NationMetrics").Pressed += () => OpenMetrics(MetricId.MonthlyOutput);
         openEvent.Pressed += OpenEvent;
         GetNode<Button>("%CancelEvent").Pressed += CloseEvent;
         GetNode<Button>("%QueueEvent").Pressed += QueueEvent;
@@ -232,6 +237,7 @@ public partial class Dashboard : Control
         RefreshConflict(snapshot);
         RefreshEvents(snapshot);
         RefreshBudget(systems);
+        metricPanel.SetHistory(campaign.MetricHistory);
         tariffPolicy.Visible = campaign.SupportsTrade;
         GetNode<Label>("%TariffHeading").Visible = campaign.SupportsTrade;
         GetNode<Label>("%TariffHelp").Visible = campaign.SupportsTrade;
@@ -262,6 +268,13 @@ public partial class Dashboard : Control
             Budget balance  {month.BudgetBalance:+0.00;-0.00;0.00}
             Public debt  {systems.PublicDebt:F2}
             """;
+    }
+
+    private void OpenMetrics(MetricId id)
+    {
+        metricPanel.SelectMetric(id);
+        screens.CurrentTab = screens.GetTabIdxFromControl(metricPanel);
+        metricPanel.ScrollVertical = 0;
     }
 
     private void RefreshEvents(WorldSnapshot snapshot)

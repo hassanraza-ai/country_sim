@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://Dashboard.cs" id="1"]
 [ext_resource type="Script" path="res://ProvinceMap.cs" id="2"]
 [ext_resource type="Theme" path="res://InterfaceTheme.tres" id="3"]
+[ext_resource type="PackedScene" path="res://MetricPanel.tscn" id="4"]
 
 [node name="Dashboard" type="Control"]
 layout_mode = 3
@@ -141,6 +142,12 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
+[node name="NationMetrics" type="Button" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Explain national metrics"
+
 [node name="Newspaper" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -256,6 +263,12 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 text = "Change tax and tariff policies"
 
+[node name="BudgetMetrics" type="Button" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Explain the budget balance"
+
 [node name="Policies" type="ScrollContainer" parent="Margin/Shell/Screens"]
 layout_mode = 2
 horizontal_scroll_mode = 0
@@ -368,6 +381,10 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 text = "Read briefing"
+
+[node name="Why" parent="Margin/Shell/Screens" instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="EndMonth" type="Button" parent="Margin/Shell"]
 unique_name_in_owner = true

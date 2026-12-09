@@ -1,0 +1,147 @@
+using System.Collections.Immutable;
+
+namespace Sovereign.Core;
+
+public enum MetricId
+{
+    MonthlyOutput,
+    Employment,
+    Unemployment,
+    ConsumerPrices,
+    Inflation,
+    Approval,
+    Revenue,
+    Spending,
+    BudgetBalance,
+    PublicDebt,
+}
+
+public sealed record MetricContributor(string Name, double Amount);
+
+public sealed record MetricReading(
+    MetricId Id, double Value, double? PreviousValue, ImmutableArray<MetricContributor> Contributors,
+    bool ExplainsLevel = false);
+
+public sealed record MetricMonth(
+    DateOnly Month, bool IsOpening, ImmutableArray<MetricReading> Readings,
+    ImmutableArray<MetricContributor> DemandDrivers)
+{
+    public MetricReading? Find(MetricId id) => Readings.FirstOrDefault(reading => reading.Id == id);
+}
+
+internal static class CampaignMetrics
+{
+    public static MetricMonth Capture(Scenario scenario, CountrySystems current, DateOnly month, CountrySystems? previous = null)
+    {
+        var report = current.LastReport;
+        var demandDrivers = report is null ? ImmutableArray<MetricContributor>.Empty :
+            ImmutableArray.Create(
+                new MetricContributor("Underlying growth", report.BaseGrowthRate * 100),
+                new MetricContributor("Income tax policy", report.TaxDemandEffect * 100),
+                new MetricContributor("Demand shock", report.DemandShock * 100),
+                new MetricContributor("Events", report.EventDemandEffect * 100));
+
+        var readings = ImmutableArray.CreateBuilder<MetricReading>(10);
+        if (current.Economy is { } economy)
+            AddEconomy(readings, scenario.Economy, economy, previous, report is not null);
+        else
+        {
+            ImmutableArray<MetricContributor> contributions = previous is null ? [] : demandDrivers.Select(driver =>
+                new MetricContributor(driver.Name, previous.MonthlyOutput * driver.Amount / 100)).ToImmutableArray();
+            readings.Add(new(MetricId.MonthlyOutput, current.MonthlyOutput, previous?.MonthlyOutput, contributions));
+        }
+
+        if (current.Politics is { } politics)
+            readings.Add(new(MetricId.Approval, politics.NationalApproval, previous?.Politics?.NationalApproval,
+                ApprovalEffects(scenario.Politics, politics, previous?.Politics)));
+
+        if (report is not null)
+            AddBudget(readings, report, previous?.LastReport);
+
+        ImmutableArray<MetricContributor> debtEffects = report is null ? [] :
+            [new("Revenue", -report.Revenue), new("Spending", report.Spending)];
+        readings.Add(new(MetricId.PublicDebt, current.PublicDebt, previous?.PublicDebt, debtEffects));
+        return new MetricMonth(report?.Month ?? month, report is null, readings.ToImmutable(), demandDrivers);
+    }
+
+    private static void AddEconomy(ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition,
+        EconomySnapshot current, CountrySystems? previousSystems, bool hasReport)
+    {
+        var previous = previousSystems?.Economy;
+        var output = ImmutableArray.CreateBuilder<MetricContributor>();
+        var jobs = ImmutableArray.CreateBuilder<MetricContributor>();
+        var unemployment = ImmutableArray.CreateBuilder<MetricContributor>();
+        var prices = ImmutableArray.CreateBuilder<MetricContributor>();
+        var inflation = ImmutableArray.CreateBuilder<MetricContributor>();
+        if (previous is not null)
+        {
+            double totalWeight = definition.Sectors.Sum(sector => sector.ConsumerWeight);
+            for (int index = 0; index < current.Sectors.Length; index++)
+            {
+                var sector = current.Sectors[index];
+                var before = previous.Sectors[index];
+                double jobChange = sector.JobsThousands - before.JobsThousands;
+                double priceChange = (sector.PriceIndex - before.PriceIndex) * definition.Sectors[index].ConsumerWeight / totalWeight;
+                output.Add(new(sector.Name, sector.Output - before.Output));
+                jobs.Add(new(sector.Name, jobChange));
+                unemployment.Add(new(sector.Name, -jobChange / definition.LaborForceThousands * 100));
+                prices.Add(new(sector.Name, priceChange));
+                inflation.Add(new(sector.Name, priceChange / previous.ConsumerPriceIndex * 100));
+            }
+        }
+
+        readings.Add(new(MetricId.MonthlyOutput, current.Output, previous?.Output, output.ToImmutable()));
+        readings.Add(new(MetricId.Employment, current.EmploymentThousands, previous?.EmploymentThousands, jobs.ToImmutable()));
+        readings.Add(new(MetricId.Unemployment, current.UnemploymentRate * 100, previous?.UnemploymentRate * 100,
+            unemployment.ToImmutable()));
+        readings.Add(new(MetricId.ConsumerPrices, current.ConsumerPriceIndex, previous?.ConsumerPriceIndex, prices.ToImmutable()));
+        if (hasReport)
+            readings.Add(new(MetricId.Inflation, current.MonthlyInflation * 100,
+                previousSystems?.LastReport is null ? null : previous?.MonthlyInflation * 100,
+                inflation.ToImmutable(), ExplainsLevel: true));
+    }
+
+    private static ImmutableArray<MetricContributor> ApprovalEffects(
+        PoliticsDefinition definition, PoliticsSnapshot current, PoliticsSnapshot? previous)
+    {
+        if (previous is null)
+            return [];
+
+        double weightedJobs = 0, weightedPrices = 0, weightedBudget = 0, weightedTax = 0, weightedLimits = 0;
+        double weight = definition.Groups.Sum(group => group.Weight);
+        for (int index = 0; index < current.Groups.Length; index++)
+        {
+            var group = current.Groups[index];
+            double share = definition.Groups[index].Weight / weight;
+            weightedJobs += group.JobsEffect * share;
+            weightedPrices += group.PricesEffect * share;
+            weightedBudget += group.BudgetEffect * share;
+            weightedTax += group.TaxEffect * share;
+            weightedLimits += (group.Approval - previous.Groups[index].Approval -
+                group.JobsEffect - group.PricesEffect - group.BudgetEffect - group.TaxEffect) * share;
+        }
+
+        return [new("Employment", weightedJobs), new("Prices", weightedPrices),
+            new("Budget balance", weightedBudget), new("Income tax policy", weightedTax), new("Approval limits", weightedLimits)];
+    }
+
+    private static void AddBudget(ImmutableArray<MetricReading>.Builder readings, MonthlyReport current, MonthlyReport? previous)
+    {
+        double incomeTax = current.Revenue - current.TariffRevenue;
+        double operatingSpending = current.Spending - current.EventSpending - current.ConflictSpending;
+        double oldIncomeTax = previous is null ? 0 : previous.Revenue - previous.TariffRevenue;
+        double oldOperatingSpending = previous is null ? 0 : previous.Spending - previous.EventSpending - previous.ConflictSpending;
+        ImmutableArray<MetricContributor> revenue = [
+            new("Income tax", incomeTax - oldIncomeTax),
+            new("Import duties", current.TariffRevenue - (previous?.TariffRevenue ?? 0))];
+        ImmutableArray<MetricContributor> spending = [
+            new("Operating spending", operatingSpending - oldOperatingSpending),
+            new("Event spending", current.EventSpending - (previous?.EventSpending ?? 0)),
+            new("Extra conflict supplies", current.ConflictSpending - (previous?.ConflictSpending ?? 0))];
+
+        readings.Add(new(MetricId.Revenue, current.Revenue, previous?.Revenue, revenue));
+        readings.Add(new(MetricId.Spending, current.Spending, previous?.Spending, spending));
+        readings.Add(new(MetricId.BudgetBalance, current.BudgetBalance, previous?.BudgetBalance,
+            [.. revenue, .. spending.Select(item => item with { Amount = -item.Amount })]));
+    }
+}

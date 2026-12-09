@@ -30,6 +30,12 @@ func _run() -> void:
     var map_mode: OptionButton = dashboard.get_node("%MapMode")
     var map_legend: Label = dashboard.get_node("%MapLegend")
     var province_map: Control = dashboard.get_node("%ProvinceMap")
+    var metrics: Control = dashboard.get_node("%Why")
+    var metric_picker: OptionButton = metrics.get_node("%MetricPicker")
+    var month_picker: OptionButton = metrics.get_node("%MonthPicker")
+    var metric_value: Label = metrics.get_node("%MetricValue")
+    var metric_contributors: Label = metrics.get_node("%ContributorNames")
+    var opening_output := metric_value.text
     await get_tree().process_frame
     await get_tree().process_frame
     if screens.current_tab != 0 or map_mode.item_count != 3:
@@ -112,6 +118,29 @@ func _run() -> void:
     if not budget.is_visible_in_tree() or not ("Total revenue" in budget.text and "Budget balance" in budget.text):
         fail("The budget screen did not show the January accounts.")
         return
+    (dashboard.get_node("%BudgetMetrics") as Button).pressed.emit()
+    await get_tree().process_frame
+    if not metrics.is_visible_in_tree() or metric_picker.item_count != 10 or metric_picker.text != "Budget balance":
+        fail("The budget screen did not open the ten-metric explanation panel at budget balance.")
+        return
+    if month_picker.item_count != 1 or month_picker.text != "January 2025" or not "Income tax" in metric_contributors.text:
+        fail("The budget explanation did not show the first settled month and its revenue sources.")
+        return
+    (dashboard.get_node("%NationMetrics") as Button).pressed.emit()
+    month_picker.select(0)
+    month_picker.item_selected.emit(0)
+    if month_picker.item_count != 2 or metric_value.text != opening_output or month_picker.text != "Opening position":
+        fail("The output chart did not allow inspecting its opening position.")
+        return
+    month_picker.select(1)
+    month_picker.item_selected.emit(1)
+    if metric_value.text == opening_output or not "Utilities" in metric_contributors.text:
+        fail("The first settled output reading did not show sector contributions.")
+        return
+    var january_output := metric_value.text
+
+    screens.current_tab = 2
+    await get_tree().process_frame
     (dashboard.get_node("%BudgetPolicies") as Button).pressed.emit()
     await get_tree().process_frame
     if screens.current_tab != 3 or not policy.is_visible_in_tree():
@@ -163,6 +192,14 @@ func _run() -> void:
     load_save.pressed.emit()
     if status.text != "Campaign loaded." or overview.text != march_overview or provinces.text != opening_provinces or country_details.text != february_ai:
         fail("The dashboard could not load its latest save after restarting.")
+        return
+    if month_picker.item_count != 3 or month_picker.text != "February 2025":
+        fail("Loading did not restore all the completed months in the history chart.")
+        return
+    month_picker.select(1)
+    month_picker.item_selected.emit(1)
+    if metric_value.text != january_output:
+        fail("Loading changed the recorded January output.")
         return
 
     var damaged := FileAccess.open("user://harbor-recovery.svrn", FileAccess.WRITE)
@@ -222,10 +259,16 @@ func _run() -> void:
     if not ("Election" in overview.text and "Legislative election" in report.text and "Harbor Civic Party" in report.text):
         fail("The dashboard did not publish the election outcome.")
         return
+    if month_picker.item_count != 13 or month_picker.text != "December 2025":
+        fail("The completed campaign did not retain twelve months and the opening value.")
+        return
 
     restart.pressed.emit()
     if end_month.disabled or policy.disabled or overview.text != opening_overview:
         fail("Restart did not restore the opening campaign.")
+        return
+    if month_picker.item_count != 1 or metric_value.text != opening_output:
+        fail("Restart did not reset the metric history.")
         return
 
     print("Dashboard smoke test passed.")

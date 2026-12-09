@@ -1,0 +1,98 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://MetricPanel.cs" id="1"]
+[ext_resource type="Script" path="res://MetricHistoryChart.cs" id="2"]
+
+[node name="Why" type="ScrollContainer"]
+horizontal_scroll_mode = 0
+script = ExtResource("1")
+
+[node name="Padding" type="MarginContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Padding"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Selectors" type="HBoxContainer" parent="Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MetricPicker" type="OptionButton" parent="Padding/Content/Selectors"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="MonthPicker" type="OptionButton" parent="Padding/Content/Selectors"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="Reading" type="HBoxContainer" parent="Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MetricValue" type="Label" parent="Padding/Content/Reading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="MetricChange" type="Label" parent="Padding/Content/Reading"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.66, 0.82, 0.78, 1)
+autowrap_mode = 2
+
+[node name="HistoryHeading" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="MetricChart" type="Control" parent="Padding/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 138)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="BreakdownHeading" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Contributors" type="HBoxContainer" parent="Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ContributorNames" type="Label" parent="Padding/Content/Contributors"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ContributorAmounts" type="Label" parent="Padding/Content/Contributors"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 2
+
+[node name="MetricExplanation" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.82, 0.82, 1)
+autowrap_mode = 2
+
+[node name="DemandDrivers" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2

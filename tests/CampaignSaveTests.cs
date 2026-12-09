@@ -40,6 +40,9 @@ public sealed class CampaignSaveTests
         Assert.Equal(new DateOnly(2025, 3, 1), loaded.Campaign.Snapshot.Month);
         Assert.Equal(101.016237, loaded.Campaign.Snapshot.MonthlyOutput);
         Assert.Equal(125.765189, loaded.Campaign.Snapshot.PublicDebt);
+        Assert.Equal(3, loaded.Campaign.MetricHistory.Length);
+        Assert.Equal(101.016237, loaded.Campaign.MetricHistory[^1].Find(MetricId.MonthlyOutput)!.Value);
+        Assert.Null(loaded.Campaign.MetricHistory[^1].Find(MetricId.Employment));
 
         byte[] resaved = CampaignSave.Write(loaded.Campaign, loaded.PendingPolicy);
         Assert.Equal(1, resaved[4]);

@@ -7,8 +7,8 @@ func _initialize() -> void:
 
 func _capture() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size() != 1:
-        push_error("Pass one PNG output path after --.")
+    if args.size() != 1 and (args.size() != 2 or args[1] != "metrics"):
+        push_error("Pass a PNG output path after --, optionally followed by metrics.")
         quit(1)
         return
 
@@ -21,6 +21,21 @@ func _capture() -> void:
     tariff.select(1)
     end_month.pressed.emit()
 
+    if args.size() == 2:
+        var conflict: OptionButton = dashboard.get_node("%ConflictOrder")
+        for month in range(1, 6):
+            policy.select(month % 3)
+            tariff.select(month % 3)
+            if month == 3:
+                conflict.select(1)
+            end_month.pressed.emit()
+        (dashboard.get_node("%BudgetMetrics") as Button).pressed.emit()
+        var metrics: Control = dashboard.get_node("%Why")
+        var months: OptionButton = metrics.get_node("%MonthPicker")
+        months.select(3)
+        months.item_selected.emit(3)
+
+    await process_frame
     await process_frame
     await RenderingServer.frame_post_draw
     var screenshot := root.get_texture().get_image()
