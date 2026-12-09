@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Next executable item** S07 expands the slice to 12 selectable provinces, 20 simplified AI countries, and one audited dossier. V01 still needs a physical Android phone.
+**Next executable item** S08 adds a single abstract conflict theater to the vertical slice. V01 still needs a physical Android phone.
 
 ## A. Alignment and project setup
 
@@ -65,7 +65,7 @@ Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-
 - [x] **S04** Simulate eight sectors, capacity, labor, prices, debt, and a playable budget and tax loop. [Economy implementation](https://github.com/hassanraza-ai/country_sim/commit/0c64afe)
 - [x] **S05** Simulate six voter groups, three parties, approval contributions, and a year-end legislative election. [Election implementation](https://github.com/hassanraza-ai/country_sim/commit/d7168d6)
 - [x] **S06** Clear basic bilateral gravity flows with two fictional partners, tariffs, imports, exports, and budget duties. [Trade implementation](https://github.com/hassanraza-ai/country_sim/commit/5113892)
-- [ ] **S07** Expand the slice to 12 selectable provinces, 20 AI countries at simplified detail, and one audited country dossier with fictional leaders.
+- [x] **S07** Expand the slice to 12 selectable provinces, 20 AI countries at simplified detail, and one audited country dossier with fictional leaders. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48342555277) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48342561814) · [Dossier audit](../SOURCES.md#8-harbor-recovery-dossier-audit)
 - [ ] **S08** Implement a single abstract conflict theater with six unit types, daily resolution, supply constraints, morale, explainable losses, and a limited peace settlement.
 - [ ] **S09** Implement the deterministic event queue, trigger evaluation, cooldowns, choices, delayed effects, and newspaper records.
 - [ ] **S10** Add a real map with three modes plus the nation dashboard, budget screen, policy list, event modal, and tap-to-inspect province view.

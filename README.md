@@ -13,7 +13,7 @@
 
 ## Development
 
-The first greybox is **Harbor Recovery**, a one-year scenario in Lydora. Set income tax and use the monthly report to track output, jobs, prices, and public debt. Set import tariffs and track exports, imports, and duties with two trading partners. Six voter groups react to those outcomes and vote in a three-party election at the end of the year.
+The first greybox is **Harbor Recovery**, a one-year scenario in Lydora. Set income tax and use the monthly report to track output, jobs, prices, and public debt. Set import tariffs and track exports, imports, and duties with two trading partners. Six voter groups react to those outcomes and vote in a three-party election at the end of the year. Inspect 12 Lydoran provinces, follow the economy of 20 AI countries, and read Lydora’s country dossier.
 
 Install the .NET 8 SDK and the [Godot 4.6.3 .NET editor](https://godotengine.org/download/archive/4.6.3-stable/). From the repository root, run:
 
