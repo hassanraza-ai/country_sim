@@ -19,6 +19,15 @@ public partial class Dashboard : Control
     private OptionButton eventChoice = null!;
     private Label eventBriefing = null!;
     private Label newspaper = null!;
+    private TabContainer screens = null!;
+    private ProvinceMap provinceMap = null!;
+    private Label mapLegend = null!;
+    private Label budgetSummary = null!;
+    private Label inboxStatus = null!;
+    private Label eventTitle = null!;
+    private Button openEvent = null!;
+    private ColorRect decisionOverlay = null!;
+    private EventResponse? queuedEvent;
     private Label provinceDetails = null!;
     private Label countryDetails = null!;
     private OptionButton provincePicker = null!;
@@ -47,7 +56,31 @@ public partial class Dashboard : Control
         eventChoice = GetNode<OptionButton>("%EventChoice");
         eventBriefing = GetNode<Label>("%EventBriefing");
         newspaper = GetNode<Label>("%Newspaper");
-        eventPicker.ItemSelected += _ => RefreshEventChoice();
+        screens = GetNode<TabContainer>("%Screens");
+        provinceMap = GetNode<ProvinceMap>("%ProvinceMap");
+        mapLegend = GetNode<Label>("%MapLegend");
+        budgetSummary = GetNode<Label>("%BudgetSummary");
+        inboxStatus = GetNode<Label>("%InboxStatus");
+        eventTitle = GetNode<Label>("%EventTitle");
+        openEvent = GetNode<Button>("%OpenEvent");
+        decisionOverlay = GetNode<ColorRect>("%DecisionOverlay");
+
+        var mapMode = GetNode<OptionButton>("%MapMode");
+        mapMode.AddItem("Political map", (int)ProvinceMapMode.Political);
+        mapMode.AddItem("Population map", (int)ProvinceMapMode.Population);
+        mapMode.AddItem("Terrain map", (int)ProvinceMapMode.Terrain);
+        mapMode.Select(0);
+        mapMode.ItemSelected += _ =>
+        {
+            provinceMap.SetMode((ProvinceMapMode)mapMode.GetSelectedId());
+            mapLegend.Text = provinceMap.DescribeMode();
+        };
+        provinceMap.ProvinceSelected += SelectProvince;
+        GetNode<Button>("%BudgetPolicies").Pressed += () => screens.CurrentTab = 3;
+        openEvent.Pressed += OpenEvent;
+        GetNode<Button>("%CancelEvent").Pressed += CloseEvent;
+        GetNode<Button>("%QueueEvent").Pressed += QueueEvent;
+
         provinceDetails = GetNode<Label>("%ProvinceDetails");
         countryDetails = GetNode<Label>("%CountryDetails");
         provincePicker = GetNode<OptionButton>("%ProvincePicker");
@@ -80,7 +113,9 @@ public partial class Dashboard : Control
 
     private void ResolveMonth()
     {
-        Refresh(campaign.AdvanceMonth(SelectedDecision()));
+        var next = campaign.AdvanceMonth(SelectedDecision());
+        queuedEvent = null;
+        Refresh(next);
         taxPolicy.Select(1);
         conflictOrder.Select(0);
         saveStatus.Text = "";
@@ -109,13 +144,9 @@ public partial class Dashboard : Control
             taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingDecision.Tax));
             tariffPolicy.Select(tariffPolicy.GetItemIndex((int)save.PendingDecision.Tariff));
             conflictOrder.Select(conflictOrder.GetItemIndex((int)save.PendingDecision.Conflict));
+            queuedEvent = save.PendingDecision.Event;
+            decisionOverlay.Hide();
             Refresh(campaign.World);
-            if (save.PendingDecision.Event is { } pendingEvent)
-            {
-                eventPicker.Select(eventPicker.GetItemIndex(pendingEvent.InstanceId));
-                RefreshEventChoice();
-                eventChoice.Select(eventChoice.GetItemIndex(pendingEvent.OptionId));
-            }
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
@@ -135,6 +166,8 @@ public partial class Dashboard : Control
     private void Restart()
     {
         campaign = new Campaign(ScenarioSeed);
+        queuedEvent = null;
+        decisionOverlay.Hide();
         saveStatus.Text = "";
         tariffPolicy.Select(0);
         conflictOrder.Select(0);
@@ -199,10 +232,37 @@ public partial class Dashboard : Control
         RefreshWorldPickers(snapshot);
         RefreshConflict(snapshot);
         RefreshEvents(snapshot);
+        RefreshBudget(systems);
         tariffPolicy.Visible = campaign.SupportsTrade;
+        GetNode<Label>("%TariffHeading").Visible = campaign.SupportsTrade;
+        GetNode<Label>("%TariffHelp").Visible = campaign.SupportsTrade;
         tariffPolicy.Disabled = calendar.IsComplete;
         taxPolicy.Disabled = calendar.IsComplete;
         endMonth.Disabled = calendar.IsComplete;
+    }
+
+    private void RefreshBudget(CountrySystems systems)
+    {
+        if (systems.LastReport is not { } month)
+        {
+            budgetSummary.Text = $"Opening public debt  {systems.PublicDebt:F2}\nMonthly accounts open after the first turn.";
+            return;
+        }
+
+        budgetSummary.Text = $"""
+            {month.Month:MMMM yyyy}
+            Income tax  {month.Revenue - month.TariffRevenue:F2}
+            Import duties  {month.TariffRevenue:F2}
+            Total revenue  {month.Revenue:F2}
+
+            Operating spending  {month.Spending - month.EventSpending - month.ConflictSpending:F2}
+            Event spending  {month.EventSpending:F2}
+            Extra supply spending  {month.ConflictSpending:F2}
+            Total spending  {month.Spending:F2}
+
+            Budget balance  {month.BudgetBalance:+0.00;-0.00;0.00}
+            Public debt  {systems.PublicDebt:F2}
+            """;
     }
 
     private void RefreshEvents(WorldSnapshot snapshot)
@@ -210,13 +270,20 @@ public partial class Dashboard : Control
         var events = snapshot.Events;
         bool showInbox = events is not null && !events.Inbox.IsEmpty && !snapshot.Calendar.IsComplete;
         eventPicker.Visible = showInbox;
-        eventBriefing.Visible = showInbox;
-        eventChoice.Visible = showInbox;
+        openEvent.Visible = showInbox;
         if (showInbox)
         {
             PopulatePicker(eventPicker, events!.Inbox.Select(item =>
                 (item.InstanceId, campaign.GetEventDefinition(item.DefinitionId).Title)));
-            RefreshEventChoice();
+            var selection = queuedEvent is { } response
+                ? events.Inbox.FirstOrDefault(item => item.InstanceId == response.InstanceId)
+                : null;
+            inboxStatus.Text = selection is null ? $"Pending decisions  {events.Inbox.Length}" :
+                $"Queued for the next turn · {campaign.GetEventDefinition(selection.DefinitionId).Title}";
+        }
+        else
+        {
+            inboxStatus.Text = snapshot.Calendar.IsComplete ? "Campaign complete" : "No decisions pending";
         }
 
         var edition = events?.Newspaper.LastOrDefault();
@@ -228,17 +295,48 @@ public partial class Dashboard : Control
         }
     }
 
-    private void RefreshEventChoice()
+    private void OpenEvent()
     {
-        var events = campaign.World.Events!;
-        var item = events.Inbox.Single(queued => queued.InstanceId == eventPicker.GetSelectedId());
+        int id = eventPicker.GetSelectedId();
+        var item = campaign.World.Events!.Inbox.Single(queued => queued.InstanceId == id);
         var definition = campaign.GetEventDefinition(item.DefinitionId);
+        eventTitle.Text = definition.Title;
         eventBriefing.Text = definition.Briefing;
         eventChoice.Clear();
         eventChoice.AddItem("Leave in inbox", 0);
         foreach (var option in definition.Options)
             eventChoice.AddItem(option.Label, option.Id);
-        eventChoice.Select(0);
+        eventChoice.Select(queuedEvent is { } response && response.InstanceId == id
+            ? eventChoice.GetItemIndex(response.OptionId) : 0);
+        decisionOverlay.Show();
+        eventChoice.GrabFocus();
+    }
+
+    private void QueueEvent()
+    {
+        int option = eventChoice.GetSelectedId();
+        int instanceId = eventPicker.GetSelectedId();
+        if (option > 0)
+            queuedEvent = new EventResponse(instanceId, option);
+        else if (queuedEvent?.InstanceId == instanceId)
+            queuedEvent = null;
+        CloseEvent();
+        RefreshEvents(campaign.World);
+    }
+
+    private void CloseEvent()
+    {
+        decisionOverlay.Hide();
+        openEvent.GrabFocus();
+    }
+
+    public override void _UnhandledKeyInput(InputEvent input)
+    {
+        if (!decisionOverlay.Visible || input is not InputEventKey { Keycode: Key.Escape, Pressed: true })
+            return;
+
+        CloseEvent();
+        GetViewport().SetInputAsHandled();
     }
 
     private void RefreshConflict(WorldSnapshot snapshot)
@@ -247,6 +345,7 @@ public partial class Dashboard : Control
         conflictDetails.Visible = conflict is not null;
         conflictOrder.Visible = conflict is { Phase: not ConflictPhase.Settled } &&
             snapshot.Calendar.Month.Month >= campaign.ConflictOpeningMonth && !snapshot.Calendar.IsComplete;
+        GetNode<Label>("%ConflictHeading").Visible = conflictOrder.Visible;
         if (conflict is null)
             return;
 
@@ -280,9 +379,10 @@ public partial class Dashboard : Control
 
     private void RefreshWorldPickers(WorldSnapshot snapshot)
     {
-        PopulatePicker(provincePicker, snapshot.Provinces
-            .Where(province => province.CountryId == snapshot.PlayerCountryId)
-            .Select(province => (province.Id.Value, province.Name)));
+        var provinces = snapshot.Provinces.Where(province => province.CountryId == snapshot.PlayerCountryId).ToArray();
+        provinceMap.SetProvinces(provinces);
+        PopulatePicker(provincePicker, provinces.Select(province => (province.Id.Value, province.Name)));
+        mapLegend.Text = provinceMap.DescribeMode();
         PopulatePicker(countryPicker, snapshot.Countries.Select(country => (country.Id.Value, country.Name)));
         ShowProvince();
         ShowCountry();
@@ -300,7 +400,14 @@ public partial class Dashboard : Control
     private void ShowProvince()
     {
         var province = campaign.World.GetProvince(new ProvinceId(provincePicker.GetSelectedId()));
-        provinceDetails.Text = $"{province.Name} · Population {province.Population:N0}";
+        provinceMap.SelectProvince(province.Id.Value);
+        provinceDetails.Text = $"{province.Name} · {provinceMap.TerrainName(province.Id.Value)}\nPopulation {province.Population:N0}";
+    }
+
+    private void SelectProvince(int provinceId)
+    {
+        provincePicker.Select(provincePicker.GetItemIndex(provinceId));
+        ShowProvince();
     }
 
     private void ShowCountry()
@@ -346,10 +453,7 @@ public partial class Dashboard : Control
 
     private CampaignDecision SelectedDecision() => new(
         (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId(),
-        (ConflictOrder)conflictOrder.GetSelectedId(),
-        eventChoice.Visible && eventChoice.GetSelectedId() > 0
-            ? new EventResponse(eventPicker.GetSelectedId(), eventChoice.GetSelectedId())
-            : null);
+        (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent);
 
     private void RefreshTrade(TradeSnapshot? trade)
     {

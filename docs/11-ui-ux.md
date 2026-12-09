@@ -96,6 +96,12 @@ On tablets, use a left rail with labels; on phones, bottom tabs.
 - Labels: country names at zoom; cities at closer zoom.
 - Performance: simplified geometry by zoom level (LOD).
 
+### Harbor Recovery map and screens
+
+The opening map uses authored polygons for fictional Lydora, keyed to the province IDs in the campaign. Political mode shows boundaries, Population shades the modeled headcounts, and Terrain shows the atlas classifications. Tapping a polygon opens its province details. The province picker gives keyboard and touch users another way to locate the same information.
+
+The Nation, Budget, Policies, and Inbox tabs keep common tasks accessible during every monthly turn. Budget shows settled revenue, spending by source, balance, and debt. Policies contains the actions supported by the current campaign. The event modal previews a briefing and queues the selected response for the next resolution after confirmation.
+
 ## 4. Nation Dashboard
 
 ### 4.1 Layout (phone portrait)

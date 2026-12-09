@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://Dashboard.cs" id="1"]
+[ext_resource type="Script" path="res://ProvinceMap.cs" id="2"]
+[ext_resource type="Theme" path="res://InterfaceTheme.tres" id="3"]
 
 [node name="Dashboard" type="Control"]
 layout_mode = 3
@@ -10,6 +12,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+theme = ExtResource("3")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.055, 0.086, 0.11, 1)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -18,158 +29,402 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
 
-[node name="Scroll" type="ScrollContainer" parent="Margin"]
+[node name="Shell" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-horizontal_scroll_mode = 0
+theme_override_constants/separation = 10
 
-[node name="Content" type="VBoxContainer" parent="Margin/Scroll"]
+[node name="GameName" type="Label" parent="Margin/Shell"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 16
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "S O V E R E I G N"
+theme_override_colors/font_color = Color(0.64, 0.80, 0.70, 1)
 
-[node name="Heading" type="Label" parent="Margin/Scroll/Content"]
+[node name="Heading" type="Label" parent="Margin/Shell"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
 
-[node name="Overview" type="Label" parent="Margin/Scroll/Content"]
+[node name="Overview" type="Label" parent="Margin/Shell"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
-[node name="PolicyLabel" type="Label" parent="Margin/Scroll/Content"]
-layout_mode = 2
-text = "Income tax policy for this month"
-
-[node name="TaxPolicy" type="OptionButton" parent="Margin/Scroll/Content"]
+[node name="Screens" type="TabContainer" parent="Margin/Shell"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+size_flags_vertical = 3
+clip_tabs = true
 
-[node name="TariffPolicy" type="OptionButton" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+[node name="Map" type="ScrollContainer" parent="Margin/Shell/Screens"]
 layout_mode = 2
+horizontal_scroll_mode = 0
 
-[node name="ConflictOrder" type="OptionButton" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+[node name="Padding" type="MarginContainer" parent="Margin/Shell/Screens/Map"]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 14
 
-[node name="EventPicker" type="OptionButton" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
+[node name="Content" type="VBoxContainer" parent="Margin/Shell/Screens/Map/Padding"]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
 
-[node name="EventBriefing" type="Label" parent="Margin/Scroll/Content"]
+[node name="MapMode" type="OptionButton" parent="Margin/Shell/Screens/Map/Padding/Content"]
 unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="ProvinceMap" type="Control" parent="Margin/Shell/Screens/Map/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 276)
+mouse_filter = 0
+script = ExtResource("2")
+
+[node name="MapLegend" type="Label" parent="Margin/Shell/Screens/Map/Padding/Content"]
 layout_mode = 2
 autowrap_mode = 2
-
-[node name="EventChoice" type="OptionButton" parent="Margin/Scroll/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
+theme_override_font_sizes/font_size = 13
 
-[node name="EndMonth" type="Button" parent="Margin/Scroll/Content"]
+[node name="ProvincePicker" type="OptionButton" parent="Margin/Shell/Screens/Map/Padding/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "End Month"
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
 
-[node name="ReportHeading" type="Label" parent="Margin/Scroll/Content"]
+[node name="ProvinceDetails" type="Label" parent="Margin/Shell/Screens/Map/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 18
+
+[node name="Nation" type="ScrollContainer" parent="Margin/Shell/Screens"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Padding" type="MarginContainer" parent="Margin/Shell/Screens/Nation"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Margin/Shell/Screens/Nation/Padding"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="ReportHeading" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 23
 text = "Monthly report"
 
-[node name="Report" type="Label" parent="Margin/Scroll/Content"]
+[node name="Report" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
-[node name="Restart" type="Button" parent="Margin/Scroll/Content"]
+[node name="Newspaper" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="EconomyDetails" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="PoliticsDetails" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="TradeDetails" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="ConflictDetails" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="CountryLabel" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+layout_mode = 2
+text = "Country dossier"
+
+[node name="CountryPicker" type="OptionButton" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Restart campaign"
 
-[node name="SaveActions" type="HBoxContainer" parent="Margin/Scroll/Content"]
+[node name="CountryDetails" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="CampaignMenu" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "Campaign files"
+
+[node name="SaveActions" type="HBoxContainer" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Save" type="Button" parent="Margin/Scroll/Content/SaveActions"]
+[node name="Save" type="Button" parent="Margin/Shell/Screens/Nation/Padding/Content/SaveActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Save Campaign"
 
-[node name="Load" type="Button" parent="Margin/Scroll/Content/SaveActions"]
+[node name="Load" type="Button" parent="Margin/Shell/Screens/Nation/Padding/Content/SaveActions"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Load Campaign"
 
-[node name="SaveStatus" type="Label" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 2
-
-[node name="Newspaper" type="Label" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 2
-
-[node name="ConflictDetails" type="Label" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 2
-
-[node name="EconomyDetails" type="Label" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 2
-
-[node name="PoliticsDetails" type="Label" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 2
-
-[node name="TradeDetails" type="Label" parent="Margin/Scroll/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 2
-
-[node name="ProvinceLabel" type="Label" parent="Margin/Scroll/Content"]
-layout_mode = 2
-text = "Lydoran provinces"
-
-[node name="ProvincePicker" type="OptionButton" parent="Margin/Scroll/Content"]
+[node name="Restart" type="Button" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+text = "Restart campaign"
 
-[node name="ProvinceDetails" type="Label" parent="Margin/Scroll/Content"]
+[node name="Budget" type="ScrollContainer" parent="Margin/Shell/Screens"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Padding" type="MarginContainer" parent="Margin/Shell/Screens/Budget"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Margin/Shell/Screens/Budget/Padding"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="BudgetHeading" type="Label" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Monthly accounts"
+
+[node name="BudgetSummary" type="Label" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 18
+
+[node name="BudgetUnit" type="Label" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Currency units used by the scenario"
+
+[node name="BudgetPolicies" type="Button" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Change tax and tariff policies"
+
+[node name="Policies" type="ScrollContainer" parent="Margin/Shell/Screens"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Padding" type="MarginContainer" parent="Margin/Shell/Screens/Policies"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Margin/Shell/Screens/Policies/Padding"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="PolicyHeading" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Policies for the next turn"
+
+[node name="PolicyLabel" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+layout_mode = 2
+text = "Income tax policy for this month"
+
+[node name="TaxPolicy" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="TaxHelp" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Tax relief supports demand. A higher rate collects more revenue from the same output."
+
+[node name="TariffHeading" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 17
+text = "Import tariff for this month"
+
+[node name="TariffPolicy" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="TariffHelp" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 14
+text = "Lower tariffs ease domestic shortages. Higher tariffs collect more duty on each import."
+
+[node name="ConflictHeading" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 17
+text = "West Ridge orders"
+
+[node name="ConflictOrder" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="Inbox" type="ScrollContainer" parent="Margin/Shell/Screens"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Padding" type="MarginContainer" parent="Margin/Shell/Screens/Inbox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Margin/Shell/Screens/Inbox/Padding"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="InboxHeading" type="Label" parent="Margin/Shell/Screens/Inbox/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "Decisions"
+
+[node name="InboxStatus" type="Label" parent="Margin/Shell/Screens/Inbox/Padding/Content"]
+layout_mode = 2
+autowrap_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 17
+
+[node name="EventPicker" type="OptionButton" parent="Margin/Shell/Screens/Inbox/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="OpenEvent" type="Button" parent="Margin/Shell/Screens/Inbox/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Read briefing"
+
+[node name="SaveStatus" type="Label" parent="Margin/Shell"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
-[node name="CountryLabel" type="Label" parent="Margin/Scroll/Content"]
-layout_mode = 2
-text = "Country dossier"
-
-[node name="CountryPicker" type="OptionButton" parent="Margin/Scroll/Content"]
+[node name="EndMonth" type="Button" parent="Margin/Shell"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+text = "End Month"
 
-[node name="CountryDetails" type="Label" parent="Margin/Scroll/Content"]
+[node name="DecisionOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.04, 0.06, 0.88)
+
+[node name="Center" type="CenterContainer" parent="DecisionOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="DecisionOverlay/Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(440, 0)
+
+[node name="Content" type="VBoxContainer" parent="DecisionOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EventTitle" type="Label" parent="DecisionOverlay/Center/Card/Content"]
+layout_mode = 2
+autowrap_mode = 2
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 23
+
+[node name="EventBriefing" type="Label" parent="DecisionOverlay/Center/Card/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
+
+[node name="EventChoice" type="OptionButton" parent="DecisionOverlay/Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="Actions" type="HBoxContainer" parent="DecisionOverlay/Center/Card/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CancelEvent" type="Button" parent="DecisionOverlay/Center/Card/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Back"
+size_flags_horizontal = 3
+
+[node name="QueueEvent" type="Button" parent="DecisionOverlay/Center/Card/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Queue response"
+size_flags_horizontal = 3

@@ -26,6 +26,22 @@ func _run() -> void:
     var country_details: Label = dashboard.get_node("%CountryDetails")
     var opening_overview := overview.text
 
+    var screens: TabContainer = dashboard.get_node("%Screens")
+    var map_mode: OptionButton = dashboard.get_node("%MapMode")
+    var map_legend: Label = dashboard.get_node("%MapLegend")
+    var province_map: Control = dashboard.get_node("%ProvinceMap")
+    await get_tree().process_frame
+    await get_tree().process_frame
+    if screens.current_tab != 0 or map_mode.item_count != 3:
+        fail("The opening map did not expose its three modes.")
+        return
+    for mode in [1, 2, 0]:
+        map_mode.select(mode)
+        map_mode.item_selected.emit(mode)
+        if not ["Political", "Population", "Terrain"][mode] in map_legend.text:
+            fail("Changing the map mode did not update the legend.")
+            return
+
     if province_picker.item_count != 12 or country_picker.item_count != 21:
         fail("The dashboard did not show twelve provinces and twenty AI countries.")
         return
@@ -33,8 +49,21 @@ func _run() -> void:
         fail("The Lydora dossier is missing a fictional leader or source attribution.")
         return
 
-    province_picker.select(11)
-    province_picker.item_selected.emit(11)
+    for id in range(101, 113):
+        var center: Vector2 = province_map.call("ProvinceCenter", id)
+        if province_map.call("ProvinceAt", center) != id:
+            fail("A province polygon could not be hit-tested.")
+            return
+
+    var point: Vector2 = province_map.call("ProvinceCenter", 112)
+    var click := InputEventMouseButton.new()
+    click.button_index = MOUSE_BUTTON_LEFT
+    click.position = province_map.get_global_transform_with_canvas() * point
+    click.global_position = click.position
+    click.pressed = true
+    get_viewport().push_input(click)
+    click.pressed = false
+    get_viewport().push_input(click)
     var opening_provinces := provinces.text
     if not "Cedar Basin" in opening_provinces:
         fail("Selecting the last province did not show its details.")
@@ -75,12 +104,35 @@ func _run() -> void:
         fail("The dashboard did not show the selected tariff and bilateral trade.")
         return
 
+    screens.current_tab = 2
+    var budget: Label = dashboard.get_node("%BudgetSummary")
+    if not budget.is_visible_in_tree() or not ("Total revenue" in budget.text and "Budget balance" in budget.text):
+        fail("The budget screen did not show the January accounts.")
+        return
+    (dashboard.get_node("%BudgetPolicies") as Button).pressed.emit()
+    if screens.current_tab != 3 or not policy.is_visible_in_tree():
+        fail("The budget screen could not navigate to the policy list.")
+        return
+
+    screens.current_tab = 4
     var event_choice: OptionButton = dashboard.get_node("%EventChoice")
+    var open_event: Button = dashboard.get_node("%OpenEvent")
+    var queue_event: Button = dashboard.get_node("%QueueEvent")
+    var close_event: Button = dashboard.get_node("%CancelEvent")
+    var modal: Control = dashboard.get_node("%DecisionOverlay")
     var newspaper: Label = dashboard.get_node("%Newspaper")
-    if not event_choice.visible or not "Export orders return" in newspaper.text:
+    if not open_event.is_visible_in_tree() or not "Export orders return" in newspaper.text:
         fail("January's trade event did not reach the inbox and newspaper.")
         return
+    open_event.pressed.emit()
+    if not modal.visible or event_choice.item_count != 3:
+        fail("The inbox did not open a modal with the event choices.")
+        return
     event_choice.select(1)
+    queue_event.pressed.emit()
+    if modal.visible:
+        fail("The event modal did not close after queuing a response.")
+        return
     var january_trade := trade.text
     var february_economy := economy.text
     var february_overview := overview.text
@@ -118,9 +170,16 @@ func _run() -> void:
     if status.text != "Loaded the previous save." or overview.text != february_overview:
         fail("The dashboard did not recover the previous save.")
         return
-    if report.text != january_report or economy.text != february_economy or policy.selected != 2 or trade.text != january_trade or tariff.selected != 1 or event_choice.selected != 1:
+    if report.text != january_report or economy.text != february_economy or policy.selected != 2 or trade.text != january_trade or tariff.selected != 1:
         fail("The recovered campaign did not restore the report and the queued policy.")
         return
+
+    open_event.pressed.emit()
+    if not modal.visible or event_choice.selected != 1:
+        fail("The recovered save did not restore the event response.")
+        return
+    event_choice.select(2)
+    close_event.pressed.emit()
 
     end_month.pressed.emit()
     if overview.text != march_overview or report.text != february_report or trade.text != february_trade:
