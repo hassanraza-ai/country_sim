@@ -83,13 +83,18 @@ public partial class ElectionPanel : ScrollContainer
             {
                 var options = campaign.GovernmentOptions;
                 agreementPicker.Clear();
+                if (options.Length > 1)
+                {
+                    agreementPicker.AddItem("Choose an agreement", -2);
+                    agreementPicker.SetItemDisabled(0, true);
+                }
                 foreach (var option in options)
                 {
                     string label = option.Outcome == GovernmentOutcome.Coalition ? $"Agree with {option.Partner}" :
                         election.Majority is not null ? "Accept the result" : "Stand aside";
                     agreementPicker.AddItem(label, option.ChosenPartner);
                 }
-                agreementPicker.Select(options.Length == 1 ? 0 : -1);
+                agreementPicker.Select(0);
                 ShowAgreement();
             }
             else if (government is not null)
@@ -121,16 +126,16 @@ public partial class ElectionPanel : ScrollContainer
         int partner = agreementPicker.GetSelectedId();
         var option = campaign.GovernmentOptions.FirstOrDefault(item => item.ChosenPartner == partner);
         confirm.Disabled = option is null;
-        details.Text = option is null ? "Hung parliament. Choose a coalition agreement or stand aside." : DescribeGovernment(option);
+        details.Text = option is null ? "Hung parliament. Choose a coalition agreement or stand aside." : DescribeGovernment(option, proposed: true);
     }
 
-    private static string DescribeGovernment(GovernmentTransition government) => government.Outcome switch
+    private static string DescribeGovernment(GovernmentTransition government, bool proposed = false) => government.Outcome switch
     {
-        GovernmentOutcome.Majority => $"{government.LeadParty} returns to office with {government.Seats} seats.",
-        GovernmentOutcome.Coalition => $"{government.LeadParty} and {government.Partner} govern with {government.Seats} seats.\n\nAgreement · {government.Commitment}",
+        GovernmentOutcome.Majority => $"{government.LeadParty} {(proposed ? "would return" : "returns")} to office with {government.Seats} seats.",
+        GovernmentOutcome.Coalition => $"{government.LeadParty} and {government.Partner} {(proposed ? "would govern" : "govern")} with {government.Seats} seats.\nAgreement · {government.Commitment}",
         GovernmentOutcome.Opposition => government.Partner is null
-            ? $"{government.LeadParty} takes office with {government.Seats} seats. Harbor Civic moves into opposition."
-            : $"{government.LeadParty} and {government.Partner} take office with {government.Seats} seats. Harbor Civic moves into opposition.",
-        _ => $"{government.LeadParty} remains in office as caretaker. Neither side has agreed to a majority government.",
+            ? $"{government.LeadParty} {(proposed ? "would take" : "takes")} office with {government.Seats} seats. Harbor Civic moves into opposition."
+            : $"{government.LeadParty} and {government.Partner} {(proposed ? "would take" : "take")} office with {government.Seats} seats. Harbor Civic moves into opposition.",
+        _ => $"{government.LeadParty} {(proposed ? "would remain" : "remains")} in office as caretaker. Neither side has agreed to a majority government.",
     };
 }

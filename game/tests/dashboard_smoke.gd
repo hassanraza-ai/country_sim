@@ -325,7 +325,7 @@ func _run() -> void:
     for month in range(2):
         end_month.pressed.emit()
     await get_tree().process_frame
-    if not (end_month.disabled and policy.disabled and tariff.disabled and "Handover pending" in overview.text):
+    if not (end_month.disabled and not end_month.visible and policy.disabled and tariff.disabled and "Handover pending" in overview.text):
         fail("The campaign did not stop after twelve months.")
         return
 
@@ -358,6 +358,11 @@ func _run() -> void:
     await get_tree().process_frame
     if not vote.is_visible_in_tree() or not handover.is_visible_in_tree() or not "Harbor Civic Party and Reform Alliance" in handover.text:
         fail("Loading did not restore the government that took office.")
+        return
+    country_picker.select(0)
+    country_picker.item_selected.emit(0)
+    if not "Harbor Civic Party governs with Reform Alliance" in country_details.text:
+        fail("The country dossier did not reflect the confirmed coalition.")
         return
 
     restart.pressed.emit()

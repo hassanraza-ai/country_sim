@@ -117,8 +117,10 @@ public sealed class SliceContentTests
         }
     }
 
-    [Fact]
-    public void VersionEightRetainsTheOldEventCatalogAndDecisionLayout()
+    [Theory]
+    [InlineData((byte)8)]
+    [InlineData((byte)9)]
+    public void SavesBeforeCampaigningKeepTheirCatalogsAndElectionRules(byte version)
     {
         var campaign = new Campaign(2025);
         campaign.EndMonth(TaxPolicy.Baseline);
@@ -130,9 +132,9 @@ public sealed class SliceContentTests
         writer.WriteArrayHeader(5);
         writer.Write(world.ScenarioId);
         writer.Write(2025UL);
-        WriteDecision(ref writer, new EventResponse(port.InstanceId, 1));
+        WriteDecision(ref writer, version, new EventResponse(port.InstanceId, 1));
         writer.WriteArrayHeader(1);
-        WriteDecision(ref writer, null);
+        WriteDecision(ref writer, version, null);
         writer.Write(JsonSerializer.SerializeToUtf8Bytes(world, new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -143,22 +145,27 @@ public sealed class SliceContentTests
         var payload = compressor.Wrap(buffer.WrittenSpan);
         Span<byte> header = stackalloc byte[5 + SHA256.HashSizeInBytes];
         "SVRN"u8.CopyTo(header);
-        header[4] = 8;
+        header[4] = version;
         SHA256.HashData(payload, header[5..]);
         byte[] bytes = [.. header, .. payload];
         var restored = CampaignSave.Read(bytes);
-        Assert.Empty(restored.Campaign.Policies);
-        Assert.Equal(3, restored.Campaign.EventDefinitions.Length);
-        Assert.Equal(0, restored.Campaign.ContentVersion);
-        Assert.Equal(8, CampaignSave.Write(restored.Campaign, restored.PendingDecision)[4]);
+        Assert.Equal(version == 8 ? 0 : 40, restored.Campaign.Policies.Length);
+        Assert.Equal(version == 8 ? 3 : 30, restored.Campaign.EventDefinitions.Length);
+        Assert.False(restored.Campaign.HasElectionCampaign);
+        Assert.Equal(version, CampaignSave.Write(restored.Campaign, restored.PendingDecision)[4]);
         Assert.Equal(0.8, restored.Campaign.EndMonth(restored.PendingDecision).LastReport!.EventSpending);
-        Assert.Empty(restored.Campaign.World.Events!.Inbox);
+        Assert.DoesNotContain(restored.Campaign.World.Events!.Inbox, item => item.DefinitionId == port.DefinitionId);
         Assert.Equal(0.006, restored.Campaign.EndMonth(TaxPolicy.Baseline).LastReport!.EventDemandEffect);
+        while (!restored.Campaign.Snapshot.IsComplete)
+            restored.Campaign.EndMonth(TaxPolicy.Baseline);
+        var politics = restored.Campaign.PoliticsSnapshot!;
+        Assert.Equal(politics.NationalApproval / 100, politics.Election!.Parties[0].VoteShare, 5);
+        Assert.Empty(restored.Campaign.GovernmentOptions);
     }
 
-    private static void WriteDecision(ref MessagePackWriter writer, EventResponse? choice)
+    private static void WriteDecision(ref MessagePackWriter writer, byte version, EventResponse? choice)
     {
-        writer.WriteArrayHeader(4);
+        writer.WriteArrayHeader(version >= 9 ? 5 : 4);
         writer.Write((int)TaxPolicy.Baseline);
         writer.Write((int)TariffPolicy.Standard);
         writer.Write((int)ConflictOrder.Hold);
@@ -170,5 +177,7 @@ public sealed class SliceContentTests
         }
         else
             writer.WriteNil();
+        if (version >= 9)
+            writer.Write(0);
     }
 }

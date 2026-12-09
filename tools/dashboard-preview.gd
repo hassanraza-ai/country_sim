@@ -53,8 +53,9 @@ func _capture() -> void:
             end_month.pressed.emit()
         var vote: Control = dashboard.get_node("%Vote")
         var agreement: OptionButton = vote.get_node("%Agreement")
-        agreement.select(0)
-        agreement.item_selected.emit(0)
+        var partner := maxi(0, agreement.get_item_index(1))
+        agreement.select(partner)
+        agreement.item_selected.emit(partner)
 
     await process_frame
     await process_frame

@@ -288,6 +288,7 @@ public partial class Dashboard : Control
         taxPolicy.Disabled = calendar.IsComplete;
         programPicker.Disabled = calendar.IsComplete;
         endMonth.Disabled = calendar.IsComplete;
+        endMonth.Visible = !calendar.IsComplete || !campaign.HasElectionCampaign;
     }
 
     private void RefreshBudget(CountrySystems systems)
@@ -542,12 +543,18 @@ public partial class Dashboard : Control
         {
             var dossier = campaign.Dossier;
             var reference = dossier.Reference;
+            var government = campaign.World.Government;
+            string leadership = government is null
+                ? $"Prime Minister {dossier.PrimeMinister}\nOpposition leader {dossier.OppositionLeader}\n{dossier.Summary}"
+                : government.Partner is { } partner
+                    ? $"{government.LeadParty} governs with {partner}."
+                    : government.Outcome == GovernmentOutcome.Caretaker
+                        ? $"{government.LeadParty} serves as caretaker."
+                        : $"{government.LeadParty} leads the government.";
             countryDetails.Text = $"""
                 {country.Name} · Population {country.Population:N0}
                 {dossier.Capital} · {dossier.Government}
-                Prime Minister {dossier.PrimeMinister}
-                Opposition leader {dossier.OppositionLeader}
-                {dossier.Summary}
+                {leadership}
 
                 Real-world reference · {reference.Country}, {reference.Year}
                 Population {reference.Population:N0} · GDP US${reference.NominalGdpUsDollars / 1_000_000_000m:F2} billion
