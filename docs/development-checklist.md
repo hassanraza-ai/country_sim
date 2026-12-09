@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Next executable item** S12 adds and validates the slice’s policies and branching events. V01 still needs a physical Android phone.
+**Next executable item** S13 adds campaign choices, a contested election, coalition formation, and the post-election transition. V01 still needs a physical Android phone.
 
 ## A. Alignment and project setup
 
@@ -70,7 +70,7 @@ Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-
 - [x] **S09** Implement the deterministic event queue, trigger evaluation, cooldowns, choices, delayed effects, and newspaper records. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48346148236) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48346154363)
 - [x] **S10** Add a real map with three modes plus the nation dashboard, budget screen, policy list, event modal, and tap-to-inspect province view. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48349842300) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48349847056)
 - [x] **S11** Explain at least five metrics through contributors and history, then cover the slice roadmap’s ten-metric target. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48352216132) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48352217397)
-- [ ] **S12** Write and validate 40 policies and 30 branching events. Externalize and version balance values.
+- [x] **S12** Write and validate 40 policies and 30 branching events. Externalize and version balance values. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48355752435) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48355754524)
 - [ ] **S13** Add campaign choices, a contested election, coalition formation, and an intelligible transition after the vote.
 - [ ] **S14** Add five diplomatic actions, three treaty mechanics, and the fourth treaty or organization counted in the master scope.
 - [ ] **S15** Build the crisis director with ten events, advisor with 20 hints, 10 characters with portraits, newspaper templates, and a 50-term in-game glossary.
