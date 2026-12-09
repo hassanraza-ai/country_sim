@@ -33,6 +33,7 @@ public static class CampaignSave
             throw new ArgumentOutOfRangeException(nameof(pendingDecision));
 
         campaign.ValidateEventResponse(pendingDecision.Event);
+        campaign.ResolvePolicy(pendingDecision.PolicyId);
 
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
@@ -40,10 +41,10 @@ public static class CampaignSave
         writer.WriteArrayHeader(containsWorld ? 5 : 4);
         writer.Write(campaign.World.ScenarioId);
         writer.Write(campaign.Seed);
-        WriteDecision(ref writer, pendingDecision, campaign.SupportsTrade, campaign.SupportsConflict, campaign.SupportsEvents);
+        WriteDecision(ref writer, pendingDecision, campaign.RulesVersion);
         writer.WriteArrayHeader(campaign.ResolvedDecisions.Count);
         foreach (CampaignDecision decision in campaign.ResolvedDecisions)
-            WriteDecision(ref writer, decision, campaign.SupportsTrade, campaign.SupportsConflict, campaign.SupportsEvents);
+            WriteDecision(ref writer, decision, campaign.RulesVersion);
         if (containsWorld)
         {
             var snapshot = JsonSerializer.SerializeToUtf8Bytes(campaign.World, ScenarioJsonContext.Default.WorldSnapshot);
@@ -98,16 +99,13 @@ public static class CampaignSave
                 throw new InvalidDataException("The save scenario is not supported.");
 
             ulong seed = reader.ReadUInt64();
-            bool includesTariff = rulesVersion >= Campaign.TradeRulesVersion;
-            bool includesConflict = rulesVersion >= Campaign.ConflictRulesVersion;
-            bool includesEvents = rulesVersion >= Campaign.EventRulesVersion;
-            var pendingDecision = ReadDecision(ref reader, includesTariff, includesConflict, includesEvents);
+            var pendingDecision = ReadDecision(ref reader, rulesVersion);
             int turns = reader.ReadArrayHeader();
             if (turns > Scenario.HarborRecovery.DurationMonths)
                 throw new InvalidDataException("The save contains too many months.");
             var history = new CampaignDecision[turns];
             for (int turn = 0; turn < turns; turn++)
-                history[turn] = ReadDecision(ref reader, includesTariff, includesConflict, includesEvents);
+                history[turn] = ReadDecision(ref reader, rulesVersion);
 
             Campaign campaign;
             if (containsWorld)
@@ -134,10 +132,11 @@ public static class CampaignSave
             try
             {
                 campaign.ValidateEventResponse(pendingDecision.Event);
+                campaign.ResolvePolicy(pendingDecision.PolicyId);
             }
             catch (ArgumentException error)
             {
-                throw new InvalidDataException("The saved event choice is invalid.", error);
+                throw new InvalidDataException("The saved pending decision is invalid.", error);
             }
 
             return new SavedCampaign(campaign, pendingDecision);
@@ -148,17 +147,26 @@ public static class CampaignSave
         }
     }
 
-    private static void WriteDecision(
-        ref MessagePackWriter writer, CampaignDecision decision, bool includesTariff, bool includesConflict, bool includesEvents)
+    private static int DecisionFields(byte version) => version switch
     {
-        if (includesTariff)
-            writer.WriteArrayHeader(includesEvents ? 4 : includesConflict ? 3 : 2);
+        >= Campaign.SliceContentRulesVersion => 5,
+        >= Campaign.EventRulesVersion => 4,
+        >= Campaign.ConflictRulesVersion => 3,
+        >= Campaign.TradeRulesVersion => 2,
+        _ => 1,
+    };
+
+    private static void WriteDecision(ref MessagePackWriter writer, CampaignDecision decision, byte version)
+    {
+        int fields = DecisionFields(version);
+        if (fields > 1)
+            writer.WriteArrayHeader(fields);
         writer.Write((int)decision.Tax);
-        if (includesTariff)
+        if (fields >= 2)
             writer.Write((int)decision.Tariff);
-        if (includesConflict)
+        if (fields >= 3)
             writer.Write((int)decision.Conflict);
-        if (includesEvents)
+        if (fields >= 4)
         {
             if (decision.Event is { } choice)
             {
@@ -171,27 +179,32 @@ public static class CampaignSave
                 writer.WriteNil();
             }
         }
+        if (fields >= 5)
+            writer.Write(decision.PolicyId);
     }
 
-    private static CampaignDecision ReadDecision(
-        ref MessagePackReader reader, bool includesTariff, bool includesConflict, bool includesEvents)
+    private static CampaignDecision ReadDecision(ref MessagePackReader reader, byte version)
     {
-        if (includesTariff && reader.ReadArrayHeader() != (includesEvents ? 4 : includesConflict ? 3 : 2))
+        int fields = DecisionFields(version);
+        if (fields > 1 && reader.ReadArrayHeader() != fields)
             throw new InvalidDataException("The save contains an invalid decision.");
 
         var tax = (TaxPolicy)reader.ReadInt32();
-        var tariff = includesTariff ? (TariffPolicy)reader.ReadInt32() : TariffPolicy.Standard;
-        var order = includesConflict ? (ConflictOrder)reader.ReadInt32() : ConflictOrder.Hold;
+        var tariff = fields >= 2 ? (TariffPolicy)reader.ReadInt32() : TariffPolicy.Standard;
+        var order = fields >= 3 ? (ConflictOrder)reader.ReadInt32() : ConflictOrder.Hold;
         if (!Enum.IsDefined(tax) || !Enum.IsDefined(tariff) || !Enum.IsDefined(order))
             throw new InvalidDataException("The save contains an unknown policy.");
 
         EventResponse? choice = null;
-        if (includesEvents && !reader.TryReadNil())
+        if (fields >= 4 && !reader.TryReadNil())
         {
             if (reader.ReadArrayHeader() != 2)
                 throw new InvalidDataException("The save contains an invalid event choice.");
             choice = new EventResponse(reader.ReadInt32(), reader.ReadInt32());
         }
-        return new CampaignDecision(tax, tariff, order, choice);
+        int policyId = fields >= 5 ? reader.ReadInt32() : 0;
+        if (policyId < 0)
+            throw new InvalidDataException("The save contains an invalid policy ID.");
+        return new CampaignDecision(tax, tariff, order, choice, policyId);
     }
 }

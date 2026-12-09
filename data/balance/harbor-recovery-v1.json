@@ -1,0 +1,27 @@
+{
+    "version": 1,
+    "incomeTaxStep": 0.02,
+    "tradeDistanceKilometers": 1000,
+    "ai": {
+        "monthlyShock": 0.003,
+        "inflationTarget": 0.006,
+        "debtRatioTarget": 1.2,
+        "minimumInflation": -0.005,
+        "maximumInflation": 0.015,
+        "shockPriceShare": 0.25,
+        "lowerInflation": { "growth": -0.002, "balanceRate": -0.002, "pricePressure": -0.0018 },
+        "reduceDeficit": { "growth": 0, "balanceRate": 0.016, "pricePressure": -0.0006 },
+        "invest": { "growth": 0.005, "balanceRate": -0.008, "pricePressure": 0.0007 }
+    },
+    "conflict": {
+        "ceasefireDays": 14,
+        "pressureInterval": 3,
+        "normalPressure": 1,
+        "intervalPressure": 2,
+        "shortageOffset": 2,
+        "shortageMoraleLoss": 2,
+        "moraleInterval": 5,
+        "intervalMoraleLoss": 1,
+        "suppliedResolveLoss": 1
+    }
+}

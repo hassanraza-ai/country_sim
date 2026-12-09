@@ -11,7 +11,7 @@ public enum TaxPolicy
 
 public readonly record struct CampaignDecision(
     TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold,
-    EventResponse? Event = null);
+    EventResponse? Event = null, int PolicyId = 0);
 
 public sealed record MonthlyReport(
     DateOnly Month,
@@ -28,7 +28,11 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     double EventSpending = 0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    double EventDemandEffect = 0);
+    double EventDemandEffect = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    int PolicyId = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double PolicySpending = 0);
 
 public sealed record CampaignSnapshot(
     string Scenario,
@@ -53,9 +57,13 @@ public sealed class Campaign
     internal const byte ExpandedWorldVersion = 6;
     internal const byte ConflictRulesVersion = 7;
     internal const byte EventRulesVersion = 8;
-    internal const byte CurrentRulesVersion = EventRulesVersion;
+    internal const byte SliceContentRulesVersion = 9;
+    internal const byte CurrentRulesVersion = SliceContentRulesVersion;
 
     private readonly Scenario scenario;
+    private readonly BalanceRules balanceRules;
+    private readonly SliceContent? content;
+    private readonly CampaignEvents eventCatalog;
     private readonly List<CampaignDecision> resolvedDecisions = [];
 
     public Campaign(ulong seed) : this(seed, CurrentRulesVersion)
@@ -68,6 +76,9 @@ public sealed class Campaign
         Seed = seed;
         RulesVersion = rulesVersion;
         scenario = Scenario.HarborRecovery;
+        balanceRules = BalanceRules.V1;
+        content = rulesVersion >= SliceContentRulesVersion ? SliceContent.V1 : null;
+        eventCatalog = content?.Events ?? scenario.EventCatalog;
         var economy = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
         var politics = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
         var conflict = rulesVersion >= ConflictRulesVersion ? Conflict.Open(scenario.Conflict) : null;
@@ -83,9 +94,15 @@ public sealed class Campaign
             if ((restored.Events is null) != (openingWorld.Events is null))
                 throw new InvalidDataException("The save contains unexpected event state.");
             if (restored.Events is { } events)
-                scenario.EventCatalog.ValidateState(events, restored.Calendar);
+                eventCatalog.ValidateState(events, restored.Calendar);
+            if (restored.PlayerCountry.Systems?.LastReport is { } report &&
+                (report.PolicyId != 0 && !Policies.Any(item => item.Id == report.PolicyId && item.Spending == report.PolicySpending) ||
+                 report.PolicyId == 0 && report.PolicySpending != 0))
+                throw new InvalidDataException("The save contains an invalid settled policy.");
             if (history is null || history.Count != restored.Calendar.MonthsResolved)
                 throw new InvalidDataException("The save history does not match the world calendar.");
+            if (history.Count > 0 && history[^1].PolicyId != restored.PlayerCountry.Systems!.LastReport!.PolicyId)
+                throw new InvalidDataException("The save history does not match the settled policy.");
             resolvedDecisions.AddRange(history);
         }
 
@@ -107,10 +124,18 @@ public sealed class Campaign
     public bool SupportsConflict => RulesVersion >= ConflictRulesVersion;
     public int ConflictOpeningMonth => scenario.Conflict.OpeningMonth;
 
-    public EventDefinition GetEventDefinition(int id) => scenario.EventCatalog.Get(id);
+    public ImmutableArray<PolicyDefinition> Policies => content?.Policies ?? [];
+    public ImmutableArray<EventDefinition> EventDefinitions => SupportsEvents ? eventCatalog.Definitions : [];
+    public int BalanceVersion => balanceRules.Version;
+    public int ContentVersion => content is null ? 0 : SliceContent.Version;
+
+    public EventDefinition GetEventDefinition(int id) => eventCatalog.Get(id);
     internal bool SupportsEvents => RulesVersion >= EventRulesVersion;
 
-    internal void ValidateEventResponse(EventResponse? response) => scenario.EventCatalog.ValidateResponse(World.Events, response);
+    internal void ValidateEventResponse(EventResponse? response) => eventCatalog.ValidateResponse(World.Events, response);
+
+    internal PolicyDefinition? ResolvePolicy(int id) => id == 0 ? null :
+        Policies.FirstOrDefault(policy => policy.Id == id) ?? throw new ArgumentOutOfRangeException(nameof(id), "Unknown policy.");
 
     internal byte RulesVersion { get; }
     internal ulong Seed { get; }
@@ -135,9 +160,9 @@ public sealed class Campaign
         var systems = country.Systems!;
         double taxRate = decision.Tax switch
         {
-            TaxPolicy.Relief => scenario.DefaultTaxRate - 0.02,
+            TaxPolicy.Relief => scenario.DefaultTaxRate - balanceRules.IncomeTaxStep,
             TaxPolicy.Baseline => scenario.DefaultTaxRate,
-            TaxPolicy.Increase => scenario.DefaultTaxRate + 0.02,
+            TaxPolicy.Increase => scenario.DefaultTaxRate + balanceRules.IncomeTaxStep,
             _ => throw new ArgumentOutOfRangeException(nameof(decision)),
         };
 
@@ -146,7 +171,9 @@ public sealed class Campaign
         if (before.Events is null && decision.Event is not null)
             throw new ArgumentException("This campaign version does not support event choices.", nameof(decision));
 
-        var eventTurn = before.Events is { } events ? scenario.EventCatalog.Begin(events, calendar, decision.Event) : null;
+        var program = ResolvePolicy(decision.PolicyId);
+        double policySpending = program?.Spending ?? 0;
+        var eventTurn = before.Events is { } events ? eventCatalog.Begin(events, calendar, decision.Event) : null;
         double eventDemand = eventTurn?.DemandGrowth ?? 0;
         double eventSpending = eventTurn?.Spending ?? 0;
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand;
@@ -157,24 +184,26 @@ public sealed class Campaign
             throw new ArgumentOutOfRangeException(nameof(decision));
 
         var conflict = systems.Conflict is { } theater
-            ? Conflict.Advance(scenario.Conflict, theater, calendar.Month, decision.Conflict)
+            ? Conflict.Advance(scenario.Conflict, theater, calendar.Month, decision.Conflict, balanceRules.Conflict)
             : null;
         double conflictSpending = conflict?.LastReport is { } conflictReport && conflictReport.Month == calendar.Month
             ? conflictReport.Cost
             : 0;
-        var tradeMonth = SupportsTrade ? new TradeMonth(scenario.Trade, before, decision.Tariff) : null;
+        var tradeMonth = SupportsTrade
+            ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program)
+            : null;
         EconomySnapshot? economy = systems.Economy is { } previous
-            ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth)
+            ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program)
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
         double tariffRevenue = trade?.TariffRevenue ?? 0;
         double revenue = Round(Round(output * taxRate) + tariffRevenue);
-        double spending = Round(scenario.MonthlySpending + conflictSpending + eventSpending);
+        double spending = Round(scenario.MonthlySpending + conflictSpending + eventSpending + policySpending);
         double balance = Round(revenue - spending);
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
-            revenue, spending, balance, tariffRevenue, conflictSpending, eventSpending, eventDemand);
+            revenue, spending, balance, tariffRevenue, conflictSpending, eventSpending, eventDemand, decision.PolicyId, policySpending);
 
         var nextCalendar = calendar with
         {
@@ -198,12 +227,12 @@ public sealed class Campaign
             else if (current.AiEconomy is not null)
             {
                 ulong countrySeed = Seed ^ unchecked((ulong)current.Id.Value * 0xD6E8FEB86659FD93UL);
-                double shock = (MonthlySample(countrySeed, calendar.MonthsResolved) * 2 - 1) * 0.003;
-                countries[index] = AiEconomy.Advance(current, shock);
+                double shock = (MonthlySample(countrySeed, calendar.MonthsResolved) * 2 - 1) * balanceRules.Ai.MonthlyShock;
+                countries[index] = AiEconomy.Advance(current, shock, balanceRules.Ai);
             }
         }
 
-        var nextEvents = eventTurn is null ? null : scenario.EventCatalog.Finish(eventTurn, calendar, updatedCountry.Systems!);
+        var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar, updatedCountry.Systems!);
         var metrics = CampaignMetrics.Capture(scenario, updatedCountry.Systems!, calendar.Month, systems);
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);

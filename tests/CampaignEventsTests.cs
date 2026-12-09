@@ -21,7 +21,7 @@ public sealed class CampaignEventsTests
         campaign.AdvanceMonth(response);
         Assert.Equal(0.8, campaign.Snapshot.LastReport!.EventSpending);
         Assert.Equal(0, campaign.Snapshot.LastReport.EventDemandEffect);
-        Assert.Empty(campaign.World.Events!.Inbox);
+        Assert.DoesNotContain(campaign.World.Events!.Inbox, item => item.InstanceId == queued.InstanceId);
         Assert.Single(opening.Inbox);
         Assert.Equal(new DateOnly(2025, 3, 1), Assert.Single(campaign.World.Events.ScheduledEffects).Due);
 
@@ -41,11 +41,11 @@ public sealed class CampaignEventsTests
         campaign.EndMonth(TaxPolicy.Baseline);
         var port = Assert.Single(campaign.World.Events!.Inbox);
         campaign.EndMonth(TaxPolicy.Baseline);
-        Assert.Equal(port, Assert.Single(campaign.World.Events!.Inbox));
+        Assert.Contains(port, campaign.World.Events!.Inbox);
 
         campaign.AdvanceMonth(new CampaignDecision(TaxPolicy.Baseline, Event: new EventResponse(port.InstanceId, 2)));
         Assert.Equal(-0.002, campaign.Snapshot.LastReport!.EventDemandEffect);
-        Assert.Equal(new DateOnly(2026, 3, 1), Assert.Single(campaign.World.Events!.Cooldowns).AvailableFrom);
+        Assert.Equal(new DateOnly(2027, 3, 1), Assert.Single(campaign.World.Events!.Cooldowns).AvailableFrom);
         while (!campaign.Snapshot.IsComplete)
         {
             campaign.EndMonth(TaxPolicy.Baseline);

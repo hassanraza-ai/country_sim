@@ -7,9 +7,14 @@ public enum EventTrigger
     ExportsRecorded,
     DomesticShortage,
     CeasefireReached,
+    ScheduledBriefing,
+    FollowUp,
+    DebtAbove,
+    UnemploymentAbove,
+    BudgetDeficit,
 }
 
-public sealed record EventEffect(int DelayMonths, double Spending, double DemandGrowth, string Headline);
+public sealed record EventEffect(int DelayMonths, double Spending, double DemandGrowth, string Headline, int FollowUpEventId = 0);
 public sealed record EventOption(int Id, string Label, ImmutableArray<EventEffect> Effects);
 public sealed record EventDefinition(
     int Id, string Title, string Briefing, EventTrigger Trigger, int EarliestTurn,
@@ -31,21 +36,45 @@ public sealed record CampaignEventsSnapshot(
 
 internal sealed class CampaignEvents
 {
-    private readonly ImmutableArray<EventDefinition> definitions;
+    public ImmutableArray<EventDefinition> Definitions { get; }
 
-    public CampaignEvents(EventDefinition[] events)
+    public CampaignEvents(EventDefinition[] events, int duration)
     {
-        definitions = events.OrderBy(item => item.Id).ToImmutableArray();
-        if (definitions.Select(item => item.Id).Distinct().Count() != definitions.Length ||
-            definitions.Any(item => item.Id <= 0 || !Enum.IsDefined(item.Trigger) || item.EarliestTurn < 1 ||
-                item.CooldownMonths < 1 || item.Options.Length < 2 || item.Options.Any(option =>
-                    option.Id <= 0 || option.Effects.Any(effect => effect.DelayMonths < 0 || effect.Spending < 0 ||
-                        Math.Abs(effect.DemandGrowth) > 0.05 || string.IsNullOrWhiteSpace(effect.Headline))) ||
-                item.Options.Select(option => option.Id).Distinct().Count() != item.Options.Length))
+        if (events is null || events.Any(item => item is null || item.Id <= 0 || !Enum.IsDefined(item.Trigger) ||
+                string.IsNullOrWhiteSpace(item.Title) || string.IsNullOrWhiteSpace(item.Briefing) ||
+                item.EarliestTurn < 1 || item.EarliestTurn >= duration || item.Threshold < 0 ||
+                item.CooldownMonths < 1 || item.Options.IsDefaultOrEmpty || item.Options.Length < 2 ||
+                item.Options.Any(option => option is null || option.Id <= 0 || string.IsNullOrWhiteSpace(option.Label) ||
+                    option.Effects.IsDefaultOrEmpty || option.Effects.Any(effect => effect is null ||
+                        effect.DelayMonths < 0 || effect.DelayMonths >= duration - item.EarliestTurn ||
+                        effect.Spending is < 0 or > 5 || Math.Abs(effect.DemandGrowth) > 0.05 ||
+                        string.IsNullOrWhiteSpace(effect.Headline))) ||
+                item.Options.Select(option => option.Id).Distinct().Count() != item.Options.Length ||
+                item.Options.Select(option => option.Label).Distinct(StringComparer.OrdinalIgnoreCase).Count() != item.Options.Length) ||
+            events.Select(item => item.Id).Distinct().Count() != events.Length ||
+            events.Select(item => item.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count() != events.Length)
             throw new InvalidDataException("The scenario contains invalid event definitions.");
+
+        Definitions = events.OrderBy(item => item.Id).ToImmutableArray();
+        var referenced = new HashSet<int>();
+        foreach (var definition in Definitions)
+        {
+            foreach (var effect in definition.Options.SelectMany(option => option.Effects).Where(item => item.FollowUpEventId != 0))
+            {
+                var target = Get(effect.FollowUpEventId);
+                int availableTurn = definition.EarliestTurn + 1 + effect.DelayMonths;
+                if (target.Trigger != EventTrigger.FollowUp || target.Id <= definition.Id || effect.DelayMonths == 0 ||
+                    target.EarliestTurn > availableTurn || availableTurn >= duration)
+                    throw new InvalidDataException($"Invalid follow-up from event {definition.Id} to {target.Id}.");
+                referenced.Add(target.Id);
+            }
+        }
+
+        if (Definitions.Any(item => item.Trigger == EventTrigger.FollowUp && !referenced.Contains(item.Id)))
+            throw new InvalidDataException("The scenario contains an unreachable follow-up event.");
     }
 
-    public EventDefinition Get(int id) => definitions.FirstOrDefault(item => item.Id == id)
+    public EventDefinition Get(int id) => Definitions.FirstOrDefault(item => item.Id == id)
         ?? throw new InvalidDataException($"Unknown event definition {id}.");
 
     public static CampaignEventsSnapshot Open() => new(1, [], [], [], []);
@@ -101,12 +130,12 @@ internal sealed class CampaignEvents
     {
         if (calendar.MonthsResolved + 1 < calendar.DurationMonths)
         {
-            foreach (var definition in definitions)
+            foreach (var definition in Definitions)
             {
                 if (calendar.MonthsResolved + 1 < definition.EarliestTurn ||
                     turn.Inbox.Any(item => item.DefinitionId == definition.Id) ||
                     turn.Cooldowns.Any(item => item.DefinitionId == definition.Id && item.AvailableFrom > calendar.Month) ||
-                    !Matches(definition, systems))
+                    !Matches(definition, systems, turn))
                     continue;
 
                 turn.Inbox.Add(new QueuedEvent(turn.NextInstanceId++, definition.Id, calendar.Month));
@@ -120,11 +149,16 @@ internal sealed class CampaignEvents
             turn.Cooldowns.ToImmutableArray(), turn.Scheduled.ToImmutableArray(), editions);
     }
 
-    private static bool Matches(EventDefinition definition, CountrySystems systems) => definition.Trigger switch
+    private static bool Matches(EventDefinition definition, CountrySystems systems, EventTurn turn) => definition.Trigger switch
     {
         EventTrigger.ExportsRecorded => systems.Trade?.Exports > definition.Threshold,
         EventTrigger.DomesticShortage => systems.Trade?.UnmetDomesticDemand > definition.Threshold,
         EventTrigger.CeasefireReached => systems.Conflict is { Phase: ConflictPhase.Settled },
+        EventTrigger.ScheduledBriefing => true,
+        EventTrigger.FollowUp => turn.FollowUps.Contains(definition.Id),
+        EventTrigger.DebtAbove => systems.PublicDebt > definition.Threshold,
+        EventTrigger.UnemploymentAbove => systems.Economy?.UnemploymentRate > definition.Threshold,
+        EventTrigger.BudgetDeficit => systems.LastReport?.BudgetBalance < -definition.Threshold,
         _ => false,
     };
 
@@ -133,10 +167,10 @@ internal sealed class CampaignEvents
         if (state.Inbox.IsDefault || state.Cooldowns.IsDefault || state.ScheduledEffects.IsDefault ||
             state.Newspaper.IsDefault || state.NextInstanceId < 1 ||
             state.Inbox.Any(item => item is null || item.InstanceId <= 0 || item.InstanceId >= state.NextInstanceId ||
-                item.RaisedIn >= calendar.Month || !definitions.Any(definition => definition.Id == item.DefinitionId)) ||
+                item.RaisedIn >= calendar.Month || !Definitions.Any(definition => definition.Id == item.DefinitionId)) ||
             state.Inbox.Select(item => item.InstanceId).Distinct().Count() != state.Inbox.Length ||
             state.Inbox.Select(item => item.DefinitionId).Distinct().Count() != state.Inbox.Length ||
-            state.Cooldowns.Any(item => item is null || !definitions.Any(definition => definition.Id == item.DefinitionId)) ||
+            state.Cooldowns.Any(item => item is null || !Definitions.Any(definition => definition.Id == item.DefinitionId)) ||
             state.Cooldowns.Select(item => item.DefinitionId).Distinct().Count() != state.Cooldowns.Length ||
             state.ScheduledEffects.Any(item => item is null || item.Due < calendar.Month || item.EffectIndex < 0 ||
                 !Get(item.DefinitionId).Options.Any(option => option.Id == item.OptionId &&
@@ -155,6 +189,7 @@ internal sealed class EventTurn(CampaignEventsSnapshot previous)
     public List<EventCooldown> Cooldowns { get; } = previous.Cooldowns.ToList();
     public List<ScheduledEventEffect> Scheduled { get; } = previous.ScheduledEffects.ToList();
     public List<NewspaperEntry> Entries { get; } = [];
+    public HashSet<int> FollowUps { get; } = [];
     public double Spending { get; private set; }
     public double DemandGrowth { get; private set; }
 
@@ -162,6 +197,8 @@ internal sealed class EventTurn(CampaignEventsSnapshot previous)
     {
         Spending += effect.Spending;
         DemandGrowth += effect.DemandGrowth;
+        if (effect.FollowUpEventId != 0)
+            FollowUps.Add(effect.FollowUpEventId);
         string detail = FormattableString.Invariant(
             $"{effect.Spending:F2} spending · {effect.DemandGrowth * 100:+0.00;-0.00;0.00} pp demand");
         Entries.Add(new NewspaperEntry(effect.Headline, detail));

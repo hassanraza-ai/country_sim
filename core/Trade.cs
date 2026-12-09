@@ -50,17 +50,17 @@ internal sealed class TradeMonth
     private readonly double tariffRate;
     private double unmetDomesticDemand;
 
-    public TradeMonth(TradeDefinition definition, WorldSnapshot world, TariffPolicy policy)
+    public TradeMonth(TradeDefinition definition, WorldSnapshot world, TariffPolicy policy, double distanceScale, PolicyDefinition? program)
     {
         tariffRate = definition.Rate(policy);
         offers = definition.Partners.SelectMany(partner =>
         {
-            // Size raises bilateral potential. Distance reduces it with a 1,000 km reference scale.
-            double gravity = partner.MarketSize / (1 + partner.DistanceKilometers / 1000);
+            double gravity = partner.MarketSize / (1 + partner.DistanceKilometers / distanceScale);
             var country = world.GetCountry(new CountryId(partner.CountryId));
             return partner.Routes.Select(route => new Offer(
                 country, route.SectorId, route.ExportOrders * gravity,
-                route.ImportSupply * gravity / (1 + tariffRate * definition.ImportPriceSensitivity),
+                route.ImportSupply * gravity / (1 + tariffRate * definition.ImportPriceSensitivity) *
+                (route.SectorId == program?.SectorId ? 1 + program.ImportSupplyChange : 1),
                 route.ForeignPriceIndex * (1 + partner.FreightMarkup)));
         }).ToArray();
     }

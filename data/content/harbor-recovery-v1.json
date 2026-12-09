@@ -1,0 +1,566 @@
+{
+    "version": 1,
+    "balanceVersion": 1,
+    "policies": [
+        {"id": 1, "title": "Grain dryer repairs", "category": 0, "description": "Repair cooperatively owned dryers in North Farms before the next grain delivery.", "sectorId": "AGR", "spending": 0.41, "demandGrowth": 0.009, "capacityChange": 0.065, "importSupplyChange": 0},
+        {"id": 2, "title": "Cold storage leases", "category": 0, "description": "Lease cold rooms for packing cooperatives that are losing produce between harvest and sale.", "sectorId": "AGR", "spending": 0.63, "demandGrowth": 0.015, "capacityChange": 0.044, "importSupplyChange": 0},
+        {"id": 3, "title": "Factory shift guarantees", "category": 0, "description": "Guarantee orders for factories adding a short second shift.", "sectorId": "MAN", "spending": 0.87, "demandGrowth": 0.023, "capacityChange": 0.037, "importSupplyChange": 0},
+        {"id": 4, "title": "Machine tool maintenance", "category": 0, "description": "Reimburse workshops for repairs to idle machine tools.", "sectorId": "MAN", "spending": 0.74, "demandGrowth": 0.007, "capacityChange": 0.092, "importSupplyChange": 0},
+        {"id": 5, "title": "Grid maintenance crews", "category": 0, "description": "Restore capacity on the coastal distribution grid with a month of extra maintenance.", "sectorId": "UTL", "spending": 0.57, "demandGrowth": 0.006, "capacityChange": 0.085, "importSupplyChange": 0},
+        {"id": 6, "title": "Quarry conveyor repair", "category": 0, "description": "Help Slate Hills quarries repair the line that feeds their loading depot.", "sectorId": "EXT", "spending": 0.48, "demandGrowth": 0.008, "capacityChange": 0.071, "importSupplyChange": 0},
+        {"id": 7, "title": "Standard building components", "category": 0, "description": "Order standardized components so contractors can complete more work with existing crews.", "sectorId": "CON", "spending": 0.69, "demandGrowth": 0.019, "capacityChange": 0.057, "importSupplyChange": 0},
+        {"id": 8, "title": "Harbor warehouse leases", "category": 0, "description": "Lease empty loading bays to wholesalers with unsorted cargo.", "sectorId": "TRD", "spending": 0.56, "demandGrowth": 0.012, "capacityChange": 0.052, "importSupplyChange": 0},
+        {"id": 9, "title": "Apprentice workshop grants", "category": 1, "description": "Place apprentices alongside experienced machinists on paid workshop orders.", "sectorId": "MAN", "spending": 0.44, "demandGrowth": 0.017, "capacityChange": 0.024, "importSupplyChange": 0},
+        {"id": 10, "title": "Municipal repair crews", "category": 1, "description": "Contract local builders to finish backlogged stairway and roof repairs.", "sectorId": "CON", "spending": 0.82, "demandGrowth": 0.026, "capacityChange": 0.031, "importSupplyChange": 0},
+        {"id": 11, "title": "Seasonal farm placements", "category": 1, "description": "Help River Plain growers staff their seasonal packing work.", "sectorId": "AGR", "spending": 0.36, "demandGrowth": 0.014, "capacityChange": 0.021, "importSupplyChange": 0},
+        {"id": 12, "title": "Market stall trainees", "category": 1, "description": "Co-fund paid placements at wholesale markets and freight offices.", "sectorId": "TRD", "spending": 0.29, "demandGrowth": 0.011, "capacityChange": 0.018, "importSupplyChange": 0},
+        {"id": 13, "title": "Grid technician placements", "category": 1, "description": "Fund supervised placements for recently qualified utility technicians.", "sectorId": "UTL", "spending": 0.46, "demandGrowth": 0.01, "capacityChange": 0.048, "importSupplyChange": 0},
+        {"id": 14, "title": "Return-to-work services", "category": 1, "description": "Commission job coaching and transport for people returning to work after a long absence.", "sectorId": "OTH", "spending": 0.62, "demandGrowth": 0.021, "capacityChange": 0.017, "importSupplyChange": 0},
+        {"id": 15, "title": "Public accounting placements", "category": 1, "description": "Hire trainee bookkeepers to clear the backlog in provincial service offices.", "sectorId": "PUB", "spending": 0.33, "demandGrowth": 0.013, "capacityChange": 0.025, "importSupplyChange": 0},
+        {"id": 16, "title": "Quarry equipment training", "category": 1, "description": "Pay for maintenance training while quarry crews work through existing orders.", "sectorId": "EXT", "spending": 0.51, "demandGrowth": 0.012, "capacityChange": 0.041, "importSupplyChange": 0},
+        {"id": 17, "title": "Priority grain unloading", "category": 2, "description": "Reserve auxiliary unloading windows for inbound grain at South Quay.", "sectorId": "AGR", "spending": 0.32, "demandGrowth": 0.003, "capacityChange": 0, "importSupplyChange": 0.24},
+        {"id": 18, "title": "Pooled materials shipments", "category": 2, "description": "Consolidate small inbound shipments so suppliers can fill more of Lydora’s materials orders.", "sectorId": "EXT", "spending": 0.47, "demandGrowth": 0.005, "capacityChange": 0, "importSupplyChange": 0.29},
+        {"id": 19, "title": "Machine parts clearing desk", "category": 2, "description": "Open a temporary clearance desk for factory parts already waiting at the quay.", "sectorId": "MAN", "spending": 0.55, "demandGrowth": 0.008, "capacityChange": 0, "importSupplyChange": 0.32},
+        {"id": 20, "title": "Winter fuel landing slots", "category": 2, "description": "Rent spare landing slots for imported fuel and power equipment.", "sectorId": "UTL", "spending": 0.73, "demandGrowth": 0.005, "capacityChange": 0, "importSupplyChange": 0.37},
+        {"id": 21, "title": "Domestic grain preference", "category": 2, "description": "Favor local grain in public orders while reducing the import space available to millers.", "sectorId": "AGR", "spending": 0.13, "demandGrowth": 0.018, "capacityChange": 0, "importSupplyChange": -0.19},
+        {"id": 22, "title": "Local parts procurement", "category": 2, "description": "Switch public repair orders to Lydoran parts at the cost of fewer inbound parts slots.", "sectorId": "MAN", "spending": 0.25, "demandGrowth": 0.022, "capacityChange": 0.018, "importSupplyChange": -0.15},
+        {"id": 23, "title": "Reserve extraction contracts", "category": 2, "description": "Reserve part of the construction materials market for domestic quarries.", "sectorId": "EXT", "spending": 0.27, "demandGrowth": 0.016, "capacityChange": 0.012, "importSupplyChange": -0.12},
+        {"id": 24, "title": "Joint utility purchasing", "category": 2, "description": "Combine utility orders so importers can fill more of them in a single shipment.", "sectorId": "UTL", "spending": 0.49, "demandGrowth": 0.011, "capacityChange": 0, "importSupplyChange": 0.21},
+        {"id": 25, "title": "Staple food vouchers", "category": 3, "description": "Issue vouchers for staple foods bought from local retailers.", "sectorId": "AGR", "spending": 0.71, "demandGrowth": 0.035, "capacityChange": 0, "importSupplyChange": 0},
+        {"id": 26, "title": "Heating bill credit", "category": 3, "description": "Credit household heating bills for the month, raising utility demand.", "sectorId": "UTL", "spending": 0.66, "demandGrowth": 0.034, "capacityChange": 0, "importSupplyChange": 0},
+        {"id": 27, "title": "Home insulation rebates", "category": 3, "description": "Reimburse part of the cost of draft sealing and roof insulation.", "sectorId": "CON", "spending": 0.91, "demandGrowth": 0.032, "capacityChange": 0.02, "importSupplyChange": 0},
+        {"id": 28, "title": "School equipment vouchers", "category": 3, "description": "Help families buy locally assembled school equipment.", "sectorId": "MAN", "spending": 0.53, "demandGrowth": 0.024, "capacityChange": 0, "importSupplyChange": 0},
+        {"id": 29, "title": "Market bus fare credit", "category": 3, "description": "Offer fare credits on routes to district markets and job centers.", "sectorId": "TRD", "spending": 0.39, "demandGrowth": 0.02, "capacityChange": 0, "importSupplyChange": 0},
+        {"id": 30, "title": "Respite care vouchers", "category": 3, "description": "Commission short care sessions that give family carers time to work or rest.", "sectorId": "OTH", "spending": 0.79, "demandGrowth": 0.03, "capacityChange": 0.013, "importSupplyChange": 0},
+        {"id": 31, "title": "Household debt clinics", "category": 3, "description": "Open temporary appointments for households renegotiating their bills.", "sectorId": "PUB", "spending": 0.35, "demandGrowth": 0.01, "capacityChange": 0.016, "importSupplyChange": 0},
+        {"id": 32, "title": "Neighborhood tool lending", "category": 3, "description": "Support repair clubs that share tools and train residents in basic maintenance.", "sectorId": "OTH", "spending": 0.31, "demandGrowth": 0.009, "capacityChange": 0.028, "importSupplyChange": 0},
+        {"id": 33, "title": "Digitize permit backlogs", "category": 4, "description": "Bring in records clerks and order scanning services to clear older permit applications.", "sectorId": "PUB", "spending": 0.59, "demandGrowth": 0.006, "capacityChange": 0.074, "importSupplyChange": 0},
+        {"id": 34, "title": "Keep clinics open longer", "category": 4, "description": "Commission extra appointment sessions in Harbor District and Cedar Basin.", "sectorId": "PUB", "spending": 0.83, "demandGrowth": 0.028, "capacityChange": 0.045, "importSupplyChange": 0},
+        {"id": 35, "title": "Repair local school roofs", "category": 4, "description": "Join small school roof contracts so builders can schedule the work together.", "sectorId": "CON", "spending": 0.77, "demandGrowth": 0.027, "capacityChange": 0.015, "importSupplyChange": 0},
+        {"id": 36, "title": "Rural culvert clearing", "category": 4, "description": "Clear roadside culverts so recurring flooding interrupts fewer local jobs.", "sectorId": "CON", "spending": 0.38, "demandGrowth": 0.013, "capacityChange": 0.036, "importSupplyChange": 0},
+        {"id": 37, "title": "Water meter replacement", "category": 4, "description": "Replace faulty meters and give utilities more usable distribution capacity.", "sectorId": "UTL", "spending": 0.54, "demandGrowth": 0.017, "capacityChange": 0.06, "importSupplyChange": 0},
+        {"id": 38, "title": "Accessible market freight", "category": 4, "description": "Order shared delivery slots for market vendors who cannot use the main depot.", "sectorId": "TRD", "spending": 0.45, "demandGrowth": 0.015, "capacityChange": 0.034, "importSupplyChange": 0},
+        {"id": 39, "title": "Library evening sessions", "category": 4, "description": "Contract local instructors for evening sessions at provincial libraries.", "sectorId": "OTH", "spending": 0.22, "demandGrowth": 0.012, "capacityChange": 0.015, "importSupplyChange": 0},
+        {"id": 40, "title": "Public kitchen supply contracts", "category": 4, "description": "Commit municipal kitchens to a month of orders from local growers.", "sectorId": "AGR", "spending": 0.67, "demandGrowth": 0.029, "capacityChange": 0.009, "importSupplyChange": 0}
+    ],
+    "events": [
+        {
+            "id": 1,
+            "title": "Export orders return to Port Lydora",
+            "briefing": "The port authority can clear its backlog with temporary staff or wait for shipping schedules to normalize.",
+            "trigger": 0,
+            "earliestTurn": 1,
+            "threshold": 0.1,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Fund port staffing · 0.80 today", "effects": [
+                    {"headline": "Port authority hires temporary staff", "spending": 0.8, "demandGrowth": 0, "delayMonths": 0},
+                    {"headline": "Port clears delayed shipments", "spending": 0, "demandGrowth": 0.006, "delayMonths": 1}
+                ] },
+                { "id": 2, "label": "Wait for shipping schedules to normalize", "effects": [
+                    {"headline": "Exporters absorb another month of delays", "spending": 0, "demandGrowth": -0.002, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 2,
+            "title": "Retailers report shortages",
+            "briefing": "Shops are carrying less stock than customers want. An emergency purchasing program can steady demand.",
+            "trigger": 1,
+            "earliestTurn": 4,
+            "threshold": 0.6,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Fund emergency purchasing · 0.60 today", "effects": [
+                    {"headline": "Emergency purchasing approved", "spending": 0.6, "demandGrowth": 0.002, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Leave purchasing to retailers", "effects": [
+                    {"headline": "Retailers scale back orders", "spending": 0, "demandGrowth": -0.003, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 3,
+            "title": "West Ridge reopens after the ceasefire",
+            "briefing": "Local businesses can reopen gradually or receive a short recovery grant.",
+            "trigger": 2,
+            "earliestTurn": 4,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Fund a recovery grant · 0.70 today", "effects": [
+                    {"headline": "West Ridge receives recovery funds", "spending": 0.7, "demandGrowth": 0, "delayMonths": 0},
+                    {"headline": "West Ridge businesses restart", "spending": 0, "demandGrowth": 0.004, "delayMonths": 1}
+                ] },
+                { "id": 2, "label": "Reopen on the existing budget", "effects": [
+                    {"headline": "West Ridge begins a gradual reopening", "spending": 0, "demandGrowth": 0, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 4,
+            "title": "Council weighs two repair contracts",
+            "briefing": "Cedar Basin can bundle roof repairs into one grant or let households choose their own builders. The Treasury wants to review whichever route is chosen.",
+            "trigger": 3,
+            "earliestTurn": 2,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Fund a pooled contract", "effects": [
+                    {"headline": "Council funds a pooled contract", "spending": 0.72, "demandGrowth": 0.003, "delayMonths": 0},
+                    {"headline": "Builders tally pooled work", "spending": 0, "demandGrowth": 0, "delayMonths": 1, "followUpEventId": 25}
+                ] },
+                { "id": 2, "label": "Switch to household rebates", "effects": [
+                    {"headline": "Residents receive repair rebates", "spending": 0.31, "demandGrowth": 0.001, "delayMonths": 0},
+                    {"headline": "Residents submit repair claims", "spending": 0, "demandGrowth": 0, "delayMonths": 1, "followUpEventId": 26}
+                ] }
+            ]
+        },
+        {
+            "id": 5,
+            "title": "Northshore offers reserved freight space",
+            "briefing": "Northshore can hold a cargo slot for Lydora for a fee. Local traders prefer booking smaller lots on the open market.",
+            "trigger": 3,
+            "earliestTurn": 2,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Reserve the cargo slot", "effects": [
+                    {"headline": "Northshore reserves space for Lydora", "spending": 0.46, "demandGrowth": 0.002, "delayMonths": 0},
+                    {"headline": "Reserved cargo reaches South Quay", "spending": 0, "demandGrowth": 0, "delayMonths": 1, "followUpEventId": 27}
+                ] },
+                { "id": 2, "label": "Leave freight to brokers", "effects": [
+                    {"headline": "Brokers quote spot rates", "spending": 0, "demandGrowth": -0.0015, "delayMonths": 0},
+                    {"headline": "Brokers account for their first deliveries", "spending": 0, "demandGrowth": 0, "delayMonths": 1, "followUpEventId": 28}
+                ] }
+            ]
+        },
+        {
+            "id": 6,
+            "title": "Utility board tests its reserve plan",
+            "briefing": "A week of low output has exposed two choices for the summer reserve. Lydora can hire standby capacity or try a voluntary savings agreement.",
+            "trigger": 3,
+            "earliestTurn": 3,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Pay for standby capacity", "effects": [
+                    {"headline": "Utilities hire standby capacity", "spending": 0.65, "demandGrowth": 0.003, "delayMonths": 0},
+                    {"headline": "Backup units finish their trial", "spending": 0, "demandGrowth": 0, "delayMonths": 1, "followUpEventId": 29}
+                ] },
+                { "id": 2, "label": "Ask large customers to cut demand", "effects": [
+                    {"headline": "Firms agree to voluntary savings", "spending": 0.15, "demandGrowth": -0.002, "delayMonths": 0},
+                    {"headline": "Utilities tally the savings agreement", "spending": 0, "demandGrowth": 0, "delayMonths": 1, "followUpEventId": 30}
+                ] }
+            ]
+        },
+        {
+            "id": 7,
+            "title": "North Farms lenders want a guarantee",
+            "briefing": "Growers need short credit to pay packing crews. A public guarantee keeps more orders moving, while a small shared buying scheme limits the government's exposure.",
+            "trigger": 3,
+            "earliestTurn": 3,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Guarantee growers' loans", "effects": [
+                    {"headline": "Growers retain their packing crews", "spending": 0.6, "demandGrowth": 0.005, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Fund a smaller buying pool", "effects": [
+                    {"headline": "Growers share purchasing orders", "spending": 0.24, "demandGrowth": 0.001, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 8,
+            "title": "The auditor flags a monthly deficit",
+            "briefing": "The audit office wants a public reply to the latest deficit. Pausing discretionary orders saves room in the accounts but slows the suppliers waiting for them.",
+            "trigger": 7,
+            "earliestTurn": 4,
+            "threshold": 0.1,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Freeze new discretionary orders", "effects": [
+                    {"headline": "Suppliers postpone discretionary work", "spending": 0, "demandGrowth": -0.004, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Publish a staged review", "effects": [
+                    {"headline": "Treasury funds an independent review", "spending": 0.27, "demandGrowth": 0.0008, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 9,
+            "title": "Trade halls ask to extend opening hours",
+            "briefing": "Port Lydora merchants can pay for extra loading shifts themselves, or the government can share the cost to bring forward more orders.",
+            "trigger": 3,
+            "earliestTurn": 4,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Co-fund evening loading shifts", "effects": [
+                    {"headline": "Trade halls add evening shifts", "spending": 0.43, "demandGrowth": 0.0038, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Let merchants cover extra shifts", "effects": [
+                    {"headline": "Merchants open fewer evening bays", "spending": 0, "demandGrowth": 0.0006, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 10,
+            "title": "A lenders' roundtable requests a debt plan",
+            "briefing": "Rising public debt has prompted a request for clearer spending plans. A commissioned review can retain supplier confidence while a temporary freeze is cheaper.",
+            "trigger": 5,
+            "earliestTurn": 5,
+            "threshold": 120,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Commission a public debt review", "effects": [
+                    {"headline": "Treasury publishes a review timetable", "spending": 0.35, "demandGrowth": 0.002, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Suspend discretionary tenders", "effects": [
+                    {"headline": "New public tenders are suspended", "spending": 0, "demandGrowth": -0.0034, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 11,
+            "title": "Apprentices wait for placements",
+            "briefing": "Training colleges in Harbor District can place apprentices through a paid manufacturing scheme or run a smaller matching service.",
+            "trigger": 3,
+            "earliestTurn": 5,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Pay for workshop placements", "effects": [
+                    {"headline": "Workshops take on apprentices", "spending": 0.53, "demandGrowth": 0.0042, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Open a placement desk", "effects": [
+                    {"headline": "Colleges open a matching desk", "spending": 0.18, "demandGrowth": 0.0014, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 12,
+            "title": "Slate Hills quarry access road floods",
+            "briefing": "Carriers can wait for water to clear or use a temporary route through the old market yard. Fewer deliveries means less work for the rest of the district.",
+            "trigger": 3,
+            "earliestTurn": 5,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Lease the temporary route", "effects": [
+                    {"headline": "Heavy deliveries use the market yard", "spending": 0.49, "demandGrowth": 0.0026, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Wait for the access road", "effects": [
+                    {"headline": "Quarries reduce deliveries", "spending": 0, "demandGrowth": -0.0028, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 13,
+            "title": "Retail group proposes a shared order book",
+            "briefing": "Independent shops have enough combined demand for a single wholesale order. A matching grant would help set it up faster.",
+            "trigger": 3,
+            "earliestTurn": 6,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Match startup contributions", "effects": [
+                    {"headline": "Retailers make a joint wholesale order", "spending": 0.41, "demandGrowth": 0.0033, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Offer municipal meeting space", "effects": [
+                    {"headline": "Shops negotiate without a grant", "spending": 0.08, "demandGrowth": 0.0009, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 14,
+            "title": "Clinics in Cedar Basin report long waits",
+            "briefing": "Cedar Basin can buy extra appointments or move staff from quieter sessions. Either choice has a cost for the households using those services.",
+            "trigger": 3,
+            "earliestTurn": 6,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Buy extra clinic sessions", "effects": [
+                    {"headline": "Cedar Basin expands appointments", "spending": 0.57, "demandGrowth": 0.0036, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Rearrange existing sessions", "effects": [
+                    {"headline": "Other clinics release part of their capacity", "spending": 0.12, "demandGrowth": -0.0012, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 15,
+            "title": "Eastmark trial shipments exceed forecasts",
+            "briefing": "Import agents ask whether to pay for short-term inspection staff or slow the inspection queue while normal staffing catches up.",
+            "trigger": 3,
+            "earliestTurn": 7,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Fund temporary inspection staff", "effects": [
+                    {"headline": "Eastmark shipments clear on time", "spending": 0.44, "demandGrowth": 0.0041, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Stretch out inspection slots", "effects": [
+                    {"headline": "Inspection queues delay deliveries", "spending": 0, "demandGrowth": -0.0021, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 16,
+            "title": "Town library asks to keep evening classes",
+            "briefing": "River Plain libraries can continue practical evening courses or share fewer sessions between branches.",
+            "trigger": 3,
+            "earliestTurn": 7,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Keep all evening classes", "effects": [
+                    {"headline": "Branches renew instructor contracts", "spending": 0.34, "demandGrowth": 0.0023, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Rotate courses between branches", "effects": [
+                    {"headline": "Libraries share evening instructors", "spending": 0.11, "demandGrowth": 0.0007, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 17,
+            "title": "Employers request a district jobs fair",
+            "briefing": "Local employment offices want a joint fair to match people with shifts. A public venue reaches more workers, but employers could run a smaller fair themselves.",
+            "trigger": 6,
+            "earliestTurn": 8,
+            "threshold": 0.025,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Rent the district exhibition hall", "effects": [
+                    {"headline": "The jobs fair books the exhibition hall", "spending": 0.52, "demandGrowth": 0.0035, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Let employers run local fairs", "effects": [
+                    {"headline": "Employers arrange smaller fairs", "spending": 0.1, "demandGrowth": 0.0005, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 18,
+            "title": "River Plain haulers submit winter routes",
+            "briefing": "Haulers can cover all outlying towns if the government pays for extra trips. Leaving routes unchanged keeps costs down but reduces autumn orders.",
+            "trigger": 3,
+            "earliestTurn": 8,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Fund additional routes", "effects": [
+                    {"headline": "Haulers add outlying stops", "spending": 0.47, "demandGrowth": 0.0031, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Keep the regular timetable", "effects": [
+                    {"headline": "Outlying towns delay orders", "spending": 0, "demandGrowth": -0.0017, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 19,
+            "title": "Local manufacturers request a joint showroom",
+            "briefing": "Manufacturers propose leasing a shared showroom for Eastmark buyers. A modest public contribution would bring the opening forward.",
+            "trigger": 3,
+            "earliestTurn": 9,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Share the showroom lease", "effects": [
+                    {"headline": "Manufacturers lease the waterfront showroom", "spending": 0.58, "demandGrowth": 0.0046, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Let manufacturers rent later", "effects": [
+                    {"headline": "Manufacturers wait for a cheaper lease", "spending": 0, "demandGrowth": 0.0004, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 20,
+            "title": "Autumn construction bids come in high",
+            "briefing": "Municipal buyers can split a high-priced building contract and start part of it now, or reopen bids and lose the current building window.",
+            "trigger": 3,
+            "earliestTurn": 9,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Approve a smaller contract", "effects": [
+                    {"headline": "Municipal buyers commission the first phase", "spending": 0.45, "demandGrowth": 0.0027, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Return the project to tender", "effects": [
+                    {"headline": "Builders defer the autumn contract", "spending": 0, "demandGrowth": -0.0022, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 21,
+            "title": "The winter school meal order is due",
+            "briefing": "Kitchen operators ask for a larger advance order from local growers. It would stabilize deliveries but commits more of the final budget.",
+            "trigger": 3,
+            "earliestTurn": 10,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Pay for a larger advance order", "effects": [
+                    {"headline": "Kitchen operators reserve winter stock", "spending": 0.65, "demandGrowth": 0.004, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Order only the usual quantity", "effects": [
+                    {"headline": "Kitchens keep their usual orders", "spending": 0.19, "demandGrowth": 0.0008, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 22,
+            "title": "A waterfront depot lease expires",
+            "briefing": "South Quay's depot operator can renew if the city helps pay for repairs. A short extension would keep part of the depot open for less.",
+            "trigger": 3,
+            "earliestTurn": 10,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Renew the lease and fund repairs", "effects": [
+                    {"headline": "The depot renews its lease", "spending": 0.59, "demandGrowth": 0.0039, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Purchase a short extension", "effects": [
+                    {"headline": "South Quay keeps part of the depot open", "spending": 0.22, "demandGrowth": 0.001, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 23,
+            "title": "Treasury receives year-end service invoices",
+            "briefing": "Several suppliers would accept payment next year. Clearing invoices now supports local orders, while deferring settlement helps this month's accounts.",
+            "trigger": 3,
+            "earliestTurn": 11,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Clear the outstanding invoices", "effects": [
+                    {"headline": "Treasury pays service suppliers", "spending": 0.77, "demandGrowth": 0.0043, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Agree on deferred settlement", "effects": [
+                    {"headline": "Suppliers defer new orders", "spending": 0, "demandGrowth": -0.0026, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 24,
+            "title": "The capital holds a year-end market",
+            "briefing": "The capital's traders want help renting a covered venue. They can instead hold a smaller market in district halls.",
+            "trigger": 3,
+            "earliestTurn": 11,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Lease the covered venue", "effects": [
+                    {"headline": "Capital traders open the covered market", "spending": 0.5, "demandGrowth": 0.0034, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Let district halls host smaller markets", "effects": [
+                    {"headline": "District halls host local stalls", "spending": 0.12, "demandGrowth": 0.0012, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 25,
+            "title": "The pooled repair contract submits a change order",
+            "briefing": "Surveyors found another block that could be repaired while crews are already in Cedar Basin. Adding it now is cheaper than paying crews to return later.",
+            "trigger": 4,
+            "earliestTurn": 4,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Extend the pooled contract", "effects": [
+                    {"headline": "Pooled crews take the extra block", "spending": 0.44, "demandGrowth": 0.0034, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Close the contract as agreed", "effects": [
+                    {"headline": "Council closes the pooled contract", "spending": 0, "demandGrowth": -0.001, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 26,
+            "title": "Households appeal the rebate limits",
+            "briefing": "Cedar Basin is receiving small repair claims that fell outside the original rebate rules. The council can reopen claims or retain the published limit.",
+            "trigger": 4,
+            "earliestTurn": 4,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Reopen claims for one month", "effects": [
+                    {"headline": "Council pays the remaining repair claims", "spending": 0.29, "demandGrowth": 0.0024, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Retain the published limit", "effects": [
+                    {"headline": "Some households postpone repairs", "spending": 0, "demandGrowth": -0.0012, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 27,
+            "title": "The reserved freight slot has spare room",
+            "briefing": "Local exporters can make the most of the return sailing if the port helps them consolidate their cargo before departure.",
+            "trigger": 4,
+            "earliestTurn": 4,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Consolidate the return cargo", "effects": [
+                    {"headline": "Exporters share the return sailing", "spending": 0.36, "demandGrowth": 0.004, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Leave room available to the carrier", "effects": [
+                    {"headline": "The carrier sells the remaining slots", "spending": 0, "demandGrowth": 0.0007, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 28,
+            "title": "Spot freight rates push up costs",
+            "briefing": "The brokers booked several smaller lots, but their rates were higher than expected. A short rebate keeps merchants buying while they renegotiate.",
+            "trigger": 4,
+            "earliestTurn": 4,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Share the extra freight cost", "effects": [
+                    {"headline": "Merchants receive a freight rebate", "spending": 0.33, "demandGrowth": 0.0022, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Leave the cost with brokers", "effects": [
+                    {"headline": "Brokers cut the next set of orders", "spending": 0, "demandGrowth": -0.0027, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 29,
+            "title": "Standby utilities offer to renew",
+            "briefing": "The utility trial delivered its reserve. The board can rent the equipment for another month or release it to avoid a repeat charge.",
+            "trigger": 4,
+            "earliestTurn": 5,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Rent the reserve for another month", "effects": [
+                    {"headline": "Utilities renew their reserve contract", "spending": 0.48, "demandGrowth": 0.003, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Release the standby equipment", "effects": [
+                    {"headline": "Utilities return to their usual capacity", "spending": 0, "demandGrowth": -0.0007, "delayMonths": 0}
+                ] }
+            ]
+        },
+        {
+            "id": 30,
+            "title": "The savings agreement has uneven uptake",
+            "briefing": "Big customers cut utility use, but smaller firms stayed on their old schedules. A targeted credit could broaden their participation.",
+            "trigger": 4,
+            "earliestTurn": 5,
+            "threshold": 0,
+            "cooldownMonths": 24,
+            "options": [
+                { "id": 1, "label": "Pay for small-firm participation", "effects": [
+                    {"headline": "More firms sign the savings agreement", "spending": 0.26, "demandGrowth": 0.0019, "delayMonths": 0}
+                ] },
+                { "id": 2, "label": "Keep the voluntary agreement", "effects": [
+                    {"headline": "Usage remains below normal", "spending": 0, "demandGrowth": -0.0011, "delayMonths": 0}
+                ] }
+            ]
+        }
+    ]
+}

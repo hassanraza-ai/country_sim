@@ -128,14 +128,16 @@ internal static class CampaignMetrics
     private static void AddBudget(ImmutableArray<MetricReading>.Builder readings, MonthlyReport current, MonthlyReport? previous)
     {
         double incomeTax = current.Revenue - current.TariffRevenue;
-        double operatingSpending = current.Spending - current.EventSpending - current.ConflictSpending;
+        double operatingSpending = current.Spending - current.EventSpending - current.ConflictSpending - current.PolicySpending;
         double oldIncomeTax = previous is null ? 0 : previous.Revenue - previous.TariffRevenue;
-        double oldOperatingSpending = previous is null ? 0 : previous.Spending - previous.EventSpending - previous.ConflictSpending;
+        double oldOperatingSpending = previous is null ? 0 :
+            previous.Spending - previous.EventSpending - previous.ConflictSpending - previous.PolicySpending;
         ImmutableArray<MetricContributor> revenue = [
             new("Income tax", incomeTax - oldIncomeTax),
             new("Import duties", current.TariffRevenue - (previous?.TariffRevenue ?? 0))];
         ImmutableArray<MetricContributor> spending = [
             new("Operating spending", operatingSpending - oldOperatingSpending),
+            new("Policy spending", current.PolicySpending - (previous?.PolicySpending ?? 0)),
             new("Event spending", current.EventSpending - (previous?.EventSpending ?? 0)),
             new("Extra conflict supplies", current.ConflictSpending - (previous?.ConflictSpending ?? 0))];
 

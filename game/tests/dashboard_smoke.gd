@@ -152,10 +152,27 @@ func _run() -> void:
     if screens.current_tab != 3 or not policy.is_visible_in_tree():
         fail("The budget screen could not navigate to the policy list.")
         return
+    var programs: OptionButton = dashboard.get_node("%ProgramPicker")
+    var program_details: Label = dashboard.get_node("%ProgramDetails")
+    var selectable_programs := 0
+    for index in range(programs.item_count):
+        if not programs.is_item_separator(index) and programs.get_item_id(index) > 0:
+            selectable_programs += 1
+    var repair_index := programs.get_item_index(1)
+    if not programs.is_visible_in_tree() or selectable_programs != 40 or repair_index < 0:
+        fail("The policy screen did not offer all forty programs.")
+        return
+    programs.select(repair_index)
+    programs.item_selected.emit(repair_index)
+    if not ("North Farms" in program_details.text and "0.41 spending" in program_details.text and "capacity" in program_details.text):
+        fail("The selected program did not show its description, cost, and effect.")
+        return
 
     screens.current_tab = 4
     await get_tree().process_frame
     var event_choice: OptionButton = dashboard.get_node("%EventChoice")
+    var event_picker: OptionButton = dashboard.get_node("%EventPicker")
+    var event_impact: Label = dashboard.get_node("%EventImpact")
     var open_event: Button = dashboard.get_node("%OpenEvent")
     var queue_event: Button = dashboard.get_node("%QueueEvent")
     var close_event: Button = dashboard.get_node("%CancelEvent")
@@ -189,6 +206,9 @@ func _run() -> void:
     var february_report := report.text
     var february_trade := trade.text
     var february_ai := country_details.text
+    if not ("Grain dryer repairs" in february_report and "Policy spending  0.41" in budget.text) or programs.get_selected_id() != 0:
+        fail("The funded program did not settle once in the monthly report and budget.")
+        return
     save.pressed.emit()
     if status.text != "Campaign saved.":
         fail("The dashboard could not replace its manual save.")
@@ -218,7 +238,7 @@ func _run() -> void:
     if status.text != "Loaded the previous save." or overview.text != february_overview:
         fail("The dashboard did not recover the previous save.")
         return
-    if report.text != january_report or economy.text != february_economy or policy.selected != 2 or trade.text != january_trade or tariff.selected != 1:
+    if report.text != january_report or economy.text != february_economy or policy.selected != 2 or trade.text != january_trade or tariff.selected != 1 or programs.get_selected_id() != 1:
         fail("The recovered campaign did not restore the report and the queued policy.")
         return
 
@@ -236,6 +256,22 @@ func _run() -> void:
 
     var conflict_order: OptionButton = dashboard.get_node("%ConflictOrder")
     var conflict: Label = dashboard.get_node("%ConflictDetails")
+    var council_index := -1
+    for index in range(event_picker.item_count):
+        if event_picker.get_item_text(index) == "Council weighs two repair contracts":
+            council_index = index
+            break
+    if council_index < 0:
+        fail("The council repair event did not reach the inbox.")
+        return
+    event_picker.select(council_index)
+    open_event.pressed.emit()
+    event_choice.select(1)
+    event_choice.item_selected.emit(1)
+    if not ("0.72 spending" in event_impact.text and "follow-up briefing" in event_impact.text):
+        fail("The event choice did not preview the cost and follow-up.")
+        return
+    queue_event.pressed.emit()
     end_month.pressed.emit()
     if not "Port clears delayed shipments" in newspaper.text:
         fail("The scheduled port effect did not reach the newspaper.")
@@ -248,6 +284,9 @@ func _run() -> void:
     end_month.pressed.emit()
     if not ("30 days resolved" in conflict.text and "Supply delivered 120 / 120" in conflict.text):
         fail("The funded supply order did not resolve April as expected.")
+        return
+    if not "The pooled repair contract submits a change order" in newspaper.text or "Households appeal the rebate limits" in newspaper.text:
+        fail("The council decision did not produce the selected follow-up branch.")
         return
 
     conflict_order.select(2)

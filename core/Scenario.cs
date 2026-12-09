@@ -25,16 +25,13 @@ internal sealed record Scenario(
     EventDefinition[] Events)
 {
     [JsonIgnore]
-    public CampaignEvents EventCatalog { get; } = new(Events);
+    public CampaignEvents EventCatalog { get; } = new(Events, DurationMonths);
 
     public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
 
     private static Scenario LoadHarborRecovery()
     {
-        using var stream = typeof(Scenario).Assembly.GetManifestResourceStream("Sovereign.HarborRecovery.json")
-            ?? throw new InvalidOperationException("The Harbor Recovery scenario is missing.");
-        var scenario = JsonSerializer.Deserialize(stream, ScenarioJsonContext.Default.Scenario)
-            ?? throw new InvalidOperationException("The Harbor Recovery scenario is empty.");
+        var scenario = LoadResource("Sovereign.HarborRecovery.json", ScenarioJsonContext.Default.Scenario);
         scenario.World.Validate(scenario.Trade);
         var conflict = scenario.Conflict;
         if (!scenario.World.ExpandedProvinces.Any(province => province.Id == conflict.ProvinceId &&
@@ -49,6 +46,15 @@ internal sealed record Scenario(
             throw new InvalidDataException("The scenario contains an invalid conflict theater.");
         return scenario;
     }
+
+    internal static T LoadResource<T>(string name, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
+        where T : class
+    {
+        using var stream = typeof(Scenario).Assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidDataException($"Missing campaign data {name}.");
+        return JsonSerializer.Deserialize(stream, type)
+            ?? throw new InvalidDataException($"Empty campaign data {name}.");
+    }
 }
 
 public sealed record CountryDossier(
@@ -62,4 +68,6 @@ public sealed record DossierReference(
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Scenario))]
 [JsonSerializable(typeof(WorldSnapshot))]
+[JsonSerializable(typeof(BalanceRules))]
+[JsonSerializable(typeof(PolicyContent))]
 internal sealed partial class ScenarioJsonContext : JsonSerializerContext;

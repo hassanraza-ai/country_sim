@@ -18,6 +18,7 @@ public partial class Dashboard : Control
     private OptionButton eventPicker = null!;
     private OptionButton eventChoice = null!;
     private Label eventBriefing = null!;
+    private Label eventImpact = null!;
     private Label newspaper = null!;
     private TabContainer screens = null!;
     private MetricPanel metricPanel = null!;
@@ -35,6 +36,9 @@ public partial class Dashboard : Control
     private OptionButton countryPicker = null!;
     private OptionButton taxPolicy = null!;
     private OptionButton tariffPolicy = null!;
+    private Control programPanel = null!;
+    private OptionButton programPicker = null!;
+    private Label programDetails = null!;
     private Button endMonth = null!;
     private Label saveStatus = null!;
     private SaveSlot saveSlot = null!;
@@ -56,6 +60,8 @@ public partial class Dashboard : Control
         eventPicker = GetNode<OptionButton>("%EventPicker");
         eventChoice = GetNode<OptionButton>("%EventChoice");
         eventBriefing = GetNode<Label>("%EventBriefing");
+        eventImpact = GetNode<Label>("%EventImpact");
+        eventChoice.ItemSelected += _ => RefreshEventImpact();
         newspaper = GetNode<Label>("%Newspaper");
         screens = GetNode<TabContainer>("%Screens");
         metricPanel = GetNode<MetricPanel>("%Why");
@@ -94,6 +100,10 @@ public partial class Dashboard : Control
         countryPicker.ItemSelected += _ => ShowCountry();
         tariffPolicy = GetNode<OptionButton>("%TariffPolicy");
         taxPolicy = GetNode<OptionButton>("%TaxPolicy");
+        programPanel = GetNode<Control>("%ProgramPanel");
+        programPicker = GetNode<OptionButton>("%ProgramPicker");
+        programDetails = GetNode<Label>("%ProgramDetails");
+        programPicker.ItemSelected += _ => ShowProgram();
         endMonth = GetNode<Button>("%EndMonth");
         saveStatus = GetNode<Label>("%SaveStatus");
         saveSlot = new SaveSlot(ProjectSettings.GlobalizePath("user://harbor-recovery.svrn"));
@@ -110,6 +120,7 @@ public partial class Dashboard : Control
         GetNode<Button>("%Save").Pressed += Save;
         GetNode<Button>("%Load").Pressed += Load;
         GetNode<Button>("%Restart").Pressed += Restart;
+        PopulatePrograms();
         Refresh(campaign.World);
 
         if (OS.IsDebugBuild())
@@ -120,6 +131,8 @@ public partial class Dashboard : Control
     {
         var next = campaign.AdvanceMonth(SelectedDecision());
         queuedEvent = null;
+        programPicker.Select(0);
+        ShowProgram();
         Refresh(next);
         taxPolicy.Select(1);
         conflictOrder.Select(0);
@@ -146,6 +159,7 @@ public partial class Dashboard : Control
         {
             var (save, recoveredBackup) = saveSlot.Read();
             campaign = save.Campaign;
+            PopulatePrograms(save.PendingDecision.PolicyId);
             taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingDecision.Tax));
             tariffPolicy.Select(tariffPolicy.GetItemIndex((int)save.PendingDecision.Tariff));
             conflictOrder.Select(conflictOrder.GetItemIndex((int)save.PendingDecision.Conflict));
@@ -171,6 +185,7 @@ public partial class Dashboard : Control
     private void Restart()
     {
         campaign = new Campaign(ScenarioSeed);
+        PopulatePrograms();
         queuedEvent = null;
         decisionOverlay.Hide();
         saveStatus.Text = "";
@@ -212,6 +227,11 @@ public partial class Dashboard : Control
         {
             report.Text += $"\nEvents · Spending {eventReport.EventSpending:F2} · Demand {PercentagePoints(eventReport.EventDemandEffect)}";
         }
+        if (systems.LastReport is { PolicyId: > 0 } settledProgram)
+        {
+            var program = campaign.Policies.Single(item => item.Id == settledProgram.PolicyId);
+            report.Text += $"\nProgram · {program.Title} · Spending {settledProgram.PolicySpending:F2}";
+        }
 
         var economy = systems.Economy;
         economyDetails.Visible = economy is not null;
@@ -243,6 +263,7 @@ public partial class Dashboard : Control
         GetNode<Label>("%TariffHelp").Visible = campaign.SupportsTrade;
         tariffPolicy.Disabled = calendar.IsComplete;
         taxPolicy.Disabled = calendar.IsComplete;
+        programPicker.Disabled = calendar.IsComplete;
         endMonth.Disabled = calendar.IsComplete;
     }
 
@@ -260,7 +281,8 @@ public partial class Dashboard : Control
             Import duties  {month.TariffRevenue:F2}
             Total revenue  {month.Revenue:F2}
 
-            Operating spending  {month.Spending - month.EventSpending - month.ConflictSpending:F2}
+            Operating spending  {month.Spending - month.EventSpending - month.ConflictSpending - month.PolicySpending:F2}
+            Policy spending  {month.PolicySpending:F2}
             Event spending  {month.EventSpending:F2}
             Extra supply spending  {month.ConflictSpending:F2}
             Total spending  {month.Spending:F2}
@@ -275,6 +297,42 @@ public partial class Dashboard : Control
         metricPanel.SelectMetric(id);
         screens.CurrentTab = screens.GetTabIdxFromControl(metricPanel);
         metricPanel.ScrollVertical = 0;
+    }
+
+    private void PopulatePrograms(int pendingId = 0)
+    {
+        programPanel.Visible = !campaign.Policies.IsEmpty;
+        programPicker.Clear();
+        programPicker.AddItem("No additional program", 0);
+        foreach (var category in campaign.Policies.GroupBy(item => item.Category))
+        {
+            programPicker.AddSeparator(category.Key == PolicyCategory.PublicServices ? "Public services" : category.Key.ToString(),
+                -2 - (int)category.Key);
+            foreach (var program in category)
+                programPicker.AddItem(program.Title, program.Id);
+        }
+        programPicker.Select(programPicker.GetItemIndex(pendingId));
+        ShowProgram();
+    }
+
+    private void ShowProgram()
+    {
+        var program = campaign.Policies.FirstOrDefault(item => item.Id == programPicker.GetSelectedId());
+        if (program is null)
+        {
+            programDetails.Text = "Select one program to fund for this turn.";
+            return;
+        }
+
+        string sector = campaign.EconomySnapshot!.Sectors.Single(item => item.Id == program.SectorId).Name;
+        var changes = new List<string> { $"{program.Spending:F2} spending · {sector}" };
+        if (program.DemandGrowth != 0)
+            changes.Add($"{PercentagePoints(program.DemandGrowth)} demand growth");
+        if (program.CapacityChange != 0)
+            changes.Add($"{program.CapacityChange:+0.0%;-0.0%} capacity");
+        if (program.ImportSupplyChange != 0)
+            changes.Add($"{program.ImportSupplyChange:+0.0%;-0.0%} import availability");
+        programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";
     }
 
     private void RefreshEvents(WorldSnapshot snapshot)
@@ -320,8 +378,40 @@ public partial class Dashboard : Control
             eventChoice.AddItem(option.Label, option.Id);
         eventChoice.Select(queuedEvent is { } response && response.InstanceId == id
             ? eventChoice.GetItemIndex(response.OptionId) : 0);
+        RefreshEventImpact();
         decisionOverlay.Show();
         eventChoice.GrabFocus();
+    }
+
+    private void RefreshEventImpact()
+    {
+        var optionId = eventChoice.GetSelectedId();
+        if (optionId == 0)
+        {
+            eventImpact.Text = "The decision stays in the inbox.";
+            return;
+        }
+
+        var world = campaign.World;
+        var item = world.Events!.Inbox.Single(queued => queued.InstanceId == eventPicker.GetSelectedId());
+        var option = campaign.GetEventDefinition(item.DefinitionId).Options.Single(choice => choice.Id == optionId);
+        int monthsRemaining = world.Calendar.DurationMonths - world.Calendar.MonthsResolved;
+        var details = option.Effects.Where(effect => effect.DelayMonths < monthsRemaining)
+            .GroupBy(effect => effect.DelayMonths).OrderBy(group => group.Key).Select(group =>
+            {
+                string timing = group.Key == 0 ? "This turn" : $"{world.Calendar.Month.AddMonths(group.Key):MMMM}";
+                double spending = group.Sum(effect => effect.Spending);
+                double demand = group.Sum(effect => effect.DemandGrowth);
+                var changes = new List<string>();
+                if (spending != 0)
+                    changes.Add($"{spending:F2} spending");
+                if (demand != 0)
+                    changes.Add($"{PercentagePoints(demand)} demand growth");
+                if (group.Any(effect => effect.FollowUpEventId != 0) && group.Key < monthsRemaining - 1)
+                    changes.Add("follow-up briefing");
+                return changes.Count == 0 ? null : $"{timing} · {string.Join(" · ", changes)}";
+            }).OfType<string>();
+        eventImpact.Text = string.Join("\n", details);
     }
 
     private void QueueEvent()
@@ -465,7 +555,7 @@ public partial class Dashboard : Control
 
     private CampaignDecision SelectedDecision() => new(
         (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId(),
-        (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent);
+        (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent, programPicker.GetSelectedId());
 
     private void RefreshTrade(TradeSnapshot? trade)
     {

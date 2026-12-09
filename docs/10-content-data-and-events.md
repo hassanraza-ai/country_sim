@@ -186,7 +186,13 @@ drought → food_prices → urban_unrest → crackdown → international_condemn
 
 ### 3.8 Harbor Recovery event flow
 
-At the end of a turn, stable definition IDs order trigger evaluation against recorded exports, unmet domestic demand, and the theater’s settlement. A qualifying event stays in a selectable inbox until the player picks a response. Responses start a per-definition cooldown and can change spending or demand that month or schedule an effect in a later campaign month. The newspaper records the dated trigger, response, and applied effect. Three scenario entries exercise the system. The vertical-slice content target of thirty events is tracked separately.
+The [Harbor Recovery content pack](../data/content/harbor-recovery-v1.json) contains 30 events and 40 one-month programs. Events enter the inbox through economic and conflict conditions, scheduled briefings, or an earlier response. Every event has at least two responses. The council repairs, freight booking, and utility reserve decisions each lead to one of two follow-up briefings. Spending, demand effects, and follow-up timing appear in the decision preview. The newspaper records triggers, choices, and applied effects.
+
+The Policies screen offers programs for production, employment, trade, households, and public services alongside the core tax and tariff choices. Players can fund one program in a turn. A program charges its stated cost and changes demand, capacity, or import availability in the named sector. The budget and the Why? panel show program spending separately.
+
+The pack declares its content version and its required [balance revision](../data/balance/harbor-recovery-v1.json). That revision holds tax increments, trade distance scaling, AI economic assumptions, and the abstract conflict tuning. Opening values and the sector, voter-group, trade-route, and theater definitions come from the archived [Harbor Recovery scenario](../data/scenarios/harbor-recovery.json). Save rules 9 use content revision 1, while rules 1–8 retain their original inputs, event catalog, and decision layout. Publish tuning changes in a new revision and bind a new save rules version to that revision.
+
+Catalog loading checks counts, duplicate IDs and names, sector and import references, valid ranges, delays, and follow-up references. Follow-up IDs must increase along a chain, which prevents a branch from cycling back to its source. The core suite exercises all 40 programs and every option across the 30 events using reachable campaign states.
 
 ## 4. Narrative & Writing
 

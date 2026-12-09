@@ -50,18 +50,22 @@ internal static class Economy
             sector.OpeningJobsThousands, 100)).ToArray(),
         previousPriceIndex: 100);
 
-    public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth, TradeMonth? trade)
+    public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth,
+        TradeMonth? trade, PolicyDefinition? program)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
         var capacityLimitedOutput = new double[demand.Length];
+        var capacity = new double[demand.Length];
         double laborNeeded = 0;
         for (int index = 0; index < demand.Length; index++)
         {
             SectorDefinition sector = definition.Sectors[index];
-            demand[index] = Round(previous.Sectors[index].Demand * (1 + demandGrowth));
+            var policy = program?.SectorId == sector.Id ? program : null;
+            demand[index] = Round(previous.Sectors[index].Demand * (1 + demandGrowth + (policy?.DemandGrowth ?? 0)));
+            capacity[index] = sector.Capacity * (1 + (policy?.CapacityChange ?? 0));
             double exportOrders = trade?.ExportOrders(sector.Id) ?? 0;
-            capacityLimitedOutput[index] = Math.Min(demand[index] + exportOrders, sector.Capacity);
+            capacityLimitedOutput[index] = Math.Min(demand[index] + exportOrders, capacity[index]);
             laborNeeded += capacityLimitedOutput[index] * sector.JobsPerUnit;
         }
 
@@ -99,6 +103,7 @@ internal static class Economy
             {
                 Demand = demand[index],
                 Output = output,
+                Capacity = capacity[index],
                 JobsThousands = Round(output * sector.JobsPerUnit),
                 PriceIndex = consumerPriceIndex,
                 DomesticPriceIndex = nextDomesticPriceIndex,

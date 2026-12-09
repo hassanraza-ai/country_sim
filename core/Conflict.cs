@@ -44,13 +44,13 @@ internal static class Conflict
         definition.Units.ToImmutableArray(), null, null);
 
     public static ConflictSnapshot Advance(
-        ConflictDefinition definition, ConflictSnapshot theater, DateOnly month, ConflictOrder order)
+        ConflictDefinition definition, ConflictSnapshot theater, DateOnly month, ConflictOrder order, ConflictBalance rules)
     {
         if (theater.Phase == ConflictPhase.Settled || month.Month < definition.OpeningMonth)
             return theater;
 
         bool wantsCeasefire = order == ConflictOrder.SeekCeasefire;
-        if (wantsCeasefire && theater.DaysElapsed >= 14)
+        if (wantsCeasefire && theater.DaysElapsed >= rules.CeasefireDays)
             return theater with
             {
                 Phase = ConflictPhase.Settled,
@@ -79,14 +79,17 @@ internal static class Conflict
             supplyDelivered += delivered;
 
             // Losses count points of fictional unit readiness and are reported by cause.
-            int pressure = RemoveReadiness(units, elapsed, elapsed % 3 == 0 ? 2 : 1);
+            int pressure = RemoveReadiness(units, elapsed,
+                elapsed % rules.PressureInterval == 0 ? rules.IntervalPressure : rules.NormalPressure);
             bool shortage = delivered < definition.DailyDemand;
-            int shortfall = shortage ? RemoveReadiness(units, elapsed + 2, definition.DailyDemand - delivered) : 0;
+            int shortfall = shortage ? RemoveReadiness(units, elapsed + rules.ShortageOffset, definition.DailyDemand - delivered) : 0;
             pressureLoss += pressure;
             shortageLoss += shortfall;
-            morale = Math.Clamp(morale + (shortage ? -2 : elapsed % 5 == 0 ? -1 : 0), 0, 100);
+            int moraleLoss = shortage ? rules.ShortageMoraleLoss :
+                elapsed % rules.MoraleInterval == 0 ? rules.IntervalMoraleLoss : 0;
+            morale = Math.Max(0, morale - moraleLoss);
             if (!shortage)
-                rival--;
+                rival = Math.Max(0, rival - rules.SuppliedResolveLoss);
             days++;
         }
 

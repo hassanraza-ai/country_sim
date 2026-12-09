@@ -292,6 +292,28 @@ autowrap_mode = 2
 theme_override_font_sizes/font_size = 23
 text = "Policies for the next turn"
 
+[node name="ProgramPanel" type="VBoxContainer" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ProgramHeading" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel"]
+layout_mode = 2
+text = "One-month program"
+
+[node name="ProgramPicker" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="ProgramDetails" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 14
+
 [node name="PolicyLabel" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
 layout_mode = 2
 text = "Income tax policy for this month"
@@ -432,6 +454,13 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
 fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="EventImpact" type="Label" parent="DecisionOverlay/Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 14
 
 [node name="Actions" type="HBoxContainer" parent="DecisionOverlay/Center/Card/Content"]
 layout_mode = 2
