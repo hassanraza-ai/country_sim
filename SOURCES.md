@@ -148,3 +148,7 @@ Lydora and its leaders, administrative divisions, opening economy, and in-game p
 | GDP, current U.S. dollars | Albania, 2024 | 27,037,474,263.2977 | The World Bank: World Development Indicators: national statistical organizations and central banks, OECD national accounts and World Bank staff estimates. [Indicator and CC BY 4.0 notice](https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=AL) · [API observation](https://api.worldbank.org/v2/country/ALB/indicator/NY.GDP.MKTP.CD?date=2024&format=json) |
 
 The December 9, 2026 audit checked both indicator IDs, the `ALB` country code, the observation year, units, and the CC BY 4.0 notices. Both observations are published WDI values. The 12 fictional province populations reconcile to Lydora’s opening population of 2,100,000. [World Bank dataset terms](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Scenario data](data/scenarios/harbor-recovery.json)
+
+## 9. Harbor Recovery portrait assets
+
+The ten portraits depict original fictional characters. They were made for the game using the built-in image generation tool. The cast, saved locations, and prompts are recorded in the [portrait notes](docs/harbor-portraits.md).

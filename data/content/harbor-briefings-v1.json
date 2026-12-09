@@ -1,0 +1,524 @@
+{
+    "version": 1,
+    "minimumCrisisGap": 2,
+    "inboxLimit": 8,
+    "characters": [
+        {"id": "mira-venn", "name": "Mira Venn", "role": "Prime minister", "biography": "A former provincial administrator, Venn measures the recovery in jobs restored and budgets voters can understand."},
+        {"id": "oren-vale", "name": "Oren Vale", "role": "Opposition leader", "biography": "Vale leads the Reform Alliance and presses ministers to publish the costs of their promises."},
+        {"id": "nera-sol", "name": "Nera Sol", "role": "Treasury secretary", "biography": "Sol runs the monthly accounts and warns the cabinet when repeated deficits are becoming a debt problem."},
+        {"id": "ilan-keir", "name": "Ilan Keir", "role": "Port director", "biography": "Keir manages Port Lydora’s berths and coordinates the freight timetables traders depend on."},
+        {"id": "leena-daro", "name": "Leena Daro", "role": "Labor representative", "biography": "Daro represents warehouse and factory workers. He puts reliable shifts ahead of headline growth."},
+        {"id": "ada-maret", "name": "Ada Maret", "role": "Public-health commissioner", "biography": "Maret coordinates district clinics and tracks how delays in staffing and supplies affect appointments."},
+        {"id": "tomas-ord", "name": "Tomas Ord", "role": "Grid engineer", "biography": "Ord keeps the coastal distribution grid running and reports where limited capacity constrains businesses."},
+        {"id": "samira-renn", "name": "Samira Renn", "role": "Foreign affairs envoy", "biography": "Renn negotiates with Northshore and Eastmark and keeps the cabinet informed of the terms each partner requires."},
+        {"id": "elias-morn", "name": "Elias Morn", "role": "West Ridge mediator", "biography": "A former council clerk, Morn carries civilian concerns into negotiations over the district’s reopening."},
+        {"id": "lale-arven", "name": "Lale Arven", "role": "Herald editor", "biography": "Arven edits the Lydora Herald, giving cabinet decisions, delayed consequences, and official figures their own space."}
+    ],
+    "hints": [
+        {"id": 1, "title": "Start with the monthly accounts", "characterId": "nera-sol", "signal": 1, "threshold": 0, "advice": "Open Budget to see the starting debt. After your first turn, compare income tax and duties with operating and program spending."},
+        {"id": 2, "title": "Decisions wait in the inbox", "characterId": "mira-venn", "signal": 2, "threshold": 0, "advice": "Read a briefing, inspect the cost and timing of a choice, then queue your response before ending the turn."},
+        {"id": 3, "title": "A deficit adds to debt", "characterId": "nera-sol", "signal": 3, "threshold": 0.05, "advice": "If spending exceeds revenue, the difference raises public debt. Check the budget balance in Why? to see which lines moved it."},
+        {"id": 4, "title": "Watch recurring costs", "characterId": "nera-sol", "signal": 4, "threshold": 125, "advice": "High public debt makes repeated spending harder to sustain. Compare program, event, and diplomatic costs before committing more."},
+        {"id": 5, "title": "Check the consumer basket", "characterId": "ada-maret", "signal": 5, "threshold": 0.004, "advice": "Monthly inflation reflects changes in prices across the consumer basket. Select it in Why? to see which sectors drove the rate."},
+        {"id": 6, "title": "Look for constrained hiring", "characterId": "leena-daro", "signal": 6, "threshold": 0.04, "advice": "A demand boost can help sectors with room to grow. Check employment by sector and the output-to-capacity figures in Nation."},
+        {"id": 7, "title": "Imports can ease shortages", "characterId": "ilan-keir", "signal": 7, "threshold": 0.15, "advice": "See Trade before raising tariffs. Higher duties can collect revenue, but the resulting import costs can leave more demand unmet."},
+        {"id": 8, "title": "Read the supply report", "characterId": "elias-morn", "signal": 8, "threshold": 0, "advice": "During the West Ridge dispute, compare supply delivered with supply needed. A ceasefire is available through Policies once talks can succeed."},
+        {"id": 9, "title": "Reopening brings decisions", "characterId": "elias-morn", "signal": 9, "threshold": 0, "advice": "A settlement closes the dispute. Check the inbox for recovery options, then compare their timing and cost."},
+        {"id": 10, "title": "Build trust before proposing terms", "characterId": "samira-renn", "signal": 10, "threshold": 0, "advice": "Use Foreign to compare trust and relations. A visit or aid can make a partner more willing to sign an agreement at a later summit."},
+        {"id": 11, "title": "Sanctions have a trade cost", "characterId": "samira-renn", "signal": 11, "threshold": 0, "advice": "Sanctions restrict trade in both directions. Check their expiry date before assuming new shipments can resume."},
+        {"id": 12, "title": "Spend your campaigning credits carefully", "characterId": "oren-vale", "signal": 12, "threshold": 0, "advice": "Campaign actions share one credit pool for the final three turns. Compare which voter groups each action reaches before committing."},
+        {"id": 13, "title": "Count seats before choosing a partner", "characterId": "oren-vale", "signal": 13, "threshold": 0, "advice": "A coalition needs a majority. Read the proposed partner’s commitment before confirming the handover."},
+        {"id": 14, "title": "Review the handover", "characterId": "mira-venn", "signal": 14, "threshold": 0, "advice": "The Vote tab records the government formed after the election. Save the campaign if you want to keep the final agreement."},
+        {"id": 15, "title": "Check when an agreement starts", "characterId": "samira-renn", "signal": 15, "threshold": 0, "advice": "An agreement signed this month takes effect next turn. Read its dates and check the budget for any recurring dues."},
+        {"id": 16, "title": "Output and capacity answer different questions", "characterId": "tomas-ord", "signal": 0, "threshold": 0, "advice": "Output is what sectors produced. Capacity is what their equipment could produce before other limits such as hiring."},
+        {"id": 17, "title": "Compare policy costs before spending", "characterId": "nera-sol", "signal": 0, "threshold": 0, "advice": "Policies previews each program’s cost and effect. You can fund one program per month alongside the tax and tariff choices."},
+        {"id": 18, "title": "Follow a delayed result", "characterId": "lale-arven", "signal": 0, "threshold": 0, "advice": "Open the Herald archive to trace a briefing, its chosen response, and any result reported in a later edition."},
+        {"id": 19, "title": "Separate approval from the vote", "characterId": "oren-vale", "signal": 0, "threshold": 0, "advice": "Government approval tracks the governing record. Coalition choices depend on seats from the election, which also reflects campaign activity."},
+        {"id": 20, "title": "Keep an opening comparison", "characterId": "leena-daro", "signal": 0, "threshold": 0, "advice": "In Why?, select Opening position when available to compare the current reading with where the campaign started."}
+    ],
+    "glossary": [
+        {"term": "Approval", "category": "Politics", "definition": "The share of national support measured from the government’s record across Lydora’s voter groups."},
+        {"term": "Bilateral trade", "category": "Trade", "definition": "Imports and exports exchanged between two countries."},
+        {"term": "Budget balance", "category": "Economy", "definition": "Revenue minus spending for a settled month. A deficit increases public debt."},
+        {"term": "Campaign credits", "category": "Politics", "definition": "A limited pool used to fund outreach in the three turns before the December election."},
+        {"term": "Capacity", "category": "Economy", "definition": "The upper bound on what a sector can produce before labor and other constraints are applied."},
+        {"term": "Caretaker government", "category": "Politics", "definition": "The outgoing government remaining temporarily in office when no replacement can secure a majority."},
+        {"term": "Ceasefire", "category": "Conflict", "definition": "An agreement that ends active hostilities in the West Ridge dispute."},
+        {"term": "Coalition", "category": "Politics", "definition": "Two or more parties that agree to govern together with enough seats to form a majority."},
+        {"term": "Consumer price index", "category": "Economy", "definition": "A measure of consumer prices that weights sectors by their share of the household basket."},
+        {"term": "Cooldown", "category": "Events", "definition": "A period during which the same event cannot enter the inbox again."},
+        {"term": "Crisis", "category": "Events", "definition": "An urgent briefing chosen by the crisis director when conditions and pacing allow it."},
+        {"term": "Cultural agreement", "category": "Diplomacy", "definition": "A treaty that funds joint exchanges, building trust and supporting domestic demand."},
+        {"term": "Demand", "category": "Economy", "definition": "The amount households, firms, and other buyers want to purchase."},
+        {"term": "Diplomatic dispatch", "category": "Diplomacy", "definition": "A report on the outcome of Lydora’s latest diplomatic order."},
+        {"term": "Domestic demand", "category": "Economy", "definition": "Demand from buyers within Lydora."},
+        {"term": "Duties", "category": "Trade", "definition": "Tax revenue collected on imported goods."},
+        {"term": "Election", "category": "Politics", "definition": "The December vote that awards seats and determines which parties can form a government."},
+        {"term": "Employment", "category": "Economy", "definition": "The number of jobs filled across Lydora’s sectors."},
+        {"term": "Event response", "category": "Events", "definition": "A choice queued from the inbox that can affect the current or a later turn."},
+        {"term": "Exports", "category": "Trade", "definition": "Goods sold to buyers outside Lydora."},
+        {"term": "Follow-up briefing", "category": "Events", "definition": "A later decision prompted by a previous event response."},
+        {"term": "Freight markup", "category": "Trade", "definition": "The transport cost added to the price of an import."},
+        {"term": "Gross output", "category": "Economy", "definition": "The total production of the modeled sectors, measured in scenario units."},
+        {"term": "Handover", "category": "Politics", "definition": "Confirmation of the party or coalition that takes office when the next term starts."},
+        {"term": "Hung parliament", "category": "Politics", "definition": "A legislature in which no party has enough seats to govern alone."},
+        {"term": "Imports", "category": "Trade", "definition": "Goods purchased from foreign suppliers."},
+        {"term": "Income tax", "category": "Economy", "definition": "In Harbor Recovery, the tax collected on monthly domestic output."},
+        {"term": "Inflation", "category": "Economy", "definition": "The percentage change in the consumer price index from one month to the next."},
+        {"term": "Labor force", "category": "Economy", "definition": "People available for work. The Harbor Recovery model holds its size fixed."},
+        {"term": "Legislative seat", "category": "Politics", "definition": "A place in the elected chamber, allocated from a party’s share of the vote."},
+        {"term": "Majority", "category": "Politics", "definition": "More than half the legislative seats. Lydora requires 51 of 100."},
+        {"term": "Monitored truce", "category": "Conflict", "definition": "A settlement that ends the West Ridge dispute under monitoring."},
+        {"term": "Monthly turn", "category": "Campaign", "definition": "One month of decisions, simulation, and published results."},
+        {"term": "Morale", "category": "Conflict", "definition": "An abstract measure of how well the units in West Ridge can sustain the dispute."},
+        {"term": "Non-aggression pact", "category": "Diplomacy", "definition": "An agreement with Eastmark that can bring the West Ridge dispute to a monitored settlement."},
+        {"term": "Operating spending", "category": "Economy", "definition": "Scheduled government spending apart from additional programs, event costs, diplomacy, and conflict supplies."},
+        {"term": "Opposition", "category": "Politics", "definition": "Parties outside the government that offer alternatives and contest elections."},
+        {"term": "Percentage point", "category": "Economy", "definition": "The difference between two percentage values. A rate moving from 4% to 5% rises by one percentage point."},
+        {"term": "Policy program", "category": "Campaign", "definition": "An optional one-month action that spends from the budget and affects a named sector."},
+        {"term": "Ports Forum", "category": "Diplomacy", "definition": "A regional organization that reduces freight costs among Lydora, Northshore, and Eastmark in return for dues."},
+        {"term": "Public debt", "category": "Economy", "definition": "Outstanding government borrowing, increased by monthly deficits and reduced by surpluses."},
+        {"term": "Readiness", "category": "Conflict", "definition": "Abstract unit condition in the West Ridge dispute."},
+        {"term": "Relations", "category": "Diplomacy", "definition": "The general warmth of Lydora’s relationship with a partner."},
+        {"term": "Sanctions", "category": "Diplomacy", "definition": "Temporary restrictions that reduce trade with a partner in both directions."},
+        {"term": "Supply", "category": "Conflict", "definition": "The resources delivered against the West Ridge theater’s monthly requirements."},
+        {"term": "Tariff", "category": "Trade", "definition": "A tax rate applied to imports. Bilateral agreements can grant a lower rate."},
+        {"term": "Trade agreement", "category": "Diplomacy", "definition": "A bilateral deal that raises export orders and lowers the tariff rate on a partner’s imports."},
+        {"term": "Trust", "category": "Diplomacy", "definition": "The partner’s confidence in Lydora, used to judge whether it will accept a proposal."},
+        {"term": "Unemployment", "category": "Economy", "definition": "The share of the labor force without a job."},
+        {"term": "Voter group", "category": "Politics", "definition": "A modeled population group whose approval and vote choices respond to different issues."}
+    ],
+    "crises": [
+        {
+            "characterId": "ilan-keir",
+            "signal": 7,
+            "threshold": 0.24,
+            "priority": 8,
+            "fallbackTurn": 4,
+            "event": {
+                "id": 31,
+                "title": "Warehouse flood isolates the South Quay",
+                "briefing": "Rain has flooded a temporary freight yard. Ilan Keir can hire pumps for a quick reopening or divert some cargo to the inland depot.",
+                "trigger": 3,
+                "earliestTurn": 2,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Pump out the freight yard",
+                        "effects": [
+                            {
+                                "headline": "Crews reopen the South Quay yard",
+                                "delayMonths": 0,
+                                "spending": 0.64,
+                                "demandGrowth": 0.0035
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Divert cargo inland",
+                        "effects": [
+                            {
+                                "headline": "Carriers ration space at the inland depot",
+                                "delayMonths": 0,
+                                "spending": 0.18,
+                                "demandGrowth": -0.0018
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "ada-maret",
+            "signal": 6,
+            "threshold": 0.065,
+            "priority": 5,
+            "fallbackTurn": 5,
+            "event": {
+                "id": 32,
+                "title": "Clinics warn of an appointment backlog",
+                "briefing": "Ada Maret reports that clinics in Cedar Basin are filling their next two weeks. The district can add paid sessions or move staff between existing clinics.",
+                "trigger": 3,
+                "earliestTurn": 3,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Commission extra clinic sessions",
+                        "effects": [
+                            {
+                                "headline": "Cedar Basin adds appointments",
+                                "delayMonths": 0,
+                                "spending": 0.56,
+                                "demandGrowth": 0.0027
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Share staff between clinics",
+                        "effects": [
+                            {
+                                "headline": "Clinics consolidate appointments",
+                                "delayMonths": 0,
+                                "spending": 0.1,
+                                "demandGrowth": -0.0013
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "nera-sol",
+            "signal": 3,
+            "threshold": 0.9,
+            "priority": 7,
+            "fallbackTurn": 5,
+            "event": {
+                "id": 33,
+                "title": "Treasury receives a surprise invoice",
+                "briefing": "A long-disputed maintenance invoice has come due. Nera Sol can clear the bill now or negotiate a smaller installment while suppliers wait.",
+                "trigger": 3,
+                "earliestTurn": 3,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Clear the invoice",
+                        "effects": [
+                            {
+                                "headline": "Treasury settles the maintenance bill",
+                                "delayMonths": 0,
+                                "spending": 0.72,
+                                "demandGrowth": 0.003
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Settle in installments",
+                        "effects": [
+                            {
+                                "headline": "Suppliers postpone fresh orders",
+                                "delayMonths": 0,
+                                "spending": 0.25,
+                                "demandGrowth": -0.0022
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "tomas-ord",
+            "signal": 5,
+            "threshold": 0.003,
+            "priority": 8,
+            "fallbackTurn": 6,
+            "event": {
+                "id": 34,
+                "title": "The eastern grid loses its spare capacity",
+                "briefing": "A coastal substation is out of service during heavy demand. Tomas Ord can rent replacement equipment or ask customers to reduce usage.",
+                "trigger": 3,
+                "earliestTurn": 4,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Rent replacement equipment",
+                        "effects": [
+                            {
+                                "headline": "Extra grid equipment arrives",
+                                "delayMonths": 0,
+                                "spending": 0.68,
+                                "demandGrowth": 0.004
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Request temporary savings",
+                        "effects": [
+                            {
+                                "headline": "Large customers defer some consumption",
+                                "delayMonths": 0,
+                                "spending": 0.15,
+                                "demandGrowth": -0.003
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "elias-morn",
+            "signal": 8,
+            "threshold": 0,
+            "priority": 10,
+            "fallbackTurn": 7,
+            "event": {
+                "id": 35,
+                "title": "West Ridge freight workers suspend deliveries",
+                "briefing": "Drivers want a safe reopening schedule before taking civilian shipments into West Ridge. Elias Morn offers to coordinate a staffed relief depot or arrange staggered delivery slots.",
+                "trigger": 3,
+                "earliestTurn": 4,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Staff a civilian relief depot",
+                        "effects": [
+                            {
+                                "headline": "West Ridge receives civilian deliveries",
+                                "delayMonths": 0,
+                                "spending": 0.58,
+                                "demandGrowth": 0.0032
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Stagger the delivery slots",
+                        "effects": [
+                            {
+                                "headline": "Civilian deliveries resume on a limited timetable",
+                                "delayMonths": 0,
+                                "spending": 0.17,
+                                "demandGrowth": -0.0015
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "samira-renn",
+            "signal": 11,
+            "threshold": 0,
+            "priority": 8,
+            "fallbackTurn": 7,
+            "event": {
+                "id": 36,
+                "title": "Export inspectors report a long queue",
+                "briefing": "Exporters are waiting longer for inspection. Samira Renn has a proposal for funded inspectors, alongside an offer to reschedule lower-priority shipments.",
+                "trigger": 3,
+                "earliestTurn": 5,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Fund extra inspection shifts",
+                        "effects": [
+                            {
+                                "headline": "Export queues shorten",
+                                "delayMonths": 0,
+                                "spending": 0.47,
+                                "demandGrowth": 0.0038
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Reschedule lower-priority freight",
+                        "effects": [
+                            {
+                                "headline": "Exporters absorb a longer wait",
+                                "delayMonths": 0,
+                                "spending": 0,
+                                "demandGrowth": -0.0025
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "leena-daro",
+            "signal": 6,
+            "threshold": 0.045,
+            "priority": 6,
+            "fallbackTurn": 8,
+            "event": {
+                "id": 37,
+                "title": "Repair crews dispute overtime pay",
+                "briefing": "Crews on municipal contracts have stopped accepting overtime. Leena Daro proposes a temporary settlement or a reduced schedule, with fewer repairs this month.",
+                "trigger": 3,
+                "earliestTurn": 6,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Fund an overtime settlement",
+                        "effects": [
+                            {
+                                "headline": "Repair crews resume extra shifts",
+                                "delayMonths": 0,
+                                "spending": 0.55,
+                                "demandGrowth": 0.0031
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Reduce the schedule",
+                        "effects": [
+                            {
+                                "headline": "Municipal repairs slip into later weeks",
+                                "delayMonths": 0,
+                                "spending": 0.09,
+                                "demandGrowth": -0.0024
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "mira-venn",
+            "signal": 4,
+            "threshold": 125,
+            "priority": 6,
+            "fallbackTurn": 9,
+            "event": {
+                "id": 38,
+                "title": "Council finds displaced households temporary rooms",
+                "briefing": "Flooded homes near River Plain need repairs. Mira Venn can fund a larger housing block or use fewer rooms and help families arrange travel.",
+                "trigger": 3,
+                "earliestTurn": 7,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Lease the full housing block",
+                        "effects": [
+                            {
+                                "headline": "River Plain expands temporary housing",
+                                "delayMonths": 0,
+                                "spending": 0.73,
+                                "demandGrowth": 0.0039
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Lease fewer rooms and fund travel",
+                        "effects": [
+                            {
+                                "headline": "Travel assistance supports relocated households",
+                                "delayMonths": 0,
+                                "spending": 0.28,
+                                "demandGrowth": 0.0009
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "elias-morn",
+            "signal": 9,
+            "threshold": 0,
+            "priority": 5,
+            "fallbackTurn": 10,
+            "event": {
+                "id": 39,
+                "title": "Suppliers seek a new timetable after reopening",
+                "briefing": "After West Ridge reopens, some retailers cannot coordinate their deliveries. Elias Morn can fund a joint booking desk or let suppliers arrange deliveries directly.",
+                "trigger": 3,
+                "earliestTurn": 8,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Fund a shared booking desk",
+                        "effects": [
+                            {
+                                "headline": "West Ridge suppliers pool delivery slots",
+                                "delayMonths": 0,
+                                "spending": 0.39,
+                                "demandGrowth": 0.0028
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Leave bookings to suppliers",
+                        "effects": [
+                            {
+                                "headline": "Local shops space out new orders",
+                                "delayMonths": 0,
+                                "spending": 0,
+                                "demandGrowth": -0.0017
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "characterId": "oren-vale",
+            "signal": 12,
+            "threshold": 0,
+            "priority": 5,
+            "fallbackTurn": 10,
+            "event": {
+                "id": 40,
+                "title": "Auditors question an emergency contract",
+                "briefing": "The Herald has confirmed that two invoices for urgent works overlap. Oren Vale asks for an external review while the Treasury offers an immediate freeze on the disputed contract.",
+                "trigger": 3,
+                "earliestTurn": 9,
+                "threshold": 0,
+                "cooldownMonths": 24,
+                "options": [
+                    {
+                        "id": 1,
+                        "label": "Commission an external review",
+                        "effects": [
+                            {
+                                "headline": "Auditors take over the contract review",
+                                "delayMonths": 0,
+                                "spending": 0.43,
+                                "demandGrowth": 0.0022
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "label": "Freeze the disputed contract",
+                        "effects": [
+                            {
+                                "headline": "Contractors halt work while accounts are checked",
+                                "delayMonths": 0,
+                                "spending": 0,
+                                "demandGrowth": -0.0023
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+    "templates": [
+        {"kind": 1, "section": "News desk", "layout": "{headline}\n{detail}\n{source}"},
+        {"kind": 2, "section": "Cabinet decisions", "layout": "{headline}\n{detail}\nReported by {source}"},
+        {"kind": 3, "section": "In effect this month", "layout": "{headline}\n{detail}"},
+        {"kind": 4, "section": "Follow-up report", "layout": "{headline}\nEffect now in force · {detail}"},
+        {"kind": 5, "section": "Crisis desk", "layout": "{headline}\n{source} reports\n{detail}"},
+        {"kind": 6, "section": "Treasury bulletin", "layout": "{headline}\n{detail}"},
+        {"kind": 7, "section": "Foreign desk", "layout": "{headline}\n{detail}\nDispatch from {source}"},
+        {"kind": 8, "section": "Election desk", "layout": "{headline}\nSeats · {detail}"},
+        {"kind": 9, "section": "Government handover", "layout": "{headline}\n{detail}"}
+    ]
+}

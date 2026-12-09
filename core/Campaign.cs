@@ -64,7 +64,8 @@ public sealed class Campaign
     internal const byte SliceContentRulesVersion = 9;
     internal const byte ElectionCampaignRulesVersion = 10;
     internal const byte DiplomacyRulesVersion = 11;
-    internal const byte CurrentRulesVersion = DiplomacyRulesVersion;
+    internal const byte BriefingRulesVersion = 12;
+    internal const byte CurrentRulesVersion = BriefingRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
@@ -86,7 +87,10 @@ public sealed class Campaign
         scenario = Scenario.HarborRecovery;
         balanceRules = BalanceRules.V1;
         content = rulesVersion >= SliceContentRulesVersion ? SliceContent.V1 : null;
-        eventCatalog = content?.Events ?? scenario.EventCatalog;
+        Briefings = rulesVersion >= BriefingRulesVersion ? HarborBriefings.V1 : null;
+        eventCatalog = Briefings is { } pack && content is not null
+            ? new CampaignEvents([.. content.Events.Definitions, .. pack.Crises.Select(item => item.Event)], scenario.DurationMonths, pack)
+            : content?.Events ?? scenario.EventCatalog;
         electionRules = rulesVersion >= ElectionCampaignRulesVersion ? ElectionRules.V1 : null;
         diplomacyRules = rulesVersion >= DiplomacyRulesVersion ? DiplomacyRules.V1 : null;
         var economy = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
@@ -128,6 +132,7 @@ public sealed class Campaign
 
     public WorldSnapshot World { get; private set; } = null!;
     public CampaignSnapshot Snapshot { get; private set; } = null!;
+    public HarborBriefings? Briefings { get; }
     public ImmutableArray<MetricMonth> MetricHistory { get; private set; }
     public EconomySnapshot? EconomySnapshot => World.PlayerCountry.Systems!.Economy;
     public PoliticsSnapshot? PoliticsSnapshot => World.PlayerCountry.Systems!.Politics;
@@ -184,7 +189,8 @@ public sealed class Campaign
 
         var outcome = GovernmentOptions.FirstOrDefault(option => option.ChosenPartner == chosenPartner)
             ?? throw new ArgumentOutOfRangeException(nameof(chosenPartner), "The selected agreement cannot form a government.");
-        Publish(World with { Government = outcome });
+        var news = World.Events is { } state ? eventCatalog.RecordHandover(state, outcome) : null;
+        Publish(World with { Government = outcome, Events = news });
         return World;
     }
 
@@ -297,14 +303,15 @@ public sealed class Campaign
             }
         }
 
-        var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar, updatedCountry.Systems!);
+        var nextWorld = before with
+        {
+            Calendar = nextCalendar, Countries = countries.MoveToImmutable(), Diplomacy = diplomaticTurn?.Next,
+        };
+        var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld);
         var metrics = CampaignMetrics.Capture(scenario, updatedCountry.Systems!, calendar.Month, systems);
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);
-        Publish(before with
-        {
-            Calendar = nextCalendar, Countries = countries.MoveToImmutable(), Events = nextEvents, Diplomacy = diplomaticTurn?.Next,
-        });
+        Publish(nextWorld with { Events = nextEvents });
         return World;
     }
 

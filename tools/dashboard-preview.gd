@@ -7,8 +7,8 @@ func _initialize() -> void:
 
 func _capture() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election", "diplomacy"]):
-        push_error("Pass a PNG output path after --, optionally followed by metrics, event, election, or diplomacy.")
+    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election", "diplomacy", "guide"]):
+        push_error("Pass a PNG output path after --, optionally followed by metrics, event, election, diplomacy, or guide.")
         quit(1)
         return
 
@@ -70,6 +70,11 @@ func _capture() -> void:
         var agreement: OptionButton = foreign.get_node("%ProposedAgreement")
         agreement.select(agreement.get_item_index(1))
         agreement.item_selected.emit(agreement.selected)
+
+    if args.size() == 2 and args[1] == "guide":
+        (dashboard.get_node("%OpenGuide") as Button).pressed.emit()
+        var guide: Control = dashboard.get_node("%GuidePanel")
+        (guide.get_node("%GuidePages") as TabContainer).current_tab = 1
 
     await process_frame
     await process_frame

@@ -28,7 +28,9 @@ public readonly record struct EventResponse(int InstanceId, int OptionId);
 public sealed record QueuedEvent(int InstanceId, int DefinitionId, DateOnly RaisedIn);
 public sealed record EventCooldown(int DefinitionId, DateOnly AvailableFrom);
 public sealed record ScheduledEventEffect(int DefinitionId, int OptionId, int EffectIndex, DateOnly Due);
-public sealed record NewspaperEntry(string Headline, string Detail);
+public sealed record NewspaperEntry(string Headline, string Detail,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] NewsKind Kind = NewsKind.Legacy,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CharacterId = null);
 public sealed record NewspaperEdition(DateOnly Month, ImmutableArray<NewspaperEntry> Entries);
 
 public sealed record CampaignEventsSnapshot(
@@ -36,14 +38,17 @@ public sealed record CampaignEventsSnapshot(
     ImmutableArray<QueuedEvent> Inbox,
     ImmutableArray<EventCooldown> Cooldowns,
     ImmutableArray<ScheduledEventEffect> ScheduledEffects,
-    ImmutableArray<NewspaperEdition> Newspaper);
+    ImmutableArray<NewspaperEdition> Newspaper,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? LastCrisisMonth = null);
 
 internal sealed class CampaignEvents
 {
     public ImmutableArray<EventDefinition> Definitions { get; }
+    private readonly HarborBriefings? briefings;
 
-    public CampaignEvents(EventDefinition[] events, int duration)
+    public CampaignEvents(EventDefinition[] events, int duration, HarborBriefings? briefings = null)
     {
+        this.briefings = briefings;
         if (events is null || events.Any(item => item is null || item.Id <= 0 || !Enum.IsDefined(item.Trigger) ||
                 string.IsNullOrWhiteSpace(item.Title) || string.IsNullOrWhiteSpace(item.Briefing) ||
                 item.EarliestTurn < 1 || item.EarliestTurn >= duration || item.Threshold < 0 ||
@@ -106,7 +111,7 @@ internal sealed class CampaignEvents
 
             turn.Scheduled.Remove(scheduled);
             var effect = Get(scheduled.DefinitionId).Options.Single(option => option.Id == scheduled.OptionId).Effects[scheduled.EffectIndex];
-            turn.Apply(effect);
+            turn.Apply(effect, NewsKindFor(NewsKind.DelayedEffect), briefings?.Crisis(scheduled.DefinitionId)?.CharacterId);
         }
 
         if (response is { } selected)
@@ -117,12 +122,13 @@ internal sealed class CampaignEvents
             var option = definition.Options.Single(item => item.Id == selected.OptionId);
             turn.Cooldowns.RemoveAll(cooldown => cooldown.DefinitionId == definition.Id);
             turn.Cooldowns.Add(new EventCooldown(definition.Id, month.AddMonths(definition.CooldownMonths)));
-            turn.Entries.Add(new NewspaperEntry(definition.Title, option.Label));
+            string? speaker = briefings?.Crisis(definition.Id)?.CharacterId;
+            turn.Entries.Add(new NewspaperEntry(definition.Title, option.Label, NewsKindFor(NewsKind.Response), speaker));
             for (int index = 0; index < option.Effects.Length; index++)
             {
                 var effect = option.Effects[index];
                 if (effect.DelayMonths == 0)
-                    turn.Apply(effect);
+                    turn.Apply(effect, NewsKindFor(NewsKind.Effect), speaker);
                 else if (month.AddMonths(effect.DelayMonths) < closing)
                     turn.Scheduled.Add(new ScheduledEventEffect(definition.Id, option.Id, index, month.AddMonths(effect.DelayMonths)));
             }
@@ -130,28 +136,67 @@ internal sealed class CampaignEvents
         return turn;
     }
 
-    public CampaignEventsSnapshot Finish(EventTurn turn, CalendarSnapshot calendar, CountrySystems systems)
+    public CampaignEventsSnapshot Finish(EventTurn turn, DateOnly month, WorldSnapshot outcome)
     {
-        if (calendar.MonthsResolved + 1 < calendar.DurationMonths)
+        var systems = outcome.PlayerCountry.Systems!;
+        if (!outcome.Calendar.IsComplete)
         {
             foreach (var definition in Definitions)
             {
-                if (calendar.MonthsResolved + 1 < definition.EarliestTurn ||
+                if (briefings?.Crisis(definition.Id) is not null || outcome.Calendar.MonthsResolved < definition.EarliestTurn ||
                     turn.Inbox.Any(item => item.DefinitionId == definition.Id) ||
-                    turn.Cooldowns.Any(item => item.DefinitionId == definition.Id && item.AvailableFrom > calendar.Month) ||
+                    turn.Cooldowns.Any(item => item.DefinitionId == definition.Id && item.AvailableFrom > month) ||
                     !Matches(definition, systems, turn))
                     continue;
 
-                turn.Inbox.Add(new QueuedEvent(turn.NextInstanceId++, definition.Id, calendar.Month));
-                turn.Entries.Add(new NewspaperEntry(definition.Title, definition.Briefing));
+                turn.Inbox.Add(new QueuedEvent(turn.NextInstanceId++, definition.Id, month));
+                turn.Entries.Add(new NewspaperEntry(definition.Title, definition.Briefing, NewsKindFor(NewsKind.Briefing)));
+            }
+
+            if (briefings?.SelectCrisis(outcome, turn, month) is { } crisis)
+            {
+                turn.Inbox.Add(new QueuedEvent(turn.NextInstanceId++, crisis.Event.Id, month));
+                turn.Entries.Add(new NewspaperEntry(crisis.Event.Title, crisis.Event.Briefing, NewsKind.Crisis, crisis.CharacterId));
+                turn.LastCrisisMonth = month;
+            }
+        }
+
+        if (briefings is not null)
+        {
+            var ledger = systems.LastReport!;
+            string balance = FormattableString.Invariant(
+                $"Revenue {ledger.Revenue:F2} · Spending {ledger.Spending:F2} · Balance {ledger.BudgetBalance:+0.00;-0.00;0.00}");
+            turn.Entries.Add(new("Treasury publishes the monthly accounts", balance, NewsKind.Economy, "nera-sol"));
+            if (outcome.Diplomacy?.LastDispatch is { } dispatch && dispatch.Month == month)
+                turn.Entries.Add(new($"Dispatch from {outcome.GetCountry(dispatch.Order.Target).Name}", dispatch.Result, NewsKind.Diplomacy, "samira-renn"));
+            if (systems.Politics?.Election is { } election)
+            {
+                string seats = string.Join(" · ", election.Parties.Select(party => FormattableString.Invariant($"{party.Name} {party.Seats}")));
+                turn.Entries.Add(new("Legislative election results certified", seats, NewsKind.Election, "lale-arven"));
             }
         }
 
         var editions = turn.Entries.Count == 0 ? turn.Previous.Newspaper :
-            turn.Previous.Newspaper.Add(new NewspaperEdition(calendar.Month, turn.Entries.ToImmutableArray()));
+            turn.Previous.Newspaper.Add(new NewspaperEdition(month, turn.Entries.ToImmutableArray()));
         return new CampaignEventsSnapshot(turn.NextInstanceId, turn.Inbox.ToImmutableArray(),
-            turn.Cooldowns.ToImmutableArray(), turn.Scheduled.ToImmutableArray(), editions);
+            turn.Cooldowns.ToImmutableArray(), turn.Scheduled.ToImmutableArray(), editions, turn.LastCrisisMonth);
     }
+
+    public CampaignEventsSnapshot RecordHandover(CampaignEventsSnapshot state, GovernmentTransition outcome)
+    {
+        if (briefings is null)
+            return state;
+
+        var last = state.Newspaper[^1];
+        string government = outcome.Partner is { } partner ? $"{outcome.LeadParty} and {partner}" : outcome.LeadParty;
+        string status = outcome.Outcome == GovernmentOutcome.Caretaker ? "Caretaker government" : "Takes office";
+        string detail = FormattableString.Invariant($"{government} · {outcome.Seats} seats.") +
+            (outcome.Commitment is { } commitment ? $" {commitment}" : "");
+        return state with { Newspaper = state.Newspaper.SetItem(state.Newspaper.Length - 1,
+            last with { Entries = last.Entries.Add(new(status, detail, NewsKind.Handover, "lale-arven")) }) };
+    }
+
+    private NewsKind NewsKindFor(NewsKind kind) => briefings is null ? NewsKind.Legacy : kind;
 
     private static bool Matches(EventDefinition definition, CountrySystems systems, EventTurn turn) => definition.Trigger switch
     {
@@ -170,6 +215,7 @@ internal sealed class CampaignEvents
     {
         if (state.Inbox.IsDefault || state.Cooldowns.IsDefault || state.ScheduledEffects.IsDefault ||
             state.Newspaper.IsDefault || state.NextInstanceId < 1 ||
+            state.LastCrisisMonth is { } last && (briefings is null || last >= calendar.Month) ||
             state.Inbox.Any(item => item is null || item.InstanceId <= 0 || item.InstanceId >= state.NextInstanceId ||
                 item.RaisedIn >= calendar.Month || !Definitions.Any(definition => definition.Id == item.DefinitionId)) ||
             state.Inbox.Select(item => item.InstanceId).Distinct().Count() != state.Inbox.Length ||
@@ -180,7 +226,10 @@ internal sealed class CampaignEvents
                 !Get(item.DefinitionId).Options.Any(option => option.Id == item.OptionId &&
                     item.EffectIndex < option.Effects.Length && option.Effects[item.EffectIndex].DelayMonths > 0)) ||
             state.Newspaper.Any(edition => edition is null || edition.Month >= calendar.Month || edition.Entries.IsDefaultOrEmpty ||
-                edition.Entries.Any(entry => entry is null || string.IsNullOrWhiteSpace(entry.Headline))))
+                edition.Entries.Any(entry => entry is null || string.IsNullOrWhiteSpace(entry.Headline) ||
+                    !Enum.IsDefined(entry.Kind) || (briefings is null && entry.Kind != NewsKind.Legacy) ||
+                    entry.CharacterId is { } id && (briefings is null || !briefings.Characters.Any(item => item.Id == id)))) ||
+            briefings is not null && state.Newspaper.Length != calendar.MonthsResolved)
             throw new InvalidDataException("The save contains invalid event state.");
     }
 }
@@ -194,10 +243,11 @@ internal sealed class EventTurn(CampaignEventsSnapshot previous)
     public List<ScheduledEventEffect> Scheduled { get; } = previous.ScheduledEffects.ToList();
     public List<NewspaperEntry> Entries { get; } = [];
     public HashSet<int> FollowUps { get; } = [];
+    public DateOnly? LastCrisisMonth { get; set; } = previous.LastCrisisMonth;
     public double Spending { get; private set; }
     public double DemandGrowth { get; private set; }
 
-    public void Apply(EventEffect effect)
+    public void Apply(EventEffect effect, NewsKind kind, string? speaker)
     {
         Spending += effect.Spending;
         DemandGrowth += effect.DemandGrowth;
@@ -205,6 +255,6 @@ internal sealed class EventTurn(CampaignEventsSnapshot previous)
             FollowUps.Add(effect.FollowUpEventId);
         string detail = FormattableString.Invariant(
             $"{effect.Spending:F2} spending · {effect.DemandGrowth * 100:+0.00;-0.00;0.00} pp demand");
-        Entries.Add(new NewspaperEntry(effect.Headline, detail));
+        Entries.Add(new NewspaperEntry(effect.Headline, detail, kind, speaker));
     }
 }

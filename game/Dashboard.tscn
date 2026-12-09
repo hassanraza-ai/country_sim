@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://Dashboard.cs" id="1"]
 [ext_resource type="Script" path="res://ProvinceMap.cs" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://MetricPanel.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://ElectionPanel.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://DiplomacyPanel.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://GuidePanel.tscn" id="7"]
 
 [node name="Dashboard" type="Control"]
 layout_mode = 3
@@ -41,12 +42,22 @@ theme_override_constants/margin_bottom = 18
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="GameName" type="Label" parent="Margin/Shell"]
+[node name="Masthead" type="HBoxContainer" parent="Margin/Shell"]
 layout_mode = 2
+
+[node name="GameName" type="Label" parent="Margin/Shell/Masthead"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "S O V E R E I G N"
 theme_override_colors/font_color = Color(0.64, 0.80, 0.70, 1)
+
+[node name="OpenGuide" type="Button" parent="Margin/Shell/Masthead"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 34)
+layout_mode = 2
+text = "Guide"
 
 [node name="Heading" type="Label" parent="Margin/Shell"]
 unique_name_in_owner = true
@@ -149,6 +160,12 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 text = "Explain national metrics"
+
+[node name="OpenHerald" type="Button" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Read the Herald archive"
 
 [node name="Newspaper" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 unique_name_in_owner = true
@@ -459,6 +476,25 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
+[node name="EventSpeaker" type="HBoxContainer" parent="DecisionOverlay/Center/Card/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="EventPortrait" type="TextureRect" parent="DecisionOverlay/Center/Card/Content/EventSpeaker"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EventSource" type="Label" parent="DecisionOverlay/Center/Card/Content/EventSpeaker"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+
 [node name="EventChoice" type="OptionButton" parent="DecisionOverlay/Center/Card/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -489,3 +525,6 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 text = "Queue response"
 size_flags_horizontal = 3
+
+[node name="GuidePanel" parent="." instance=ExtResource("7")]
+unique_name_in_owner = true

@@ -88,6 +88,36 @@ func _run() -> void:
         fail("The dashboard did not show the opening month.")
         return
 
+    (dashboard.get_node("%OpenGuide") as Button).pressed.emit()
+    var guide: Control = dashboard.get_node("%GuidePanel")
+    var guide_pages: TabContainer = guide.get_node("%GuidePages")
+    var hints: OptionButton = guide.get_node("%HintPicker")
+    var people: OptionButton = guide.get_node("%PersonPicker")
+    var portraits: TextureRect = guide.get_node("%CharacterPortrait")
+    var glossary: OptionButton = guide.get_node("%TermPicker")
+    var query: LineEdit = guide.get_node("%GlossaryQuery")
+    var term: Label = guide.get_node("%GlossaryDefinition")
+    if not guide.visible or hints.item_count != 20 or hints.text != "Start with the monthly accounts" or people.item_count != 10:
+        fail("The guide did not show the contextual opening advice and ten characters.")
+        return
+    guide_pages.current_tab = 1
+    for index in range(people.item_count):
+        people.select(index)
+        people.item_selected.emit(index)
+        if portraits.texture == null or portraits.texture.get_width() < 200:
+            fail("A character portrait was unavailable in the game package.")
+            return
+    guide_pages.current_tab = 2
+    if glossary.item_count != 50:
+        fail("The glossary did not contain fifty terms.")
+        return
+    query.text = "caretaker"
+    query.text_changed.emit(query.text)
+    if glossary.item_count != 1 or glossary.text != "Caretaker government" or not "government" in term.text:
+        fail("The glossary did not filter to the requested term.")
+        return
+    (guide.get_node("%CloseGuide") as Button).pressed.emit()
+
     (dashboard.get_node("%BudgetMetrics") as Button).pressed.emit()
     if metric_picker.item_count != 10 or metric_picker.text != "Budget balance" or not month_picker.disabled:
         fail("The opening budget explanation did not indicate that results are pending.")
@@ -331,6 +361,22 @@ func _run() -> void:
         fail("The ceasefire did not end the dispute.")
         return
 
+    var crisis_index := -1
+    for index in range(event_picker.item_count):
+        if event_picker.get_item_text(index).begins_with("Crisis ·"):
+            crisis_index = index
+            break
+    if crisis_index < 0:
+        fail("The crisis director did not deliver an urgent briefing by the fifth turn.")
+        return
+    event_picker.select(crisis_index)
+    open_event.pressed.emit()
+    var crisis_portrait: TextureRect = dashboard.get_node("%EventPortrait")
+    if not modal.visible or crisis_portrait.texture == null:
+        fail("The crisis briefing did not show its source and portrait.")
+        return
+    close_event.pressed.emit()
+
     for month in range(4):
         end_month.pressed.emit()
     await get_tree().process_frame
@@ -364,6 +410,18 @@ func _run() -> void:
     if not (end_month.disabled and not end_month.visible and policy.disabled and tariff.disabled and "Handover pending" in overview.text):
         fail("The campaign did not stop after twelve months.")
         return
+    (dashboard.get_node("%OpenHerald") as Button).pressed.emit()
+    var editions: OptionButton = guide.get_node("%IssuePicker")
+    var stories: Label = guide.get_node("%HeraldStories")
+    if not guide.visible or guide_pages.current_tab != 3 or editions.item_count != 12 or not "Election desk" in stories.text:
+        fail("The Herald archive did not publish the monthly issues and election story.")
+        return
+    editions.select(11)
+    editions.item_selected.emit(11)
+    if not "Treasury bulletin" in stories.text or not "Export orders return" in stories.text:
+        fail("An earlier Herald issue did not retain its formatted stories.")
+        return
+    (guide.get_node("%CloseGuide") as Button).pressed.emit()
 
     if not ("Election" in overview.text and "Legislative election" in report.text and "Harbor Civic Party" in report.text):
         fail("The dashboard did not publish the election outcome.")

@@ -18,6 +18,9 @@ public partial class Dashboard : Control
     private OptionButton eventPicker = null!;
     private OptionButton eventChoice = null!;
     private Label eventBriefing = null!;
+    private Control eventSpeaker = null!;
+    private TextureRect eventPortrait = null!;
+    private Label eventSource = null!;
     private Label eventImpact = null!;
     private Label newspaper = null!;
     private TabContainer screens = null!;
@@ -25,6 +28,7 @@ public partial class Dashboard : Control
     private ElectionPanel electionPanel = null!;
     private int electionTab;
     private DiplomacyPanel diplomacyPanel = null!;
+    private GuidePanel guidePanel = null!;
     private int diplomacyTab;
     private ProvinceMap provinceMap = null!;
     private Label mapLegend = null!;
@@ -64,6 +68,9 @@ public partial class Dashboard : Control
         eventPicker = GetNode<OptionButton>("%EventPicker");
         eventChoice = GetNode<OptionButton>("%EventChoice");
         eventBriefing = GetNode<Label>("%EventBriefing");
+        eventSpeaker = GetNode<Control>("%EventSpeaker");
+        eventPortrait = GetNode<TextureRect>("%EventPortrait");
+        eventSource = GetNode<Label>("%EventSource");
         eventImpact = GetNode<Label>("%EventImpact");
         eventChoice.ItemSelected += _ => RefreshEventImpact();
         newspaper = GetNode<Label>("%Newspaper");
@@ -74,6 +81,9 @@ public partial class Dashboard : Control
         electionTab = screens.GetTabIdxFromControl(electionPanel);
         diplomacyPanel = GetNode<DiplomacyPanel>("%Foreign");
         diplomacyTab = screens.GetTabIdxFromControl(diplomacyPanel);
+        guidePanel = GetNode<GuidePanel>("%GuidePanel");
+        GetNode<Button>("%OpenGuide").Pressed += () => guidePanel.Open(campaign);
+        GetNode<Button>("%OpenHerald").Pressed += () => guidePanel.Open(campaign, herald: true);
         electionPanel.GovernmentChosen += CompleteGovernment;
         electionPanel.SaveRequested += () =>
         {
@@ -187,6 +197,7 @@ public partial class Dashboard : Control
             conflictOrder.Select(conflictOrder.GetItemIndex((int)save.PendingDecision.Conflict));
             queuedEvent = save.PendingDecision.Event;
             decisionOverlay.Hide();
+            guidePanel.Hide();
             Refresh(campaign.World, save.PendingDecision.Outreach, save.PendingDecision.Diplomacy);
             if (campaign.CanCampaign || campaign.HasElectionCampaign && campaign.World.Calendar.IsComplete)
                 screens.CurrentTab = electionTab;
@@ -212,6 +223,7 @@ public partial class Dashboard : Control
         PopulatePrograms();
         queuedEvent = null;
         decisionOverlay.Hide();
+        guidePanel.Hide();
         saveStatus.Text = "";
         tariffPolicy.Select(0);
         conflictOrder.Select(0);
@@ -376,7 +388,9 @@ public partial class Dashboard : Control
         if (showInbox)
         {
             PopulatePicker(eventPicker, events!.Inbox.Select(item =>
-                (item.InstanceId, campaign.GetEventDefinition(item.DefinitionId).Title)));
+                (item.InstanceId, campaign.Briefings?.Crisis(item.DefinitionId) is not null
+                    ? $"Crisis · {campaign.GetEventDefinition(item.DefinitionId).Title}"
+                    : campaign.GetEventDefinition(item.DefinitionId).Title)));
             var selection = queuedEvent is { } response
                 ? events.Inbox.FirstOrDefault(item => item.InstanceId == response.InstanceId)
                 : null;
@@ -392,7 +406,7 @@ public partial class Dashboard : Control
         newspaper.Visible = edition is not null;
         if (edition is not null)
         {
-            string stories = string.Join("\n\n", edition.Entries.Select(entry => $"{entry.Headline}\n{entry.Detail}"));
+            string stories = string.Join("\n\n", edition.Entries.Select(HarborBriefings.V1.FormatNews));
             newspaper.Text = $"Lydora Herald · {edition.Month:MMMM yyyy}\n\n{stories}";
         }
     }
@@ -404,6 +418,14 @@ public partial class Dashboard : Control
         var definition = campaign.GetEventDefinition(item.DefinitionId);
         eventTitle.Text = definition.Title;
         eventBriefing.Text = definition.Briefing;
+        var crisis = campaign.Briefings?.Crisis(definition.Id);
+        eventSpeaker.Visible = crisis is not null;
+        if (crisis is not null)
+        {
+            var person = campaign.Briefings!.Character(crisis.CharacterId);
+            eventPortrait.Texture = GuidePanel.Portrait(person);
+            eventSource.Text = $"{person.Name}\n{person.Role}";
+        }
         eventChoice.Clear();
         eventChoice.AddItem("Leave in inbox", 0);
         foreach (var option in definition.Options)
@@ -466,10 +488,15 @@ public partial class Dashboard : Control
 
     public override void _UnhandledKeyInput(InputEvent input)
     {
-        if (!decisionOverlay.Visible || input is not InputEventKey { Keycode: Key.Escape, Pressed: true })
+        if (input is not InputEventKey { Keycode: Key.Escape, Pressed: true })
             return;
 
-        CloseEvent();
+        if (guidePanel.Visible)
+            guidePanel.Hide();
+        else if (decisionOverlay.Visible)
+            CloseEvent();
+        else
+            return;
         GetViewport().SetInputAsHandled();
     }
 

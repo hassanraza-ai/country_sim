@@ -1,0 +1,138 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://GuidePanel.cs" id="1"]
+
+[node name="GuidePanel" type="ColorRect"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.04, 0.06, 0.92)
+script = ExtResource("1")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = -18.0
+
+[node name="Content" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Panel/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 25
+text = "Harbor Recovery guide"
+
+[node name="CloseGuide" type="Button" parent="Panel/Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 44)
+layout_mode = 2
+text = "Close"
+
+[node name="GuidePages" type="TabContainer" parent="Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Advisor" type="VBoxContainer" parent="Panel/Content/GuidePages"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HintPicker" type="OptionButton" parent="Panel/Content/GuidePages/Advisor"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="AdvisorPortrait" type="TextureRect" parent="Panel/Content/GuidePages/Advisor"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 124)
+layout_mode = 2
+size_flags_horizontal = 0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AdvisorText" type="Label" parent="Panel/Content/GuidePages/Advisor"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="People" type="VBoxContainer" parent="Panel/Content/GuidePages"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PersonPicker" type="OptionButton" parent="Panel/Content/GuidePages/People"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+fit_to_longest_item = false
+
+[node name="CharacterPortrait" type="TextureRect" parent="Panel/Content/GuidePages/People"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 168)
+layout_mode = 2
+size_flags_horizontal = 0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CharacterBio" type="Label" parent="Panel/Content/GuidePages/People"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Glossary" type="VBoxContainer" parent="Panel/Content/GuidePages"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="GlossaryQuery" type="LineEdit" parent="Panel/Content/GuidePages/Glossary"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+placeholder_text = "Search 50 terms"
+clear_button_enabled = true
+
+[node name="TermPicker" type="OptionButton" parent="Panel/Content/GuidePages/Glossary"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+fit_to_longest_item = false
+
+[node name="GlossaryDefinition" type="Label" parent="Panel/Content/GuidePages/Glossary"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Herald" type="VBoxContainer" parent="Panel/Content/GuidePages"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="IssuePicker" type="OptionButton" parent="Panel/Content/GuidePages/Herald"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+fit_to_longest_item = false
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Content/GuidePages/Herald"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="HeraldStories" type="Label" parent="Panel/Content/GuidePages/Herald/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2

@@ -194,6 +194,14 @@ The pack declares its content version and its required [balance revision](../dat
 
 Catalog loading checks counts, duplicate IDs and names, sector and import references, valid ranges, delays, and follow-up references. Follow-up IDs must increase along a chain, which prevents a branch from cycling back to its source. The core suite exercises all 40 programs and every option across the 30 events using reachable campaign states.
 
+### 3.9 Harbor Recovery guide and crisis director
+
+The [briefing pack](../data/content/harbor-briefings-v1.json) adds ten crises with two responses each. The director checks the settled economy, conflict, diplomacy, and election calendar. It favors current pressure over fallback dates, leaves at least one full turn between alerts, and waits while another crisis is open or the inbox is crowded.
+
+Use Guide for 20 advisor hints, ten character dossiers, the searchable 50-term glossary, and the Herald archive. The Herald publishes a dated issue after each turn using templates for briefings, decisions, effects, crises, budget results, diplomacy, elections, and the handover. The Nation screen links directly to earlier issues.
+
+Save rules 12 retain the current crisis and dated stories. Older campaigns keep their original event catalog and reporting rules. The [portrait notes](harbor-portraits.md) record the cast and generation prompts.
+
 ## 4. Narrative & Writing
 
 ### 4.1 Voice

@@ -93,9 +93,9 @@ public sealed class SliceContentTests
             });
         }
 
-        var catalog = new Campaign(2025).EventDefinitions;
+        var catalog = new Campaign(2025).EventDefinitions.Where(definition => definition.Id <= 30).ToArray();
         Assert.Equal(30, catalog.Length);
-        Assert.Equal(catalog.Select(item => item.Id), checkpoints.Keys.Order());
+        Assert.Equal(catalog.Select(item => item.Id), checkpoints.Keys.Where(id => id <= 30).Order());
         foreach (var definition in catalog)
         {
             var outcomes = new HashSet<(double Spending, double Demand, int ScheduledCount)>();
@@ -124,7 +124,15 @@ public sealed class SliceContentTests
     {
         var campaign = new Campaign(2025);
         campaign.EndMonth(TaxPolicy.Baseline);
-        var world = campaign.World with { Diplomacy = null };
+        var current = campaign.World.Events!;
+        var openingEdition = Assert.Single(current.Newspaper);
+        var legacyEntry = openingEdition.Entries.Single(entry => entry.Headline == "Export orders return to Port Lydora")
+            with { Kind = NewsKind.Legacy };
+        var world = campaign.World with
+        {
+            Diplomacy = null,
+            Events = current with { Newspaper = [openingEdition with { Entries = [legacyEntry] }] },
+        };
         var port = Assert.Single(world.Events!.Inbox);
 
         var buffer = new ArrayBufferWriter<byte>();
