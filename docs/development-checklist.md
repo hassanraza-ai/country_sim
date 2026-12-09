@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Next executable item** S14 adds diplomatic actions and treaty mechanics. V01 still needs a physical Android phone.
+**Next executable item** S15 adds the crisis director, advisor hints, characters, newspaper templates, and glossary. V01 still needs a physical Android phone.
 
 ## A. Alignment and project setup
 
@@ -72,7 +72,7 @@ Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-
 - [x] **S11** Explain at least five metrics through contributors and history, then cover the slice roadmap’s ten-metric target. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48352216132) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48352217397)
 - [x] **S12** Write and validate 40 policies and 30 branching events. Externalize and version balance values. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48355752435) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48355754524)
 - [x] **S13** Add campaign choices, a contested election, coalition formation, and an intelligible transition after the vote. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48358361578) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48358364819)
-- [ ] **S14** Add five diplomatic actions, three treaty mechanics, and the fourth treaty or organization counted in the master scope.
+- [x] **S14** Add five diplomatic actions, three treaty mechanics, and the fourth treaty or organization counted in the master scope. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48361484042) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48361485432)
 - [ ] **S15** Build the crisis director with ten events, advisor with 20 hints, 10 characters with portraits, newspaper templates, and a 50-term in-game glossary.
 - [ ] **S16** Deliver an English first-session tutorial and onboarding that teach three meaningful actions, their consequences, and the first political crisis.
 - [ ] **S17** Add pre-turn and post-turn autosaves, recovery, slot UI, and compatible migration or replay fixtures. Test malformed and truncated files.
