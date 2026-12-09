@@ -22,6 +22,8 @@ public partial class Dashboard : Control
     private Label newspaper = null!;
     private TabContainer screens = null!;
     private MetricPanel metricPanel = null!;
+    private ElectionPanel electionPanel = null!;
+    private int electionTab;
     private ProvinceMap provinceMap = null!;
     private Label mapLegend = null!;
     private Label budgetSummary = null!;
@@ -66,6 +68,14 @@ public partial class Dashboard : Control
         screens = GetNode<TabContainer>("%Screens");
         metricPanel = GetNode<MetricPanel>("%Why");
         screens.SetTabTitle(screens.GetTabIdxFromControl(metricPanel), "Why?");
+        electionPanel = GetNode<ElectionPanel>("%Vote");
+        electionTab = screens.GetTabIdxFromControl(electionPanel);
+        electionPanel.GovernmentChosen += CompleteGovernment;
+        electionPanel.SaveRequested += () =>
+        {
+            Save();
+            electionPanel.ShowSaveStatus(saveStatus.Text);
+        };
         provinceMap = GetNode<ProvinceMap>("%ProvinceMap");
         mapLegend = GetNode<Label>("%MapLegend");
         budgetSummary = GetNode<Label>("%BudgetSummary");
@@ -129,14 +139,22 @@ public partial class Dashboard : Control
 
     private void ResolveMonth()
     {
+        bool campaignWasOpen = campaign.CanCampaign;
         var next = campaign.AdvanceMonth(SelectedDecision());
         queuedEvent = null;
         programPicker.Select(0);
         ShowProgram();
         Refresh(next);
+        if (campaign.HasElectionCampaign && (next.Calendar.IsComplete || campaign.CanCampaign && !campaignWasOpen))
+            screens.CurrentTab = electionTab;
         taxPolicy.Select(1);
         conflictOrder.Select(0);
         saveStatus.Text = "";
+    }
+
+    private void CompleteGovernment(int partner)
+    {
+        Refresh(campaign.CompleteGovernment(partner));
     }
 
     private void Save()
@@ -165,7 +183,9 @@ public partial class Dashboard : Control
             conflictOrder.Select(conflictOrder.GetItemIndex((int)save.PendingDecision.Conflict));
             queuedEvent = save.PendingDecision.Event;
             decisionOverlay.Hide();
-            Refresh(campaign.World);
+            Refresh(campaign.World, save.PendingDecision.Outreach);
+            if (campaign.CanCampaign || campaign.HasElectionCampaign && campaign.World.Calendar.IsComplete)
+                screens.CurrentTab = electionTab;
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
@@ -192,17 +212,18 @@ public partial class Dashboard : Control
         tariffPolicy.Select(0);
         conflictOrder.Select(0);
         taxPolicy.Select(1);
+        screens.CurrentTab = 0;
         Refresh(campaign.World);
     }
 
-    private void Refresh(WorldSnapshot snapshot)
+    private void Refresh(WorldSnapshot snapshot, CampaignAction pendingOutreach = CampaignAction.None)
     {
         var calendar = snapshot.Calendar;
         var player = snapshot.PlayerCountry;
         var systems = player.Systems!;
         heading.Text = player.Name;
         string turn = calendar.IsComplete
-            ? "Campaign complete"
+            ? campaign.HasElectionCampaign && snapshot.Government is null ? "Vote settled · Handover pending" : "Campaign complete"
             : $"{calendar.Month:MMMM yyyy} · Month {calendar.MonthsResolved + 1} of {calendar.DurationMonths}";
         overview.Text = $"""
             {snapshot.Scenario} · {turn}
@@ -258,6 +279,8 @@ public partial class Dashboard : Control
         RefreshEvents(snapshot);
         RefreshBudget(systems);
         metricPanel.SetHistory(campaign.MetricHistory);
+        electionPanel.SetCampaign(campaign, pendingOutreach);
+        screens.SetTabHidden(electionTab, !campaign.HasElectionCampaign || (!campaign.CanCampaign && !calendar.IsComplete));
         tariffPolicy.Visible = campaign.SupportsTrade;
         GetNode<Label>("%TariffHeading").Visible = campaign.SupportsTrade;
         GetNode<Label>("%TariffHelp").Visible = campaign.SupportsTrade;
@@ -555,7 +578,7 @@ public partial class Dashboard : Control
 
     private CampaignDecision SelectedDecision() => new(
         (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId(),
-        (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent, programPicker.GetSelectedId());
+        (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent, programPicker.GetSelectedId(), electionPanel.SelectedAction);
 
     private void RefreshTrade(TradeSnapshot? trade)
     {

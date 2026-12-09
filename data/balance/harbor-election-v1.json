@@ -1,0 +1,33 @@
+{
+    "version": 1,
+    "campaignMonths": 3,
+    "credits": 5,
+    "oppositionPoints": 5.0,
+    "actions": [
+        {
+            "id": 1,
+            "name": "Hold a jobs rally",
+            "description": "A Port Lydora rally draws private-sector workers and gives farming households a place to make their case for jobs.",
+            "cost": 2,
+            "groupPoints": { "FARM": 2, "WAGE": 5, "FIRM": 0, "PRO": 0, "PUB": 1, "RET": 0 }
+        },
+        {
+            "id": 2,
+            "name": "Debate the budget",
+            "description": "Defending spending restraint appeals to businesses and professionals. Public-service workers and farming households are less convinced.",
+            "cost": 1,
+            "groupPoints": { "FARM": -1, "WAGE": 1, "FIRM": 4, "PRO": 3, "PUB": -1, "RET": 1 }
+        },
+        {
+            "id": 3,
+            "name": "Make a public services pledge",
+            "description": "A pledge to protect local services appeals to public-service workers and retirees. Business owners question the cost.",
+            "cost": 3,
+            "groupPoints": { "FARM": 0, "WAGE": 3, "FIRM": -5, "PRO": 2, "PUB": 7, "RET": 6 }
+        }
+    ],
+    "partnerCommitments": [
+        "Publish a quarterly review of public spending before introducing new programs.",
+        "Protect local clinic operating funds in the next budget."
+    ]
+}

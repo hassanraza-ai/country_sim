@@ -87,6 +87,28 @@ internal static class Politics
         return new PoliticsSnapshot(groups.ToImmutableArray(), nationalApproval, election);
     }
 
+    public static ElectionResult HoldContestedElection(PoliticsDefinition definition, ImmutableArray<GroupApproval> groups,
+        ElectionRules rules, IEnumerable<CampaignAction> decisions)
+    {
+        var actions = decisions.Where(action => action != CampaignAction.None)
+            .Select(action => rules.Actions.Single(item => item.Id == action)).ToArray();
+        var votes = new double[definition.Parties.Length];
+        double electorate = definition.Groups.Sum(group => group.Weight);
+        for (int index = 0; index < groups.Length; index++)
+        {
+            var group = definition.Groups[index];
+            double campaignPoints = actions.Sum(action => action.GroupPoints[group.Id]);
+            double incumbent = Math.Clamp(groups[index].Approval + campaignPoints - rules.OppositionPoints, 0, 100) / 100;
+            double opposition = 1 - incumbent;
+            double weight = group.Weight / electorate;
+            votes[0] += incumbent * weight;
+            votes[1] += opposition * group.ReformAffinity * weight;
+            votes[2] += opposition * (1 - group.ReformAffinity) * weight;
+        }
+
+        return AllocateSeats(definition, votes);
+    }
+
     private static ElectionResult AllocateSeats(PoliticsDefinition definition, double[] voteShares)
     {
         double[] quotas = voteShares.Select(share => share * definition.LegislatureSeats).ToArray();

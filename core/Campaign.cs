@@ -11,7 +11,7 @@ public enum TaxPolicy
 
 public readonly record struct CampaignDecision(
     TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold,
-    EventResponse? Event = null, int PolicyId = 0);
+    EventResponse? Event = null, int PolicyId = 0, CampaignAction Outreach = CampaignAction.None);
 
 public sealed record MonthlyReport(
     DateOnly Month,
@@ -58,12 +58,14 @@ public sealed class Campaign
     internal const byte ConflictRulesVersion = 7;
     internal const byte EventRulesVersion = 8;
     internal const byte SliceContentRulesVersion = 9;
-    internal const byte CurrentRulesVersion = SliceContentRulesVersion;
+    internal const byte ElectionCampaignRulesVersion = 10;
+    internal const byte CurrentRulesVersion = ElectionCampaignRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
     private readonly SliceContent? content;
     private readonly CampaignEvents eventCatalog;
+    private readonly ElectionRules? electionRules;
     private readonly List<CampaignDecision> resolvedDecisions = [];
 
     public Campaign(ulong seed) : this(seed, CurrentRulesVersion)
@@ -79,6 +81,7 @@ public sealed class Campaign
         balanceRules = BalanceRules.V1;
         content = rulesVersion >= SliceContentRulesVersion ? SliceContent.V1 : null;
         eventCatalog = content?.Events ?? scenario.EventCatalog;
+        electionRules = rulesVersion >= ElectionCampaignRulesVersion ? ElectionRules.V1 : null;
         var economy = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
         var politics = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
         var conflict = rulesVersion >= ConflictRulesVersion ? Conflict.Open(scenario.Conflict) : null;
@@ -103,6 +106,7 @@ public sealed class Campaign
                 throw new InvalidDataException("The save history does not match the world calendar.");
             if (history.Count > 0 && history[^1].PolicyId != restored.PlayerCountry.Systems!.LastReport!.PolicyId)
                 throw new InvalidDataException("The save history does not match the settled policy.");
+            ValidateElectionHistory(restored, history);
             resolvedDecisions.AddRange(history);
         }
 
@@ -128,6 +132,13 @@ public sealed class Campaign
     public ImmutableArray<EventDefinition> EventDefinitions => SupportsEvents ? eventCatalog.Definitions : [];
     public int BalanceVersion => balanceRules.Version;
     public int ContentVersion => content is null ? 0 : SliceContent.Version;
+    public bool HasElectionCampaign => electionRules is not null;
+    public bool CanCampaign => CampaignOpen(World.Calendar.MonthsResolved);
+    public ImmutableArray<CampaignActionDefinition> CampaignActions => electionRules?.Actions ?? [];
+    public int CampaignCredits => (electionRules?.Credits ?? 0) - resolvedDecisions.Sum(decision => OutreachCost(decision.Outreach));
+    public double OppositionPoints => electionRules?.OppositionPoints ?? 0;
+    public ImmutableArray<GovernmentTransition> GovernmentOptions =>
+        electionRules is not null && PoliticsSnapshot?.Election is { } election ? electionRules.Outcomes(election) : [];
 
     public EventDefinition GetEventDefinition(int id) => eventCatalog.Get(id);
     internal bool SupportsEvents => RulesVersion >= EventRulesVersion;
@@ -136,6 +147,23 @@ public sealed class Campaign
 
     internal PolicyDefinition? ResolvePolicy(int id) => id == 0 ? null :
         Policies.FirstOrDefault(policy => policy.Id == id) ?? throw new ArgumentOutOfRangeException(nameof(id), "Unknown policy.");
+
+    internal void ValidateOutreach(CampaignAction action)
+    {
+        if (action != CampaignAction.None && (!CanCampaign || OutreachCost(action) > CampaignCredits))
+            throw new ArgumentException("The campaign action is unavailable or exceeds the remaining campaign credits.", nameof(action));
+    }
+
+    public WorldSnapshot CompleteGovernment(int chosenPartner)
+    {
+        if (!World.Calendar.IsComplete || World.Government is not null || electionRules is null)
+            throw new InvalidOperationException("There is no open government formation.");
+
+        var outcome = GovernmentOptions.FirstOrDefault(option => option.ChosenPartner == chosenPartner)
+            ?? throw new ArgumentOutOfRangeException(nameof(chosenPartner), "The selected agreement cannot form a government.");
+        Publish(World with { Government = outcome });
+        return World;
+    }
 
     internal byte RulesVersion { get; }
     internal ulong Seed { get; }
@@ -155,6 +183,7 @@ public sealed class Campaign
         var calendar = before.Calendar;
         if (calendar.IsComplete)
             throw new InvalidOperationException("This campaign is complete.");
+        ValidateOutreach(decision.Outreach);
 
         var country = before.PlayerCountry;
         var systems = country.Systems!;
@@ -211,8 +240,14 @@ public sealed class Campaign
             MonthsResolved = calendar.MonthsResolved + 1,
         };
         var politics = systems.Politics is { } previousPolitics && systems.Economy is { } previousEconomy && economy is not null
-            ? Politics.Resolve(scenario, previousPolitics, previousEconomy, economy, report, electionDue: nextCalendar.IsComplete)
+            ? Politics.Resolve(scenario, previousPolitics, previousEconomy, economy, report,
+                electionDue: nextCalendar.IsComplete && electionRules is null)
             : null;
+        if (politics is not null && nextCalendar.IsComplete && electionRules is not null)
+        {
+            var actions = resolvedDecisions.Select(item => item.Outreach).Append(decision.Outreach);
+            politics = politics with { Election = Politics.HoldContestedElection(scenario.Politics, politics.Groups, electionRules, actions) };
+        }
         var updatedCountry = country with
         {
             Systems = new CountrySystems(output, Round(systems.PublicDebt - balance), report, economy, politics, trade, conflict),
@@ -257,6 +292,44 @@ public sealed class Campaign
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
+    }
+
+    private bool CampaignOpen(int monthsResolved) => electionRules is not null &&
+        monthsResolved >= scenario.DurationMonths - electionRules.CampaignMonths && monthsResolved < scenario.DurationMonths;
+
+    private int OutreachCost(CampaignAction id) => id == CampaignAction.None ? 0 :
+        CampaignActions.FirstOrDefault(action => action.Id == id)?.Cost ??
+        throw new ArgumentOutOfRangeException(nameof(id), "Unknown campaign action.");
+
+    private void ValidateElectionHistory(WorldSnapshot restored, IReadOnlyList<CampaignDecision> history)
+    {
+        int credits = electionRules?.Credits ?? 0;
+        for (int index = 0; index < history.Count; index++)
+        {
+            var action = history[index].Outreach;
+            if (action == CampaignAction.None)
+                continue;
+            var definition = CampaignActions.FirstOrDefault(item => item.Id == action);
+            if (!CampaignOpen(index) || definition is null || (credits -= definition.Cost) < 0)
+                throw new InvalidDataException("The save contains an invalid campaign action history.");
+        }
+
+        var politics = restored.PlayerCountry.Systems!.Politics;
+        if (electionRules is not null && politics?.Election is { } election)
+        {
+            var result = Politics.HoldContestedElection(scenario.Politics, politics.Groups, electionRules, history.Select(item => item.Outreach));
+            if (election.MajoritySeats != result.MajoritySeats || !election.Parties.SequenceEqual(result.Parties))
+                throw new InvalidDataException("The saved vote does not match the campaign result.");
+
+            if (restored.Government is null || electionRules.Outcomes(result).Contains(restored.Government))
+                return;
+        }
+        else if (restored.Government is null)
+        {
+            return;
+        }
+
+        throw new InvalidDataException("The save contains an invalid government transition.");
     }
 
     private void Publish(WorldSnapshot world)

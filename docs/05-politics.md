@@ -326,6 +326,14 @@ U_gp = β_econ * economicEvaluation_gp
 - Reactions from leaders, media, markets.
 - Player can claim victory, concede, or contest.
 
+### 8.8 Harbor Recovery election
+
+Campaigning opens in October with five credits shared across the final three turns. Each turn allows a jobs rally, a budget debate, a public services pledge, or no action. The Vote tab previews how each action shifts support among Lydora’s six voter groups. On election night the governing record, campaign choices, and opposition campaigning determine the three parties’ vote shares. The legislature’s 100 seats are allocated by largest remainder.
+
+Parties with a majority can take office after the player confirms the result. In a hung parliament, the player may accept a viable coalition and its partner’s policy commitment or stand aside. When the opposition can form a majority it takes office. Otherwise the existing government remains in a caretaker role. The January handover closes Harbor Recovery and records who governs and any agreed commitment.
+
+New campaigns use the [versioned election balance](../data/balance/harbor-election-v1.json) under save rules 10. Saves retain campaign decisions, certified results, and the confirmed handover. Older campaigns finish under their original election rules.
+
 ## 9. Government Formation
 
 ### 9.1 Coalition bargaining

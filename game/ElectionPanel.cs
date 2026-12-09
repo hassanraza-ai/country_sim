@@ -1,0 +1,136 @@
+using Godot;
+using Sovereign.Core;
+
+namespace Sovereign.Game;
+
+public partial class ElectionPanel : ScrollContainer
+{
+    private Campaign campaign = null!;
+    private Label heading = null!;
+    private Label briefing = null!;
+    private Label seats = null!;
+    private OptionButton actionPicker = null!;
+    private OptionButton agreementPicker = null!;
+    private Label details = null!;
+    private Label result = null!;
+    private Button confirm = null!;
+    private Button save = null!;
+    private Label saveStatus = null!;
+
+    public event Action<int>? GovernmentChosen;
+    public event Action? SaveRequested;
+
+    public CampaignAction SelectedAction => campaign.CanCampaign ? (CampaignAction)actionPicker.GetSelectedId() : CampaignAction.None;
+
+    public override void _Ready()
+    {
+        heading = GetNode<Label>("%VoteHeading");
+        briefing = GetNode<Label>("%VoteBriefing");
+        seats = GetNode<Label>("%SeatResults");
+        actionPicker = GetNode<OptionButton>("%CampaignAction");
+        agreementPicker = GetNode<OptionButton>("%Agreement");
+        details = GetNode<Label>("%VoteDetails");
+        result = GetNode<Label>("%Handover");
+        confirm = GetNode<Button>("%ConfirmGovernment");
+        save = GetNode<Button>("%SaveElection");
+        saveStatus = GetNode<Label>("%ElectionSaveStatus");
+        actionPicker.ItemSelected += _ => ShowCampaignAction();
+        agreementPicker.ItemSelected += _ => ShowAgreement();
+        confirm.Pressed += () => GovernmentChosen?.Invoke(agreementPicker.GetSelectedId());
+        save.Pressed += () => SaveRequested?.Invoke();
+    }
+
+    public void SetCampaign(Campaign current, CampaignAction pending)
+    {
+        campaign = current;
+        bool campaigning = campaign.CanCampaign;
+        var election = campaign.PoliticsSnapshot?.Election;
+        var government = campaign.World.Government;
+        bool formation = election is not null && government is null && campaign.HasElectionCampaign;
+        actionPicker.Visible = campaigning;
+        seats.Visible = election is not null;
+        agreementPicker.Visible = formation;
+        confirm.Visible = formation;
+        details.Visible = campaigning || formation;
+        result.Visible = government is not null;
+        save.Visible = campaigning || election is not null;
+        saveStatus.Text = "";
+
+        if (campaigning)
+        {
+            int remaining = campaign.Snapshot.DurationMonths - campaign.Snapshot.MonthsResolved;
+            heading.Text = "Legislative campaign";
+            briefing.Text = remaining == 1
+                ? $"Voting this turn · {campaign.CampaignCredits} campaign credits"
+                : $"{remaining} turns to the vote · {campaign.CampaignCredits} campaign credits";
+            actionPicker.Clear();
+            actionPicker.AddItem("No campaign action", (int)CampaignAction.None);
+            foreach (var action in campaign.CampaignActions)
+            {
+                actionPicker.AddItem($"{action.Name} · {action.Cost} credits", (int)action.Id);
+                actionPicker.SetItemDisabled(actionPicker.ItemCount - 1, action.Cost > campaign.CampaignCredits);
+            }
+            actionPicker.Select(actionPicker.GetItemIndex((int)pending));
+            ShowCampaignAction();
+        }
+        else if (election is not null)
+        {
+            heading.Text = government is null ? "Election results" : "Government handover";
+            briefing.Text = $"{campaign.Snapshot.Month.AddMonths(-1):MMMM yyyy} vote · {election.MajoritySeats} seats for a majority";
+            seats.Text = string.Join("\n", election.Parties.OrderByDescending(party => party.Seats)
+                .Select(party => $"{party.Name}  ·  {party.Seats} seats  ·  {party.VoteShare:P1}"));
+            if (formation)
+            {
+                var options = campaign.GovernmentOptions;
+                agreementPicker.Clear();
+                foreach (var option in options)
+                {
+                    string label = option.Outcome == GovernmentOutcome.Coalition ? $"Agree with {option.Partner}" :
+                        election.Majority is not null ? "Accept the result" : "Stand aside";
+                    agreementPicker.AddItem(label, option.ChosenPartner);
+                }
+                agreementPicker.Select(options.Length == 1 ? 0 : -1);
+                ShowAgreement();
+            }
+            else if (government is not null)
+            {
+                result.Text = $"{DescribeGovernment(government)}\n\n" +
+                    $"{campaign.Snapshot.Month:MMMM yyyy} · The new term opens and Harbor Recovery ends.";
+            }
+        }
+    }
+
+    public void ShowSaveStatus(string text) => saveStatus.Text = text;
+
+    private void ShowCampaignAction()
+    {
+        var action = campaign.CampaignActions.FirstOrDefault(item => item.Id == SelectedAction);
+        if (action is null)
+        {
+            details.Text = $"Unused credits carry to the next turn. Opposition campaigning draws {campaign.OppositionPoints:F1} points from Civic support. Your actions can win support back before the vote.";
+            return;
+        }
+
+        var effects = campaign.PoliticsSnapshot!.Groups.Where(group => action.GroupPoints[group.Id] != 0)
+            .Select(group => $"{group.Name}  {action.GroupPoints[group.Id]:+0;-0} pp");
+        details.Text = $"{action.Description}\n\nProjected vote shift by group\n{string.Join("\n", effects)}";
+    }
+
+    private void ShowAgreement()
+    {
+        int partner = agreementPicker.GetSelectedId();
+        var option = campaign.GovernmentOptions.FirstOrDefault(item => item.ChosenPartner == partner);
+        confirm.Disabled = option is null;
+        details.Text = option is null ? "Hung parliament. Choose a coalition agreement or stand aside." : DescribeGovernment(option);
+    }
+
+    private static string DescribeGovernment(GovernmentTransition government) => government.Outcome switch
+    {
+        GovernmentOutcome.Majority => $"{government.LeadParty} returns to office with {government.Seats} seats.",
+        GovernmentOutcome.Coalition => $"{government.LeadParty} and {government.Partner} govern with {government.Seats} seats.\n\nAgreement · {government.Commitment}",
+        GovernmentOutcome.Opposition => government.Partner is null
+            ? $"{government.LeadParty} takes office with {government.Seats} seats. Harbor Civic moves into opposition."
+            : $"{government.LeadParty} and {government.Partner} take office with {government.Seats} seats. Harbor Civic moves into opposition.",
+        _ => $"{government.LeadParty} remains in office as caretaker. Neither side has agreed to a majority government.",
+    };
+}

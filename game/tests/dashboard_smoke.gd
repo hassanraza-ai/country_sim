@@ -295,9 +295,37 @@ func _run() -> void:
         fail("The ceasefire did not end the dispute.")
         return
 
-    for month in range(7):
+    for month in range(4):
         end_month.pressed.emit()
-    if not (end_month.disabled and policy.disabled and tariff.disabled and "Campaign complete" in overview.text):
+    await get_tree().process_frame
+    var vote: Control = dashboard.get_node("%Vote")
+    var outreach: OptionButton = vote.get_node("%CampaignAction")
+    var vote_briefing: Label = vote.get_node("%VoteBriefing")
+    var vote_details: Label = vote.get_node("%VoteDetails")
+    var save_election: Button = vote.get_node("%SaveElection")
+    if not vote.is_visible_in_tree() or outreach.item_count != 4 or not "5 campaign credits" in vote_briefing.text:
+        fail("The campaign screen did not open with its actions and budget in October.")
+        return
+    var debate := outreach.get_item_index(2)
+    outreach.select(debate)
+    outreach.item_selected.emit(debate)
+    if not "Projected vote shift" in vote_details.text:
+        fail("The chosen campaign action did not preview its vote effects.")
+        return
+    save_election.pressed.emit()
+    restart.pressed.emit()
+    load_save.pressed.emit()
+    if outreach.get_selected_id() != 2 or status.text != "Campaign loaded.":
+        fail("A pending campaign action did not survive a save and load.")
+        return
+    end_month.pressed.emit()
+    if not "4 campaign credits" in vote_briefing.text or outreach.get_selected_id() != 0:
+        fail("The campaign action did not spend its credits and reset for the next month.")
+        return
+    for month in range(2):
+        end_month.pressed.emit()
+    await get_tree().process_frame
+    if not (end_month.disabled and policy.disabled and tariff.disabled and "Handover pending" in overview.text):
         fail("The campaign did not stop after twelve months.")
         return
 
@@ -306,6 +334,30 @@ func _run() -> void:
         return
     if month_picker.item_count != 13 or month_picker.text != "December 2025":
         fail("The completed campaign did not retain twelve months and the opening value.")
+        return
+    var agreement: OptionButton = vote.get_node("%Agreement")
+    var confirm_government: Button = vote.get_node("%ConfirmGovernment")
+    var seats: Label = vote.get_node("%SeatResults")
+    var handover: Label = vote.get_node("%Handover")
+    var partner := agreement.get_item_index(1)
+    if not vote.is_visible_in_tree() or partner < 0 or not "Reform Alliance" in seats.text:
+        fail("The election screen did not show seat totals and the Reform coalition option.")
+        return
+    agreement.select(partner)
+    agreement.item_selected.emit(partner)
+    if confirm_government.disabled or not "quarterly review" in vote_details.text:
+        fail("The coalition proposal did not identify its commitment.")
+        return
+    confirm_government.pressed.emit()
+    if confirm_government.visible or not ("Campaign complete" in overview.text and "January 2026" in handover.text):
+        fail("Confirming the coalition did not complete the handover.")
+        return
+    save_election.pressed.emit()
+    restart.pressed.emit()
+    load_save.pressed.emit()
+    await get_tree().process_frame
+    if not vote.is_visible_in_tree() or not handover.is_visible_in_tree() or not "Harbor Civic Party and Reform Alliance" in handover.text:
+        fail("Loading did not restore the government that took office.")
         return
 
     restart.pressed.emit()

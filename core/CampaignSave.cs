@@ -34,6 +34,7 @@ public static class CampaignSave
 
         campaign.ValidateEventResponse(pendingDecision.Event);
         campaign.ResolvePolicy(pendingDecision.PolicyId);
+        campaign.ValidateOutreach(pendingDecision.Outreach);
 
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
@@ -133,6 +134,7 @@ public static class CampaignSave
             {
                 campaign.ValidateEventResponse(pendingDecision.Event);
                 campaign.ResolvePolicy(pendingDecision.PolicyId);
+                campaign.ValidateOutreach(pendingDecision.Outreach);
             }
             catch (ArgumentException error)
             {
@@ -149,6 +151,7 @@ public static class CampaignSave
 
     private static int DecisionFields(byte version) => version switch
     {
+        >= Campaign.ElectionCampaignRulesVersion => 6,
         >= Campaign.SliceContentRulesVersion => 5,
         >= Campaign.EventRulesVersion => 4,
         >= Campaign.ConflictRulesVersion => 3,
@@ -181,6 +184,8 @@ public static class CampaignSave
         }
         if (fields >= 5)
             writer.Write(decision.PolicyId);
+        if (fields >= 6)
+            writer.Write((int)decision.Outreach);
     }
 
     private static CampaignDecision ReadDecision(ref MessagePackReader reader, byte version)
@@ -205,6 +210,9 @@ public static class CampaignSave
         int policyId = fields >= 5 ? reader.ReadInt32() : 0;
         if (policyId < 0)
             throw new InvalidDataException("The save contains an invalid policy ID.");
-        return new CampaignDecision(tax, tariff, order, choice, policyId);
+        var outreach = fields >= 6 ? (CampaignAction)reader.ReadInt32() : CampaignAction.None;
+        if (!Enum.IsDefined(outreach))
+            throw new InvalidDataException("The save contains an unknown campaign action.");
+        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach);
     }
 }

@@ -7,8 +7,8 @@ func _initialize() -> void:
 
 func _capture() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event"]):
-        push_error("Pass a PNG output path after --, optionally followed by metrics or event.")
+    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election"]):
+        push_error("Pass a PNG output path after --, optionally followed by metrics, event, or election.")
         quit(1)
         return
 
@@ -47,6 +47,14 @@ func _capture() -> void:
         var choice: OptionButton = dashboard.get_node("%EventChoice")
         choice.select(1)
         choice.item_selected.emit(1)
+
+    if args.size() == 2 and args[1] == "election":
+        for month in range(1, 12):
+            end_month.pressed.emit()
+        var vote: Control = dashboard.get_node("%Vote")
+        var agreement: OptionButton = vote.get_node("%Agreement")
+        agreement.select(0)
+        agreement.item_selected.emit(0)
 
     await process_frame
     await process_frame
