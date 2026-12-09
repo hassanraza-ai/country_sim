@@ -20,7 +20,8 @@ public sealed record CountrySystems(
     MonthlyReport? LastReport,
     EconomySnapshot? Economy,
     PoliticsSnapshot? Politics,
-    TradeSnapshot? Trade);
+    TradeSnapshot? Trade,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ConflictSnapshot? Conflict = null);
 
 public sealed record CountrySnapshot(
     CountryId Id, string Code, string Name, int Population, CountrySystems? Systems,

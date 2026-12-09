@@ -564,5 +564,49 @@
             "populationUrl": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AL",
             "gdpUrl": "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations=AL"
         }
+    },
+    "conflict": {
+        "name": "West Ridge dispute",
+        "provinceId": 103,
+        "rivalId": 3,
+        "openingMonth": 4,
+        "maximumDays": 75,
+        "openingStock": 14,
+        "dailyDemand": 4,
+        "dailyDelivery": 3,
+        "reinforcedDelivery": 4,
+        "resupplyCost": 1.5,
+        "units": [
+            {
+                "id": "LINE",
+                "name": "Line groups",
+                "readiness": 100
+            },
+            {
+                "id": "MOB",
+                "name": "Mobile groups",
+                "readiness": 100
+            },
+            {
+                "id": "SUP",
+                "name": "Support groups",
+                "readiness": 100
+            },
+            {
+                "id": "ENG",
+                "name": "Engineering groups",
+                "readiness": 100
+            },
+            {
+                "id": "LOG",
+                "name": "Logistics groups",
+                "readiness": 100
+            },
+            {
+                "id": "MED",
+                "name": "Medical groups",
+                "readiness": 100
+            }
+        ]
     }
 }

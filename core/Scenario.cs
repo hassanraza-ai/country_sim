@@ -20,7 +20,8 @@ internal sealed record Scenario(
     PoliticsDefinition Politics,
     TradeDefinition Trade,
     WorldDefinition World,
-    CountryDossier Dossier)
+    CountryDossier Dossier,
+    ConflictDefinition Conflict)
 {
     public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
 
@@ -31,6 +32,17 @@ internal sealed record Scenario(
         var scenario = JsonSerializer.Deserialize(stream, ScenarioJsonContext.Default.Scenario)
             ?? throw new InvalidOperationException("The Harbor Recovery scenario is empty.");
         scenario.World.Validate(scenario.Trade);
+        var conflict = scenario.Conflict;
+        if (!scenario.World.ExpandedProvinces.Any(province => province.Id == conflict.ProvinceId &&
+                province.CountryId == scenario.World.PlayerCountryId) ||
+            !scenario.World.AdditionalCountries.Concat(scenario.World.Countries).Any(country =>
+                country.Id == conflict.RivalId && country.Id != scenario.World.PlayerCountryId) ||
+            conflict.OpeningMonth is < 1 or > 12 || conflict.MaximumDays <= 0 ||
+            conflict.OpeningStock < 0 || conflict.DailyDemand <= 0 || conflict.DailyDelivery < 0 ||
+            conflict.ReinforcedDelivery < conflict.DailyDelivery || conflict.ResupplyCost < 0 ||
+            conflict.Units.Length != 6 || conflict.Units.Select(unit => unit.Id).Distinct().Count() != 6 ||
+            conflict.Units.Any(unit => unit.Readiness is < 0 or > 100))
+            throw new InvalidDataException("The scenario contains an invalid conflict theater.");
         return scenario;
     }
 }

@@ -34,6 +34,34 @@ internal static class WorldSaveValidation
             throw new InvalidDataException("The saved calendar is invalid.");
 
         ValidateSystems(world, opening);
+        ValidateConflict(world, opening);
+    }
+
+    private static void ValidateConflict(WorldSnapshot world, WorldSnapshot opening)
+    {
+        var theater = world.PlayerCountry.Systems!.Conflict;
+        var initial = opening.PlayerCountry.Systems!.Conflict;
+        if ((theater is null) != (initial is null))
+            throw new InvalidDataException("The save has an unexpected conflict theater.");
+        if (theater is null || initial is null)
+            return;
+
+        if (theater.Name != initial.Name || theater.ProvinceId != initial.ProvinceId || theater.RivalId != initial.RivalId ||
+            !Enum.IsDefined(theater.Phase) || theater.DaysElapsed < 0 || theater.SupplyStock < 0 ||
+            theater.Morale is < 0 or > 100 || theater.RivalResolve is < 0 or > 100 || theater.Units.IsDefault ||
+            theater.Units.Length != initial.Units.Length ||
+            theater.Units.Where((unit, index) => unit is null || unit.Id != initial.Units[index].Id ||
+                unit.Name != initial.Units[index].Name || unit.Readiness < 0 || unit.Readiness > initial.Units[index].Readiness).Any() ||
+            (theater.Phase == ConflictPhase.Pending) != (theater.LastReport is null) ||
+            (theater.Phase == ConflictPhase.Settled) != theater.Settlement.HasValue ||
+            theater.Settlement is { } terms && !Enum.IsDefined(terms))
+            throw new InvalidDataException("The saved conflict state is invalid.");
+
+        if (theater.LastReport is { } report &&
+            (report.Month < opening.Calendar.Month || report.Month >= world.Calendar.Month || report.DaysResolved < 0 ||
+             report.DaysResolved > theater.DaysElapsed || report.SupplyDelivered < 0 || report.SupplyDelivered > report.SupplyNeeded ||
+             report.PressureLoss < 0 || report.ShortageLoss < 0 || report.Cost < 0))
+            throw new InvalidDataException("The saved conflict report is invalid.");
     }
 
     private static void ValidateSystems(WorldSnapshot world, WorldSnapshot opening)

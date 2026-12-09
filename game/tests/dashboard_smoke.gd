@@ -121,7 +121,26 @@ func _run() -> void:
         fail("The recovered campaign diverged on its next month.")
         return
 
-    for month in range(10):
+    var conflict_order: OptionButton = dashboard.get_node("%ConflictOrder")
+    var conflict: Label = dashboard.get_node("%ConflictDetails")
+    end_month.pressed.emit()
+    if not conflict_order.visible or not "West Ridge dispute" in conflict.text:
+        fail("The conflict controls were not available in April.")
+        return
+
+    conflict_order.select(1)
+    end_month.pressed.emit()
+    if not ("30 days resolved" in conflict.text and "Supply delivered 120 / 120" in conflict.text):
+        fail("The funded supply order did not resolve April as expected.")
+        return
+
+    conflict_order.select(2)
+    end_month.pressed.emit()
+    if conflict_order.visible or not "Mutual withdrawal" in conflict.text:
+        fail("The ceasefire did not end the dispute.")
+        return
+
+    for month in range(7):
         end_month.pressed.emit()
     if not (end_month.disabled and policy.disabled and tariff.disabled and "Campaign complete" in overview.text):
         fail("The campaign did not stop after twelve months.")

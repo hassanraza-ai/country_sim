@@ -7,7 +7,8 @@ public enum TaxPolicy
     Increase,
 }
 
-public readonly record struct CampaignDecision(TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard);
+public readonly record struct CampaignDecision(
+    TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold);
 
 public sealed record MonthlyReport(
     DateOnly Month,
@@ -18,7 +19,9 @@ public sealed record MonthlyReport(
     double Revenue,
     double Spending,
     double BudgetBalance,
-    double TariffRevenue = 0);
+    double TariffRevenue = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double ConflictSpending = 0);
 
 public sealed record CampaignSnapshot(
     string Scenario,
@@ -41,7 +44,8 @@ public sealed class Campaign
     internal const byte TradeRulesVersion = 4;
     internal const byte WorldSaveVersion = 5;
     internal const byte ExpandedWorldVersion = 6;
-    internal const byte CurrentRulesVersion = ExpandedWorldVersion;
+    internal const byte ConflictRulesVersion = 7;
+    internal const byte CurrentRulesVersion = ConflictRulesVersion;
 
     private readonly Scenario scenario;
     private readonly List<CampaignDecision> resolvedDecisions = [];
@@ -58,7 +62,9 @@ public sealed class Campaign
         scenario = Scenario.HarborRecovery;
         var economy = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
         var politics = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
-        var systems = new CountrySystems(economy?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null, economy, politics, null);
+        var conflict = rulesVersion >= ConflictRulesVersion ? Conflict.Open(scenario.Conflict) : null;
+        var systems = new CountrySystems(
+            economy?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null, economy, politics, null, conflict);
         var calendar = new CalendarSnapshot(new DateOnly(scenario.StartYear, scenario.StartMonth, 1), 0, scenario.DurationMonths);
         var openingWorld = scenario.World.Open(scenario.Id, scenario.Name, calendar, systems, rulesVersion >= ExpandedWorldVersion);
         if (restored is not null)
@@ -78,6 +84,9 @@ public sealed class Campaign
     public TradeSnapshot? TradeSnapshot => World.PlayerCountry.Systems!.Trade;
     public CountryDossier Dossier => scenario.Dossier;
     public bool SupportsTrade => RulesVersion >= TradeRulesVersion;
+
+    public bool SupportsConflict => RulesVersion >= ConflictRulesVersion;
+    public int ConflictOpeningMonth => scenario.Conflict.OpeningMonth;
 
     internal byte RulesVersion { get; }
     internal ulong Seed { get; }
@@ -114,6 +123,15 @@ public sealed class Campaign
         if (!SupportsTrade && decision.Tariff != TariffPolicy.Standard)
             throw new ArgumentException("This campaign version does not support tariff changes.", nameof(decision));
 
+        if (!Enum.IsDefined(decision.Conflict) || (!SupportsConflict && decision.Conflict != ConflictOrder.Hold))
+            throw new ArgumentOutOfRangeException(nameof(decision));
+
+        var conflict = systems.Conflict is { } theater
+            ? Conflict.Advance(scenario.Conflict, theater, calendar.Month, decision.Conflict)
+            : null;
+        double conflictSpending = conflict?.LastReport is { } conflictReport && conflictReport.Month == calendar.Month
+            ? conflictReport.Cost
+            : 0;
         var tradeMonth = SupportsTrade ? new TradeMonth(scenario.Trade, before, decision.Tariff) : null;
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth)
@@ -122,10 +140,11 @@ public sealed class Campaign
         var trade = tradeMonth?.Snapshot();
         double tariffRevenue = trade?.TariffRevenue ?? 0;
         double revenue = Round(Round(output * taxRate) + tariffRevenue);
-        double balance = Round(revenue - scenario.MonthlySpending);
+        double spending = Round(scenario.MonthlySpending + conflictSpending);
+        double balance = Round(revenue - spending);
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
-            revenue, scenario.MonthlySpending, balance, tariffRevenue);
+            revenue, spending, balance, tariffRevenue, conflictSpending);
 
         var nextCalendar = calendar with
         {
@@ -137,7 +156,7 @@ public sealed class Campaign
             : null;
         var updatedCountry = country with
         {
-            Systems = new CountrySystems(output, Round(systems.PublicDebt - balance), report, economy, politics, trade),
+            Systems = new CountrySystems(output, Round(systems.PublicDebt - balance), report, economy, politics, trade, conflict),
         };
 
         var countries = before.Countries.ToBuilder();

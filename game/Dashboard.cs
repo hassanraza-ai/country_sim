@@ -13,6 +13,8 @@ public partial class Dashboard : Control
     private Label economyDetails = null!;
     private Label politicsDetails = null!;
     private Label tradeDetails = null!;
+    private Label conflictDetails = null!;
+    private OptionButton conflictOrder = null!;
     private Label provinceDetails = null!;
     private Label countryDetails = null!;
     private OptionButton provincePicker = null!;
@@ -31,6 +33,12 @@ public partial class Dashboard : Control
         economyDetails = GetNode<Label>("%EconomyDetails");
         politicsDetails = GetNode<Label>("%PoliticsDetails");
         tradeDetails = GetNode<Label>("%TradeDetails");
+        conflictDetails = GetNode<Label>("%ConflictDetails");
+        conflictOrder = GetNode<OptionButton>("%ConflictOrder");
+        conflictOrder.AddItem("Hold positions", (int)ConflictOrder.Hold);
+        conflictOrder.AddItem("Fund extra supplies", (int)ConflictOrder.Resupply);
+        conflictOrder.AddItem("Seek ceasefire", (int)ConflictOrder.SeekCeasefire);
+        conflictOrder.Select(0);
         provinceDetails = GetNode<Label>("%ProvinceDetails");
         countryDetails = GetNode<Label>("%CountryDetails");
         provincePicker = GetNode<OptionButton>("%ProvincePicker");
@@ -65,6 +73,7 @@ public partial class Dashboard : Control
     {
         Refresh(campaign.AdvanceMonth(SelectedDecision()));
         taxPolicy.Select(1);
+        conflictOrder.Select(0);
         saveStatus.Text = "";
     }
 
@@ -90,6 +99,7 @@ public partial class Dashboard : Control
             campaign = save.Campaign;
             taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingDecision.Tax));
             tariffPolicy.Select(tariffPolicy.GetItemIndex((int)save.PendingDecision.Tariff));
+            conflictOrder.Select(conflictOrder.GetItemIndex((int)save.PendingDecision.Conflict));
             Refresh(campaign.World);
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
         }
@@ -112,6 +122,7 @@ public partial class Dashboard : Control
         campaign = new Campaign(ScenarioSeed);
         saveStatus.Text = "";
         tariffPolicy.Select(0);
+        conflictOrder.Select(0);
         taxPolicy.Select(1);
         Refresh(campaign.World);
     }
@@ -165,10 +176,48 @@ public partial class Dashboard : Control
         RefreshPolitics(systems.Politics);
         RefreshTrade(systems.Trade);
         RefreshWorldPickers(snapshot);
+        RefreshConflict(snapshot);
         tariffPolicy.Visible = campaign.SupportsTrade;
         tariffPolicy.Disabled = calendar.IsComplete;
         taxPolicy.Disabled = calendar.IsComplete;
         endMonth.Disabled = calendar.IsComplete;
+    }
+
+    private void RefreshConflict(WorldSnapshot snapshot)
+    {
+        var conflict = snapshot.PlayerCountry.Systems!.Conflict;
+        conflictDetails.Visible = conflict is not null;
+        conflictOrder.Visible = conflict is { Phase: not ConflictPhase.Settled } &&
+            snapshot.Calendar.Month.Month >= campaign.ConflictOpeningMonth && !snapshot.Calendar.IsComplete;
+        if (conflict is null)
+            return;
+
+        string rival = snapshot.GetCountry(conflict.RivalId).Name;
+        if (conflict.LastReport is not { } last)
+        {
+            string opening = new DateOnly(snapshot.Calendar.Month.Year, campaign.ConflictOpeningMonth, 1).ToString("MMMM");
+            conflictDetails.Text = $"{conflict.Name} · {rival}\nThe dispute opens in {opening}.";
+            return;
+        }
+
+        string outcome = conflict.Settlement switch
+        {
+            SettlementTerms.MutualWithdrawal => "Ceasefire · Mutual withdrawal",
+            SettlementTerms.MonitoredTruce => "Ceasefire · Monitored truce",
+            _ => last.CeasefireDeclined ? "Ceasefire proposal declined" : "Dispute active",
+        };
+        string units = string.Join("\n", conflict.Units.Select(unit => $"{unit.Name} · Readiness {unit.Readiness}%"));
+        conflictDetails.Text = $"""
+            {conflict.Name} · {rival}
+            {outcome}
+            Morale {conflict.Morale}% · Supply stock {conflict.SupplyStock}
+            {last.Month:MMMM} · {last.DaysResolved} days resolved
+            Supply delivered {last.SupplyDelivered} / {last.SupplyNeeded}
+            Readiness lost · Pressure {last.PressureLoss} · Shortages {last.ShortageLoss}
+            Extra supply spending {last.Cost:F2}
+
+            {units}
+            """;
     }
 
     private void RefreshWorldPickers(WorldSnapshot snapshot)
@@ -238,7 +287,8 @@ public partial class Dashboard : Control
     }
 
     private CampaignDecision SelectedDecision() => new(
-        (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId());
+        (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId(),
+        (ConflictOrder)conflictOrder.GetSelectedId());
 
     private void RefreshTrade(TradeSnapshot? trade)
     {

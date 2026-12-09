@@ -12,6 +12,10 @@
 6. **Nuclear weapons change everything.** Deterrence, escalation, and taboo.
 7. **No clean victories.** Every war leaves scars: debt, trauma, refugees, radicalization, reputation.
 
+### Harbor Recovery conflict slice
+
+The fictional West Ridge dispute opens in April. Its theater tracks six abstract unit groups, supply stock, morale, and the other side’s resolve. Daily ticks consume supply and record changes in unit readiness as pressure or shortages. The monthly dashboard shows both causes. Funding extra supplies adds to the budget; a ceasefire request after the first month can produce mutual withdrawal. A monitored truce ends a prolonged dispute. The scenario defines a 75-day limit.
+
 ## 2. Force Structure
 
 ### 2.1 Personnel

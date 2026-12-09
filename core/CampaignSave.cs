@@ -28,7 +28,8 @@ public static class CampaignSave
     public static byte[] Write(Campaign campaign, CampaignDecision pendingDecision)
     {
         if (!Enum.IsDefined(pendingDecision.Tax) || !Enum.IsDefined(pendingDecision.Tariff) ||
-            (!campaign.SupportsTrade && pendingDecision.Tariff != TariffPolicy.Standard))
+            (!campaign.SupportsTrade && pendingDecision.Tariff != TariffPolicy.Standard) ||
+            !Enum.IsDefined(pendingDecision.Conflict) || (!campaign.SupportsConflict && pendingDecision.Conflict != ConflictOrder.Hold))
             throw new ArgumentOutOfRangeException(nameof(pendingDecision));
 
         var buffer = new ArrayBufferWriter<byte>();
@@ -37,10 +38,10 @@ public static class CampaignSave
         writer.WriteArrayHeader(containsWorld ? 5 : 4);
         writer.Write(campaign.World.ScenarioId);
         writer.Write(campaign.Seed);
-        WriteDecision(ref writer, pendingDecision, campaign.SupportsTrade);
+        WriteDecision(ref writer, pendingDecision, campaign.SupportsTrade, campaign.SupportsConflict);
         writer.WriteArrayHeader(campaign.ResolvedDecisions.Count);
         foreach (CampaignDecision decision in campaign.ResolvedDecisions)
-            WriteDecision(ref writer, decision, campaign.SupportsTrade);
+            WriteDecision(ref writer, decision, campaign.SupportsTrade, campaign.SupportsConflict);
         if (containsWorld)
         {
             var snapshot = JsonSerializer.SerializeToUtf8Bytes(campaign.World, ScenarioJsonContext.Default.WorldSnapshot);
@@ -96,13 +97,14 @@ public static class CampaignSave
 
             ulong seed = reader.ReadUInt64();
             bool includesTariff = rulesVersion >= Campaign.TradeRulesVersion;
-            var pendingDecision = ReadDecision(ref reader, includesTariff);
+            bool includesConflict = rulesVersion >= Campaign.ConflictRulesVersion;
+            var pendingDecision = ReadDecision(ref reader, includesTariff, includesConflict);
             int turns = reader.ReadArrayHeader();
             if (turns > Scenario.HarborRecovery.DurationMonths)
                 throw new InvalidDataException("The save contains too many months.");
             var history = new CampaignDecision[turns];
             for (int turn = 0; turn < turns; turn++)
-                history[turn] = ReadDecision(ref reader, includesTariff);
+                history[turn] = ReadDecision(ref reader, includesTariff, includesConflict);
 
             Campaign campaign;
             if (containsWorld)
@@ -134,25 +136,30 @@ public static class CampaignSave
         }
     }
 
-    private static void WriteDecision(ref MessagePackWriter writer, CampaignDecision decision, bool includesTariff)
+    private static void WriteDecision(
+        ref MessagePackWriter writer, CampaignDecision decision, bool includesTariff, bool includesConflict)
     {
         if (includesTariff)
-            writer.WriteArrayHeader(2);
+            writer.WriteArrayHeader(includesConflict ? 3 : 2);
         writer.Write((int)decision.Tax);
         if (includesTariff)
             writer.Write((int)decision.Tariff);
+        if (includesConflict)
+            writer.Write((int)decision.Conflict);
     }
 
-    private static CampaignDecision ReadDecision(ref MessagePackReader reader, bool includesTariff)
+    private static CampaignDecision ReadDecision(
+        ref MessagePackReader reader, bool includesTariff, bool includesConflict)
     {
-        if (includesTariff && reader.ReadArrayHeader() != 2)
+        if (includesTariff && reader.ReadArrayHeader() != (includesConflict ? 3 : 2))
             throw new InvalidDataException("The save contains an invalid decision.");
 
         var tax = (TaxPolicy)reader.ReadInt32();
         var tariff = includesTariff ? (TariffPolicy)reader.ReadInt32() : TariffPolicy.Standard;
-        if (!Enum.IsDefined(tax) || !Enum.IsDefined(tariff))
+        var order = includesConflict ? (ConflictOrder)reader.ReadInt32() : ConflictOrder.Hold;
+        if (!Enum.IsDefined(tax) || !Enum.IsDefined(tariff) || !Enum.IsDefined(order))
             throw new InvalidDataException("The save contains an unknown policy.");
 
-        return new CampaignDecision(tax, tariff);
+        return new CampaignDecision(tax, tariff, order);
     }
 }
