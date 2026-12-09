@@ -107,16 +107,19 @@ func _run() -> void:
         return
 
     screens.current_tab = 2
+    await get_tree().process_frame
     var budget: Label = dashboard.get_node("%BudgetSummary")
     if not budget.is_visible_in_tree() or not ("Total revenue" in budget.text and "Budget balance" in budget.text):
         fail("The budget screen did not show the January accounts.")
         return
     (dashboard.get_node("%BudgetPolicies") as Button).pressed.emit()
+    await get_tree().process_frame
     if screens.current_tab != 3 or not policy.is_visible_in_tree():
         fail("The budget screen could not navigate to the policy list.")
         return
 
     screens.current_tab = 4
+    await get_tree().process_frame
     var event_choice: OptionButton = dashboard.get_node("%EventChoice")
     var open_event: Button = dashboard.get_node("%OpenEvent")
     var queue_event: Button = dashboard.get_node("%QueueEvent")
