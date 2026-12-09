@@ -63,14 +63,15 @@ internal sealed record WorldDefinition(
         (expanded ? ExpandedProvinces : Provinces).OrderBy(province => province.Id).Select(province => new ProvinceSnapshot(
             new ProvinceId(province.Id), new CountryId(province.CountryId), province.Name, province.Population)).ToImmutableArray());
 
-    public void Validate(TradeDefinition trade)
+    public void Validate(TradeDefinition trade, AiBalance balance)
     {
         ValidateRoster(Countries, Provinces, trade);
         var expanded = Countries.Concat(AdditionalCountries).ToArray();
         ValidateRoster(expanded, ExpandedProvinces, trade);
         if (expanded.Any(country => country.Id == PlayerCountryId
                 ? country.OpeningAiEconomy is not null
-                : country.OpeningAiEconomy is not { MonthlyOutput: > 0, PublicDebt: >= 0, MonthlyInflation: >= -0.005 and <= 0.015 }))
+                : country.OpeningAiEconomy is not { MonthlyOutput: > 0, PublicDebt: >= 0 } economy ||
+                    economy.MonthlyInflation < balance.MinimumInflation || economy.MonthlyInflation > balance.MaximumInflation))
             throw new InvalidDataException("The scenario contains an invalid opening AI economy.");
     }
 

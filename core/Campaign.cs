@@ -90,7 +90,7 @@ public sealed class Campaign
             openingWorld = openingWorld with { Events = CampaignEvents.Open() };
         if (restored is not null)
         {
-            WorldSaveValidation.Validate(restored, openingWorld);
+            WorldSaveValidation.Validate(restored, openingWorld, balanceRules.Ai);
             if ((restored.Events is null) != (openingWorld.Events is null))
                 throw new InvalidDataException("The save contains unexpected event state.");
             if (restored.Events is { } events)

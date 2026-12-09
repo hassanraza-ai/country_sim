@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
@@ -14,8 +15,11 @@ public enum EventTrigger
     BudgetDeficit,
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EventEffect(int DelayMonths, double Spending, double DemandGrowth, string Headline, int FollowUpEventId = 0);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EventOption(int Id, string Label, ImmutableArray<EventEffect> Effects);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EventDefinition(
     int Id, string Title, string Briefing, EventTrigger Trigger, int EarliestTurn,
     double Threshold, int CooldownMonths, ImmutableArray<EventOption> Options);

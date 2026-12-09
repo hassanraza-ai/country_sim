@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
@@ -12,16 +12,18 @@ public enum PolicyCategory
     PublicServices,
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PolicyDefinition(
     int Id, string Title, PolicyCategory Category, string Description, string SectorId,
     double Spending, double DemandGrowth, double CapacityChange, double ImportSupplyChange);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record PolicyContent(int Version, int BalanceVersion, PolicyDefinition[] Policies, EventDefinition[] Events);
 
 internal sealed class SliceContent
 {
     public const int Version = 1;
-    public static SliceContent V1 { get; } = new(Scenario.LoadResource("Sovereign.HarborRecovery.Content.V1.json",
+    public static SliceContent V1 { get; } = new(ScenarioData.Load("Sovereign.HarborRecovery.Content.V1.json",
         ScenarioJsonContext.Default.PolicyContent));
 
     public ImmutableArray<PolicyDefinition> Policies { get; }
@@ -53,14 +55,18 @@ internal sealed class SliceContent
     }
 }
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record AiPolicyBalance(double Growth, double BalanceRate, double PricePressure);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record AiBalance(double MonthlyShock, double InflationTarget, double DebtRatioTarget,
     double MinimumInflation, double MaximumInflation, double ShockPriceShare,
     AiPolicyBalance LowerInflation, AiPolicyBalance ReduceDeficit, AiPolicyBalance Invest);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record ConflictBalance(int CeasefireDays, int PressureInterval, int NormalPressure,
     int IntervalPressure, int ShortageOffset, int ShortageMoraleLoss, int MoraleInterval,
     int IntervalMoraleLoss, int SuppliedResolveLoss);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record BalanceRules(int Version, double IncomeTaxStep, double TradeDistanceKilometers,
     AiBalance Ai, ConflictBalance Conflict)
 {
@@ -69,7 +75,7 @@ internal sealed record BalanceRules(int Version, double IncomeTaxStep, double Tr
 
     private static BalanceRules Load()
     {
-        var rules = Scenario.LoadResource("Sovereign.HarborRecovery.Balance.V1.json", ScenarioJsonContext.Default.BalanceRules);
+        var rules = ScenarioData.Load("Sovereign.HarborRecovery.Balance.V1.json", ScenarioJsonContext.Default.BalanceRules);
         if (rules.Version != 1 || rules.IncomeTaxStep is <= 0 or > 0.1 || rules.TradeDistanceKilometers <= 0 ||
             rules.Ai is null || rules.Ai.MonthlyShock <= 0 || rules.Ai.DebtRatioTarget <= 0 ||
             rules.Ai.MinimumInflation >= rules.Ai.InflationTarget || rules.Ai.InflationTarget >= rules.Ai.MaximumInflation ||

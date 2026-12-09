@@ -306,8 +306,8 @@ public partial class Dashboard : Control
         programPicker.AddItem("No additional program", 0);
         foreach (var category in campaign.Policies.GroupBy(item => item.Category))
         {
-            programPicker.AddSeparator(category.Key == PolicyCategory.PublicServices ? "Public services" : category.Key.ToString(),
-                -2 - (int)category.Key);
+            programPicker.AddSeparator(category.Key == PolicyCategory.PublicServices ? "Public services" : category.Key.ToString());
+            programPicker.SetItemId(programPicker.ItemCount - 1, -2 - (int)category.Key);
             foreach (var program in category)
                 programPicker.AddItem(program.Title, program.Id);
         }

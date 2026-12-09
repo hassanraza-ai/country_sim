@@ -7,8 +7,8 @@ func _initialize() -> void:
 
 func _capture() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size() != 1 and (args.size() != 2 or args[1] != "metrics"):
-        push_error("Pass a PNG output path after --, optionally followed by metrics.")
+    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event"]):
+        push_error("Pass a PNG output path after --, optionally followed by metrics or event.")
         quit(1)
         return
 
@@ -21,7 +21,7 @@ func _capture() -> void:
     tariff.select(1)
     end_month.pressed.emit()
 
-    if args.size() == 2:
+    if args.size() == 2 and args[1] == "metrics":
         var conflict: OptionButton = dashboard.get_node("%ConflictOrder")
         for month in range(1, 6):
             policy.select(month % 3)
@@ -34,6 +34,19 @@ func _capture() -> void:
         var months: OptionButton = metrics.get_node("%MonthPicker")
         months.select(3)
         months.item_selected.emit(3)
+
+    if args.size() == 2 and args[1] == "event":
+        end_month.pressed.emit()
+        (dashboard.get_node("%Screens") as TabContainer).current_tab = 4
+        var picker: OptionButton = dashboard.get_node("%EventPicker")
+        for index in range(picker.item_count):
+            if picker.get_item_text(index) == "Council weighs two repair contracts":
+                picker.select(index)
+                break
+        (dashboard.get_node("%OpenEvent") as Button).pressed.emit()
+        var choice: OptionButton = dashboard.get_node("%EventChoice")
+        choice.select(1)
+        choice.item_selected.emit(1)
 
     await process_frame
     await process_frame

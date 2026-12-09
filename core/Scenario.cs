@@ -31,8 +31,8 @@ internal sealed record Scenario(
 
     private static Scenario LoadHarborRecovery()
     {
-        var scenario = LoadResource("Sovereign.HarborRecovery.json", ScenarioJsonContext.Default.Scenario);
-        scenario.World.Validate(scenario.Trade);
+        var scenario = ScenarioData.Load("Sovereign.HarborRecovery.json", ScenarioJsonContext.Default.Scenario);
+        scenario.World.Validate(scenario.Trade, BalanceRules.V1.Ai);
         var conflict = scenario.Conflict;
         if (!scenario.World.ExpandedProvinces.Any(province => province.Id == conflict.ProvinceId &&
                 province.CountryId == scenario.World.PlayerCountryId) ||
@@ -46,11 +46,14 @@ internal sealed record Scenario(
             throw new InvalidDataException("The scenario contains an invalid conflict theater.");
         return scenario;
     }
+}
 
-    internal static T LoadResource<T>(string name, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
+internal static class ScenarioData
+{
+    public static T Load<T>(string name, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
         where T : class
     {
-        using var stream = typeof(Scenario).Assembly.GetManifestResourceStream(name)
+        using var stream = typeof(ScenarioData).Assembly.GetManifestResourceStream(name)
             ?? throw new InvalidDataException($"Missing campaign data {name}.");
         return JsonSerializer.Deserialize(stream, type)
             ?? throw new InvalidDataException($"Empty campaign data {name}.");

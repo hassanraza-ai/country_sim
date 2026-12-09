@@ -2,7 +2,7 @@ namespace Sovereign.Core;
 
 internal static class WorldSaveValidation
 {
-    public static void Validate(WorldSnapshot world, WorldSnapshot opening)
+    public static void Validate(WorldSnapshot world, WorldSnapshot opening, AiBalance balance)
     {
         if (world.ScenarioId != opening.ScenarioId || world.Scenario != opening.Scenario ||
             world.PlayerCountryId != opening.PlayerCountryId || world.Countries.IsDefault || world.Provinces.IsDefault ||
@@ -19,7 +19,8 @@ internal static class WorldSaveValidation
                 throw new InvalidDataException("The save contains an invalid country.");
 
             if (country.AiEconomy is { } ai &&
-                (ai.MonthlyOutput <= 0 || ai.PublicDebt < 0 || ai.MonthlyInflation is < -0.005 or > 0.015 ||
+                (ai.MonthlyOutput <= 0 || ai.PublicDebt < 0 ||
+                 ai.MonthlyInflation < balance.MinimumInflation || ai.MonthlyInflation > balance.MaximumInflation ||
                  !Enum.IsDefined(ai.Policy)))
                 throw new InvalidDataException("The save contains an invalid AI economy.");
         }

@@ -261,7 +261,7 @@ text = "Currency units used by the scenario"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
-text = "Change tax and tariff policies"
+text = "Open policies"
 
 [node name="BudgetMetrics" type="Button" parent="Margin/Shell/Screens/Budget/Padding/Content"]
 unique_name_in_owner = true
