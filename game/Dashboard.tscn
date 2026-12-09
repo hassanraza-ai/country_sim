@@ -78,16 +78,33 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 9
 
-[node name="MapMode" type="OptionButton" parent="Margin/Shell/Screens/Map/Padding/Content"]
+[node name="MapControls" type="HBoxContainer" parent="Margin/Shell/Screens/Map/Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MapMode" type="OptionButton" parent="Margin/Shell/Screens/Map/Padding/Content/MapControls"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
 fit_to_longest_item = false
+
+[node name="ProvincePicker" type="OptionButton" parent="Margin/Shell/Screens/Map/Padding/Content/MapControls"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
+fit_to_longest_item = false
+
+[node name="ProvinceDetails" type="Label" parent="Margin/Shell/Screens/Map/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
 
 [node name="ProvinceMap" type="Control" parent="Margin/Shell/Screens/Map/Padding/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 276)
+custom_minimum_size = Vector2(0, 264)
 mouse_filter = 0
 script = ExtResource("2")
 
@@ -96,18 +113,6 @@ layout_mode = 2
 autowrap_mode = 2
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 13
-
-[node name="ProvincePicker" type="OptionButton" parent="Margin/Shell/Screens/Map/Padding/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 46)
-fit_to_longest_item = false
-
-[node name="ProvinceDetails" type="Label" parent="Margin/Shell/Screens/Map/Padding/Content"]
-layout_mode = 2
-autowrap_mode = 2
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 18
 
 [node name="Nation" type="ScrollContainer" parent="Margin/Shell/Screens"]
 layout_mode = 2
@@ -204,6 +209,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Restart campaign"
+
+[node name="SaveStatus" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
 
 [node name="Budget" type="ScrollContainer" parent="Margin/Shell/Screens"]
 layout_mode = 2
@@ -358,11 +368,6 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 text = "Read briefing"
-
-[node name="SaveStatus" type="Label" parent="Margin/Shell"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 2
 
 [node name="EndMonth" type="Button" parent="Margin/Shell"]
 unique_name_in_owner = true

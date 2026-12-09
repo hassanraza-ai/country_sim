@@ -186,8 +186,7 @@ public partial class Dashboard : Control
             : $"{calendar.Month:MMMM yyyy} · Month {calendar.MonthsResolved + 1} of {calendar.DurationMonths}";
         overview.Text = $"""
             {snapshot.Scenario} · {turn}
-            Monthly output  {systems.MonthlyOutput:F2}
-            Public debt  {systems.PublicDebt:F2}
+            Monthly output  {systems.MonthlyOutput:F2} · Public debt  {systems.PublicDebt:F2}
             """;
 
         report.Text = systems.LastReport is { } month
@@ -401,7 +400,7 @@ public partial class Dashboard : Control
     {
         var province = campaign.World.GetProvince(new ProvinceId(provincePicker.GetSelectedId()));
         provinceMap.SelectProvince(province.Id.Value);
-        provinceDetails.Text = $"{province.Name} · {provinceMap.TerrainName(province.Id.Value)}\nPopulation {province.Population:N0}";
+        provinceDetails.Text = $"{province.Name} · {provinceMap.TerrainName(province.Id.Value)} · Population {province.Population:N0}";
     }
 
     private void SelectProvince(int provinceId)

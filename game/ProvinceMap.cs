@@ -119,7 +119,7 @@ public partial class ProvinceMap : Control
         {
             Vector2 labelPosition = origin + shape.Center * scale + new Vector2(-47, 4);
             DrawString(font, labelPosition, shape.Label, HorizontalAlignment.Center,
-                94, 12, new Color("#f4f6ed"));
+                94, 11, new Color("#f4f6ed"));
         }
     }
 
@@ -157,7 +157,7 @@ public partial class ProvinceMap : Control
 
     private Color Fill(MapShape shape, ProvinceSnapshot province) => mode switch
     {
-        ProvinceMapMode.Population => new Color("#5c897e").Lerp(new Color("#183e4b"),
+        ProvinceMapMode.Population => new Color("#4d776e").Lerp(new Color("#183e4b"),
             (float)(province.Population - minPopulation) / Math.Max(1, maxPopulation - minPopulation)),
         ProvinceMapMode.Terrain => shape.Terrain switch
         {
