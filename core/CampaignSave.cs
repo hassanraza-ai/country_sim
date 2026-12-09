@@ -35,6 +35,7 @@ public static class CampaignSave
         campaign.ValidateEventResponse(pendingDecision.Event);
         campaign.ResolvePolicy(pendingDecision.PolicyId);
         campaign.ValidateOutreach(pendingDecision.Outreach);
+        campaign.ValidateDiplomacy(pendingDecision.Diplomacy);
 
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
@@ -135,6 +136,7 @@ public static class CampaignSave
                 campaign.ValidateEventResponse(pendingDecision.Event);
                 campaign.ResolvePolicy(pendingDecision.PolicyId);
                 campaign.ValidateOutreach(pendingDecision.Outreach);
+                campaign.ValidateDiplomacy(pendingDecision.Diplomacy);
             }
             catch (ArgumentException error)
             {
@@ -151,6 +153,7 @@ public static class CampaignSave
 
     private static int DecisionFields(byte version) => version switch
     {
+        >= Campaign.DiplomacyRulesVersion => 7,
         >= Campaign.ElectionCampaignRulesVersion => 6,
         >= Campaign.SliceContentRulesVersion => 5,
         >= Campaign.EventRulesVersion => 4,
@@ -186,6 +189,18 @@ public static class CampaignSave
             writer.Write(decision.PolicyId);
         if (fields >= 6)
             writer.Write((int)decision.Outreach);
+        if (fields >= 7)
+        {
+            if (decision.Diplomacy is { } order)
+            {
+                writer.WriteArrayHeader(3);
+                writer.Write(order.Target.Value);
+                writer.Write((int)order.Action);
+                writer.Write((int)order.Agreement);
+            }
+            else
+                writer.WriteNil();
+        }
     }
 
     private static CampaignDecision ReadDecision(ref MessagePackReader reader, byte version)
@@ -213,6 +228,18 @@ public static class CampaignSave
         var outreach = fields >= 6 ? (CampaignAction)reader.ReadInt32() : CampaignAction.None;
         if (!Enum.IsDefined(outreach))
             throw new InvalidDataException("The save contains an unknown campaign action.");
-        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach);
+        DiplomaticOrder? diplomacy = null;
+        if (fields >= 7 && !reader.TryReadNil())
+        {
+            if (reader.ReadArrayHeader() != 3)
+                throw new InvalidDataException("The save contains an invalid diplomatic order.");
+            var target = new CountryId(reader.ReadInt32());
+            var action = (DiplomaticAction)reader.ReadInt32();
+            var agreement = (AgreementKind)reader.ReadInt32();
+            if (target.Value <= 0 || !Enum.IsDefined(action) || !Enum.IsDefined(agreement))
+                throw new InvalidDataException("The save contains an unknown partner or diplomatic action.");
+            diplomacy = new DiplomaticOrder(target, action, agreement);
+        }
+        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach, diplomacy);
     }
 }

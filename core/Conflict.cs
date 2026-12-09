@@ -44,17 +44,17 @@ internal static class Conflict
         definition.Units.ToImmutableArray(), null, null);
 
     public static ConflictSnapshot Advance(
-        ConflictDefinition definition, ConflictSnapshot theater, DateOnly month, ConflictOrder order, ConflictBalance rules)
+        ConflictDefinition definition, ConflictSnapshot theater, DateOnly month, ConflictOrder order, ConflictBalance rules, bool underPact)
     {
         if (theater.Phase == ConflictPhase.Settled || month.Month < definition.OpeningMonth)
             return theater;
 
         bool wantsCeasefire = order == ConflictOrder.SeekCeasefire;
-        if (wantsCeasefire && theater.DaysElapsed >= rules.CeasefireDays)
+        if (underPact || wantsCeasefire && theater.DaysElapsed >= rules.CeasefireDays)
             return theater with
             {
                 Phase = ConflictPhase.Settled,
-                Settlement = SettlementTerms.MutualWithdrawal,
+                Settlement = underPact ? SettlementTerms.MonitoredTruce : SettlementTerms.MutualWithdrawal,
                 LastReport = new ConflictReport(month, 0, 0, 0, 0, 0, 0, false),
             };
 

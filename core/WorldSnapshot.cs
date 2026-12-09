@@ -35,7 +35,8 @@ public sealed record WorldSnapshot(
     ImmutableArray<CountrySnapshot> Countries,
     ImmutableArray<ProvinceSnapshot> Provinces,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CampaignEventsSnapshot? Events = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GovernmentTransition? Government = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GovernmentTransition? Government = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DiplomacySnapshot? Diplomacy = null)
 {
     [JsonIgnore]
     public CountrySnapshot PlayerCountry => Countries.Single(country => country.Id == PlayerCountryId);

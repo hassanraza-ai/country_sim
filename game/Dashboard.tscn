@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://Dashboard.cs" id="1"]
 [ext_resource type="Script" path="res://ProvinceMap.cs" id="2"]
 [ext_resource type="Theme" path="res://InterfaceTheme.tres" id="3"]
 [ext_resource type="PackedScene" path="res://MetricPanel.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://ElectionPanel.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://DiplomacyPanel.tscn" id="6"]
 
 [node name="Dashboard" type="Control"]
 layout_mode = 3
@@ -406,6 +407,10 @@ custom_minimum_size = Vector2(0, 48)
 text = "Read briefing"
 
 [node name="Why" parent="Margin/Shell/Screens" instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Foreign" parent="Margin/Shell/Screens" instance=ExtResource("6")]
 unique_name_in_owner = true
 layout_mode = 2
 

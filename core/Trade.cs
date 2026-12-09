@@ -43,25 +43,31 @@ public sealed record TradeSnapshot(
 internal sealed class TradeMonth
 {
     private sealed record Offer(
-        CountrySnapshot Partner, string SectorId, double ExportOrders, double ImportSupply, double ImportPriceIndex);
+        CountrySnapshot Partner, string SectorId, double ExportOrders, double ImportSupply, double ImportPriceIndex, double Tariff);
 
     private readonly Offer[] offers;
     private readonly List<TradeFlow> flows = [];
     private readonly double tariffRate;
     private double unmetDomesticDemand;
 
-    public TradeMonth(TradeDefinition definition, WorldSnapshot world, TariffPolicy policy, double distanceScale, PolicyDefinition? program)
+    public TradeMonth(TradeDefinition definition, WorldSnapshot world, TariffPolicy policy,
+        double distanceScale, PolicyDefinition? program, DiplomacyTurn? diplomacy)
     {
         tariffRate = definition.Rate(policy);
         offers = definition.Partners.SelectMany(partner =>
         {
             double gravity = partner.MarketSize / (1 + partner.DistanceKilometers / distanceScale);
             var country = world.GetCountry(new CountryId(partner.CountryId));
+            bool preferential = diplomacy?.HasTradeAgreement(country.Id) == true;
+            double tariff = preferential ? tariffRate * diplomacy!.Rules.AgreementTariffMultiplier : tariffRate;
+            double exportBonus = preferential ? diplomacy!.Rules.AgreementExportMultiplier : 1;
+            double availability = diplomacy?.TradeAvailability(country.Id) ?? 1;
+            double freight = diplomacy?.InPortsForum == true ? partner.FreightMarkup * diplomacy.Rules.ForumFreightMultiplier : partner.FreightMarkup;
             return partner.Routes.Select(route => new Offer(
-                country, route.SectorId, route.ExportOrders * gravity,
-                route.ImportSupply * gravity / (1 + tariffRate * definition.ImportPriceSensitivity) *
+                country, route.SectorId, route.ExportOrders * gravity * exportBonus * availability,
+                route.ImportSupply * gravity * availability / (1 + tariff * definition.ImportPriceSensitivity) *
                 (route.SectorId == program?.SectorId ? 1 + program.ImportSupplyChange : 1),
-                route.ForeignPriceIndex * (1 + partner.FreightMarkup)));
+                route.ForeignPriceIndex * (1 + freight), tariff));
         }).ToArray();
     }
 
@@ -99,7 +105,7 @@ internal sealed class TradeMonth
 
             double exportValue = Round(exports * previousPriceIndex / 100);
             double importValue = Round(imports * offer.ImportPriceIndex / 100);
-            double duties = Round(importValue * tariffRate);
+            double duties = Round(importValue * offer.Tariff);
             flows.Add(new TradeFlow(offer.Partner.Name, sectorId, Round(exports), Round(imports), exportValue, importValue, duties, offer.Partner.Id));
             imported += imports;
             landedCost += (importValue + duties) * 100;

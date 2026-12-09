@@ -7,8 +7,8 @@ func _initialize() -> void:
 
 func _capture() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election"]):
-        push_error("Pass a PNG output path after --, optionally followed by metrics, event, or election.")
+    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election", "diplomacy"]):
+        push_error("Pass a PNG output path after --, optionally followed by metrics, event, election, or diplomacy.")
         quit(1)
         return
 
@@ -17,6 +17,9 @@ func _capture() -> void:
     var policy: OptionButton = dashboard.get_node("%TaxPolicy")
     var tariff: OptionButton = dashboard.get_node("%TariffPolicy")
     var end_month: Button = dashboard.get_node("%EndMonth")
+    if args.size() == 2 and args[1] == "diplomacy":
+        var foreign: Control = dashboard.get_node("%Foreign")
+        (foreign.get_node("%QueueDiplomacy") as Button).pressed.emit()
     policy.select(0)
     tariff.select(1)
     end_month.pressed.emit()
@@ -56,6 +59,17 @@ func _capture() -> void:
         var partner := maxi(0, agreement.get_item_index(1))
         agreement.select(partner)
         agreement.item_selected.emit(partner)
+
+    if args.size() == 2 and args[1] == "diplomacy":
+        var foreign: Control = dashboard.get_node("%Foreign")
+        var tabs: TabContainer = dashboard.get_node("%Screens")
+        tabs.current_tab = tabs.get_tab_idx_from_control(foreign)
+        var action: OptionButton = foreign.get_node("%DiplomaticAction")
+        action.select(action.get_item_index(2))
+        action.item_selected.emit(action.selected)
+        var agreement: OptionButton = foreign.get_node("%ProposedAgreement")
+        agreement.select(agreement.get_item_index(1))
+        agreement.item_selected.emit(agreement.selected)
 
     await process_frame
     await process_frame

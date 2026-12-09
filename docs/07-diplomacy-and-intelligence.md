@@ -127,6 +127,21 @@ vote = f(interest, alliance pressure, aid, ideology, domestic politics, bribes/t
 ```
 - Player can lobby, trade favors, threaten.
 
+### 4.5 Harbor Recovery diplomacy
+
+The Foreign tab queues one monthly order for Northshore or Eastmark. State visits build trust, summits open talks and propose agreements, sanctions restrict both directions of trade for two turns, aid trades budget resources for goodwill, and cultural exchanges support domestic demand.
+
+Summits preview each partner’s relation and trust requirements. A signed agreement takes effect the following turn. Bilateral agreements last four turns, and binding commitments prevent sanctions against a signatory for their duration.
+
+| Agreement | Participants | Effect |
+|---|---|---|
+| Trade agreement | Either partner | Raises the partner’s export orders and reduces tariffs on its imports. |
+| Cultural agreement | Either partner | Funds exchanges that support demand and build trust each month. |
+| Non-aggression pact | Eastmark | Provides a monitored settlement for West Ridge while the pact is in force. |
+| Harbor Ports Forum | Northshore and Eastmark | Membership reduces freight markups with both partners in exchange for monthly dues. |
+
+The [versioned diplomacy rules](../data/balance/harbor-diplomacy-v1.json) define opening relationships, action costs, and agreement effects. Save rules 11 preserve pending orders, signed agreements, sanctions, and the last dispatch. Diplomacy feeds into trade, the West Ridge settlement, the budget, and the Why? panel. Older saves keep their original rules.
+
 ## 5. Alliances & Security Architecture
 
 ### 5.1 Alliance formation

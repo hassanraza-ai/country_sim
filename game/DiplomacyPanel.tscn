@@ -1,0 +1,99 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://DiplomacyPanel.cs" id="1"]
+
+[node name="Foreign" type="ScrollContainer"]
+horizontal_scroll_mode = 0
+script = ExtResource("1")
+
+[node name="Padding" type="MarginContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Padding"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Padding/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "Diplomacy"
+
+[node name="DiplomaticPartner" type="OptionButton" parent="Padding/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+fit_to_longest_item = false
+
+[node name="BilateralRelations" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.82, 0.78, 1)
+
+[node name="Controls" type="HBoxContainer" parent="Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DiplomaticAction" type="OptionButton" parent="Padding/Content/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="ProposedAgreement" type="OptionButton" parent="Padding/Content/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="DiplomaticPreview" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="QueueActions" type="HBoxContainer" parent="Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="QueueDiplomacy" type="Button" parent="Padding/Content/QueueActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Queue order"
+
+[node name="ClearDiplomacy" type="Button" parent="Padding/Content/QueueActions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Clear order"
+
+[node name="DiplomacyQueue" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="AgreementHeading" type="Label" parent="Padding/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Agreements and sanctions"
+
+[node name="SignedAgreements" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="DiplomaticDispatch" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.82, 0.82, 1)

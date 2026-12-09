@@ -94,9 +94,30 @@ func _run() -> void:
         return
     (dashboard.get_node("%NationMetrics") as Button).pressed.emit()
 
+    var foreign: Control = dashboard.get_node("%Foreign")
+    var diplomatic_action: OptionButton = foreign.get_node("%DiplomaticAction")
+    var treaty: OptionButton = foreign.get_node("%ProposedAgreement")
+    var diplomatic_queue: Label = foreign.get_node("%DiplomacyQueue")
+    var diplomatic_relations: Label = foreign.get_node("%BilateralRelations")
+    var agreements: Label = foreign.get_node("%SignedAgreements")
+    var diplomatic_preview: Label = foreign.get_node("%DiplomaticPreview")
+    var queue_order: Button = foreign.get_node("%QueueDiplomacy")
+    screens.current_tab = screens.get_tab_idx_from_control(foreign)
+    await get_tree().process_frame
+    if not foreign.is_visible_in_tree() or diplomatic_action.item_count != 5 or treaty.item_count != 5:
+        fail("Diplomacy did not list the five actions and four agreements.")
+        return
+    queue_order.pressed.emit()
+    if not "Northshore · State visit" in diplomatic_queue.text:
+        fail("The state visit did not queue for the next turn.")
+        return
+
     policy.select(0)
     tariff.select(2)
     end_month.pressed.emit()
+    if not ("Relation +33" in diplomatic_relations.text and "Trust 42" in diplomatic_relations.text):
+        fail("The visit did not improve bilateral relations and trust.")
+        return
     if country_details.text == opening_ai or province_picker.selected != 11 or country_picker.selected != 1:
         fail("The AI economy did not advance or the province selection changed.")
         return
@@ -196,6 +217,14 @@ func _run() -> void:
     var january_report := report.text
     policy.select(2)
     tariff.select(1)
+    diplomatic_action.select(diplomatic_action.get_item_index(2))
+    diplomatic_action.item_selected.emit(diplomatic_action.selected)
+    treaty.select(treaty.get_item_index(1))
+    treaty.item_selected.emit(treaty.selected)
+    if not "Expected to take effect in March" in diplomatic_preview.text:
+        fail("The summit did not preview the start of the trade agreement.")
+        return
+    queue_order.pressed.emit()
     save.pressed.emit()
     if status.text != "Campaign saved.":
         fail("The dashboard could not save February.")
@@ -206,6 +235,10 @@ func _run() -> void:
     var february_report := report.text
     var february_trade := trade.text
     var february_ai := country_details.text
+    if not ("Trade agreement" in agreements.text and "Starts March" in agreements.text and
+            "Diplomatic spending  0.24" in budget.text):
+        fail("The summit did not ratify the deal and settle its cost.")
+        return
     if not ("Grain dryer repairs" in february_report and "Policy spending  0.41" in budget.text) or programs.get_selected_id() != 0:
         fail("The funded program did not settle once in the monthly report and budget.")
         return
@@ -240,6 +273,9 @@ func _run() -> void:
         return
     if report.text != january_report or economy.text != february_economy or policy.selected != 2 or trade.text != january_trade or tariff.selected != 1 or programs.get_selected_id() != 1:
         fail("The recovered campaign did not restore the report and the queued policy.")
+        return
+    if not "Northshore · Trade agreement" in diplomatic_queue.text or treaty.get_selected_id() != 1:
+        fail("Backup recovery did not restore the queued treaty proposal.")
         return
 
     open_event.pressed.emit()

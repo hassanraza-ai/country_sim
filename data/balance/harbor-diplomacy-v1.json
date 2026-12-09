@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "partners": [
+        { "partner": { "value": 2 }, "relation": 25, "trust": 35 },
+        { "partner": { "value": 3 }, "relation": 0, "trust": 20 }
+    ],
+    "actions": [
+        { "id": 1, "name": "State visit", "description": "A delegation opens channels and builds trust for later negotiations.", "cost": 0.18, "relation": 8, "trust": 7 },
+        { "id": 2, "name": "Summit", "description": "Hold talks or propose a binding agreement. Hosting costs apply even if the proposal is declined.", "cost": 0.24, "relation": 2, "trust": 2 },
+        { "id": 3, "name": "Sanctions", "description": "Restrict trade in both directions for two turns. Agreements prevent restrictions against participating partners.", "cost": 0, "relation": -16, "trust": -12 },
+        { "id": 4, "name": "Aid", "description": "Fund a partner’s recovery program to improve relations and build trust.", "cost": 0.65, "relation": 12, "trust": 9 },
+        { "id": 5, "name": "Cultural exchange", "description": "Host a visiting delegation. The visit supports local demand and builds goodwill.", "cost": 0.32, "relation": 6, "trust": 5, "demandGrowth": 0.0015 }
+    ],
+    "agreements": [
+        { "id": 1, "name": "Trade agreement", "description": "The partner places more export orders. Lydora charges a preferential tariff on its imports.", "minimumRelation": 30, "minimumTrust": 39, "durationMonths": 4 },
+        { "id": 2, "name": "Cultural agreement", "description": "A joint exchange program supports domestic demand and builds trust every month.", "minimumRelation": 20, "minimumTrust": 30, "durationMonths": 4, "monthlyCost": 0.06, "demandGrowth": 0.003, "monthlyTrust": 2 },
+        { "id": 3, "name": "Non-aggression pact", "description": "Eastmark accepts a monitored settlement of the West Ridge dispute while the pact is in force.", "minimumRelation": 16, "minimumTrust": 30, "durationMonths": 4, "monthlyTrust": 1 },
+        { "id": 4, "name": "Harbor Ports Forum", "description": "Lydora joins Northshore and Eastmark in coordinating freight. The forum lowers freight markups with both and collects monthly dues.", "minimumRelation": 18, "minimumTrust": 30, "durationMonths": 0, "monthlyCost": 0.14 }
+    ],
+    "sanctionsMonths": 2,
+    "sanctionsAvailability": 0.45,
+    "agreementExportMultiplier": 1.35,
+    "agreementTariffMultiplier": 0.5,
+    "forumFreightMultiplier": 0.6
+}

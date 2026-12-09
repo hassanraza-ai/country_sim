@@ -39,7 +39,8 @@ internal static class CampaignMetrics
                 new MetricContributor("Underlying growth", report.BaseGrowthRate * 100),
                 new MetricContributor("Income tax policy", report.TaxDemandEffect * 100),
                 new MetricContributor("Demand shock", report.DemandShock * 100),
-                new MetricContributor("Events", report.EventDemandEffect * 100));
+                new MetricContributor("Events", report.EventDemandEffect * 100),
+                new MetricContributor("Diplomacy", report.DiplomaticDemandEffect * 100));
 
         var readings = ImmutableArray.CreateBuilder<MetricReading>(10);
         if (current.Economy is { } economy)
@@ -128,16 +129,18 @@ internal static class CampaignMetrics
     private static void AddBudget(ImmutableArray<MetricReading>.Builder readings, MonthlyReport current, MonthlyReport? previous)
     {
         double incomeTax = current.Revenue - current.TariffRevenue;
-        double operatingSpending = current.Spending - current.EventSpending - current.ConflictSpending - current.PolicySpending;
+        double operatingSpending = current.Spending - current.EventSpending - current.ConflictSpending -
+            current.PolicySpending - current.DiplomaticSpending;
         double oldIncomeTax = previous is null ? 0 : previous.Revenue - previous.TariffRevenue;
         double oldOperatingSpending = previous is null ? 0 :
-            previous.Spending - previous.EventSpending - previous.ConflictSpending - previous.PolicySpending;
+            previous.Spending - previous.EventSpending - previous.ConflictSpending - previous.PolicySpending - previous.DiplomaticSpending;
         ImmutableArray<MetricContributor> revenue = [
             new("Income tax", incomeTax - oldIncomeTax),
             new("Import duties", current.TariffRevenue - (previous?.TariffRevenue ?? 0))];
         ImmutableArray<MetricContributor> spending = [
             new("Operating spending", operatingSpending - oldOperatingSpending),
             new("Policy spending", current.PolicySpending - (previous?.PolicySpending ?? 0)),
+            new("Diplomatic spending", current.DiplomaticSpending - (previous?.DiplomaticSpending ?? 0)),
             new("Event spending", current.EventSpending - (previous?.EventSpending ?? 0)),
             new("Extra conflict supplies", current.ConflictSpending - (previous?.ConflictSpending ?? 0))];
 

@@ -74,4 +74,5 @@ public sealed record DossierReference(
 [JsonSerializable(typeof(BalanceRules))]
 [JsonSerializable(typeof(PolicyContent))]
 [JsonSerializable(typeof(ElectionRules))]
+[JsonSerializable(typeof(DiplomacyRules))]
 internal sealed partial class ScenarioJsonContext : JsonSerializerContext;

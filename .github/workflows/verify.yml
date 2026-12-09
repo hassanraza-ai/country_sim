@@ -57,6 +57,8 @@ jobs:
             --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/event.png" event
           xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
             --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/election.png" election
+          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
+            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/diplomacy.png" diplomacy
       - uses: actions/upload-artifact@v4
         with:
           name: sovereign-dashboard-preview
@@ -65,5 +67,6 @@ jobs:
             ${{ runner.temp }}/metrics.png
             ${{ runner.temp }}/event.png
             ${{ runner.temp }}/election.png
+            ${{ runner.temp }}/diplomacy.png
           if-no-files-found: error
           retention-days: 7

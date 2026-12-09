@@ -11,7 +11,7 @@ public enum TaxPolicy
 
 public readonly record struct CampaignDecision(
     TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold,
-    EventResponse? Event = null, int PolicyId = 0, CampaignAction Outreach = CampaignAction.None);
+    EventResponse? Event = null, int PolicyId = 0, CampaignAction Outreach = CampaignAction.None, DiplomaticOrder? Diplomacy = null);
 
 public sealed record MonthlyReport(
     DateOnly Month,
@@ -32,7 +32,11 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     int PolicyId = 0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    double PolicySpending = 0);
+    double PolicySpending = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double DiplomaticSpending = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double DiplomaticDemandEffect = 0);
 
 public sealed record CampaignSnapshot(
     string Scenario,
@@ -59,13 +63,15 @@ public sealed class Campaign
     internal const byte EventRulesVersion = 8;
     internal const byte SliceContentRulesVersion = 9;
     internal const byte ElectionCampaignRulesVersion = 10;
-    internal const byte CurrentRulesVersion = ElectionCampaignRulesVersion;
+    internal const byte DiplomacyRulesVersion = 11;
+    internal const byte CurrentRulesVersion = DiplomacyRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
     private readonly SliceContent? content;
     private readonly CampaignEvents eventCatalog;
     private readonly ElectionRules? electionRules;
+    private readonly DiplomacyRules? diplomacyRules;
     private readonly List<CampaignDecision> resolvedDecisions = [];
 
     public Campaign(ulong seed) : this(seed, CurrentRulesVersion)
@@ -82,6 +88,7 @@ public sealed class Campaign
         content = rulesVersion >= SliceContentRulesVersion ? SliceContent.V1 : null;
         eventCatalog = content?.Events ?? scenario.EventCatalog;
         electionRules = rulesVersion >= ElectionCampaignRulesVersion ? ElectionRules.V1 : null;
+        diplomacyRules = rulesVersion >= DiplomacyRulesVersion ? DiplomacyRules.V1 : null;
         var economy = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
         var politics = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
         var conflict = rulesVersion >= ConflictRulesVersion ? Conflict.Open(scenario.Conflict) : null;
@@ -91,6 +98,8 @@ public sealed class Campaign
         var openingWorld = scenario.World.Open(scenario.Id, scenario.Name, calendar, systems, rulesVersion >= ExpandedWorldVersion);
         if (rulesVersion >= EventRulesVersion)
             openingWorld = openingWorld with { Events = CampaignEvents.Open() };
+        if (diplomacyRules is not null)
+            openingWorld = openingWorld with { Diplomacy = diplomacyRules.Open() };
         if (restored is not null)
         {
             WorldSaveValidation.Validate(restored, openingWorld, balanceRules.Ai);
@@ -107,6 +116,7 @@ public sealed class Campaign
             if (history.Count > 0 && history[^1].PolicyId != restored.PlayerCountry.Systems!.LastReport!.PolicyId)
                 throw new InvalidDataException("The save history does not match the settled policy.");
             ValidateElectionHistory(restored, history);
+            ValidateDiplomacyHistory(restored, calendar, history);
             resolvedDecisions.AddRange(history);
         }
 
@@ -133,6 +143,8 @@ public sealed class Campaign
     public int BalanceVersion => balanceRules.Version;
     public int ContentVersion => content is null ? 0 : SliceContent.Version;
     public bool HasElectionCampaign => electionRules is not null;
+    public ImmutableArray<DiplomaticActionDefinition> DiplomaticActions => diplomacyRules?.Actions ?? [];
+    public ImmutableArray<AgreementDefinition> DiplomaticAgreements => diplomacyRules?.Agreements ?? [];
     public bool CanCampaign => CampaignOpen(World.Calendar.MonthsResolved);
     public ImmutableArray<CampaignActionDefinition> CampaignActions => electionRules?.Actions ?? [];
     public int CampaignCredits => (electionRules?.Credits ?? 0) - resolvedDecisions.Sum(decision => OutreachCost(decision.Outreach));
@@ -152,6 +164,17 @@ public sealed class Campaign
     {
         if (action != CampaignAction.None && (!CanCampaign || OutreachCost(action) > CampaignCredits))
             throw new ArgumentException("The campaign action is unavailable or exceeds the remaining campaign credits.", nameof(action));
+    }
+
+    public DiplomaticPreview PreviewDiplomacy(DiplomaticOrder order) =>
+        diplomacyRules is not null && World.Diplomacy is { } state && !World.Calendar.IsComplete
+            ? diplomacyRules.Preview(state, World.Calendar.Month, World.Calendar.DurationMonths - World.Calendar.MonthsResolved, order)
+            : new("Diplomatic orders are unavailable in this campaign.", null);
+
+    internal void ValidateDiplomacy(DiplomaticOrder? order)
+    {
+        if (order is { } selected && PreviewDiplomacy(selected).BlockedReason is { } reason)
+            throw new ArgumentException(reason, nameof(order));
     }
 
     public WorldSnapshot CompleteGovernment(int chosenPartner)
@@ -184,6 +207,7 @@ public sealed class Campaign
         if (calendar.IsComplete)
             throw new InvalidOperationException("This campaign is complete.");
         ValidateOutreach(decision.Outreach);
+        ValidateDiplomacy(decision.Diplomacy);
 
         var country = before.PlayerCountry;
         var systems = country.Systems!;
@@ -205,7 +229,11 @@ public sealed class Campaign
         var eventTurn = before.Events is { } events ? eventCatalog.Begin(events, calendar, decision.Event) : null;
         double eventDemand = eventTurn?.DemandGrowth ?? 0;
         double eventSpending = eventTurn?.Spending ?? 0;
-        double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand;
+        var diplomaticTurn = diplomacyRules?.Resolve(before.Diplomacy!, calendar.Month,
+            calendar.DurationMonths - calendar.MonthsResolved, decision.Diplomacy);
+        double diplomaticSpending = diplomaticTurn?.Spending ?? 0;
+        double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
+        double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand;
         if (!SupportsTrade && decision.Tariff != TariffPolicy.Standard)
             throw new ArgumentException("This campaign version does not support tariff changes.", nameof(decision));
 
@@ -213,13 +241,14 @@ public sealed class Campaign
             throw new ArgumentOutOfRangeException(nameof(decision));
 
         var conflict = systems.Conflict is { } theater
-            ? Conflict.Advance(scenario.Conflict, theater, calendar.Month, decision.Conflict, balanceRules.Conflict)
+            ? Conflict.Advance(scenario.Conflict, theater, calendar.Month, decision.Conflict, balanceRules.Conflict,
+                diplomaticTurn?.HasPact(theater.RivalId) == true)
             : null;
         double conflictSpending = conflict?.LastReport is { } conflictReport && conflictReport.Month == calendar.Month
             ? conflictReport.Cost
             : 0;
         var tradeMonth = SupportsTrade
-            ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program)
+            ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program, diplomaticTurn)
             : null;
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program)
@@ -228,11 +257,12 @@ public sealed class Campaign
         var trade = tradeMonth?.Snapshot();
         double tariffRevenue = trade?.TariffRevenue ?? 0;
         double revenue = Round(Round(output * taxRate) + tariffRevenue);
-        double spending = Round(scenario.MonthlySpending + conflictSpending + eventSpending + policySpending);
+        double spending = Round(scenario.MonthlySpending + conflictSpending + eventSpending + policySpending + diplomaticSpending);
         double balance = Round(revenue - spending);
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
-            revenue, spending, balance, tariffRevenue, conflictSpending, eventSpending, eventDemand, decision.PolicyId, policySpending);
+            revenue, spending, balance, tariffRevenue, conflictSpending, eventSpending, eventDemand, decision.PolicyId, policySpending,
+            diplomaticSpending, diplomaticDemand);
 
         var nextCalendar = calendar with
         {
@@ -271,7 +301,10 @@ public sealed class Campaign
         var metrics = CampaignMetrics.Capture(scenario, updatedCountry.Systems!, calendar.Month, systems);
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);
-        Publish(before with { Calendar = nextCalendar, Countries = countries.MoveToImmutable(), Events = nextEvents });
+        Publish(before with
+        {
+            Calendar = nextCalendar, Countries = countries.MoveToImmutable(), Events = nextEvents, Diplomacy = diplomaticTurn?.Next,
+        });
         return World;
     }
 
@@ -300,6 +333,44 @@ public sealed class Campaign
     private int OutreachCost(CampaignAction id) => id == CampaignAction.None ? 0 :
         CampaignActions.FirstOrDefault(action => action.Id == id)?.Cost ??
         throw new ArgumentOutOfRangeException(nameof(id), "Unknown campaign action.");
+
+    private void ValidateDiplomacyHistory(WorldSnapshot restored, CalendarSnapshot opening, IReadOnlyList<CampaignDecision> history)
+    {
+        var restoredState = restored.Diplomacy;
+        var report = restored.PlayerCountry.Systems!.LastReport;
+        var state = diplomacyRules?.Open();
+        DiplomacyTurn? lastTurn = null;
+        try
+        {
+            for (int index = 0; index < history.Count; index++)
+            {
+                var order = history[index].Diplomacy;
+                if (diplomacyRules is not null)
+                {
+                    lastTurn = diplomacyRules.Resolve(state!, opening.Month.AddMonths(index), opening.DurationMonths - index, order);
+                    state = lastTurn.Next;
+                }
+                else if (order is not null)
+                {
+                    throw new InvalidDataException("This save version does not support diplomacy.");
+                }
+            }
+        }
+        catch (ArgumentException error)
+        {
+            throw new InvalidDataException("The save contains an invalid diplomatic decision.", error);
+        }
+
+        if ((report?.DiplomaticSpending ?? 0) != (lastTurn?.Spending ?? 0) ||
+            (report?.DiplomaticDemandEffect ?? 0) != (lastTurn?.DemandGrowth ?? 0) ||
+            (restoredState is null) != (state is null) ||
+            restoredState is not null && state is not null &&
+            (restoredState.Relations.IsDefault || !restoredState.Relations.SequenceEqual(state.Relations) ||
+             restoredState.Agreements.IsDefault || !restoredState.Agreements.SequenceEqual(state.Agreements) ||
+             restoredState.Sanctions.IsDefault || !restoredState.Sanctions.SequenceEqual(state.Sanctions) ||
+             restoredState.LastDispatch != state.LastDispatch))
+            throw new InvalidDataException("The save does not match its diplomatic history.");
+    }
 
     private void ValidateElectionHistory(WorldSnapshot restored, IReadOnlyList<CampaignDecision> history)
     {

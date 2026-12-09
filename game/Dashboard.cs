@@ -24,6 +24,8 @@ public partial class Dashboard : Control
     private MetricPanel metricPanel = null!;
     private ElectionPanel electionPanel = null!;
     private int electionTab;
+    private DiplomacyPanel diplomacyPanel = null!;
+    private int diplomacyTab;
     private ProvinceMap provinceMap = null!;
     private Label mapLegend = null!;
     private Label budgetSummary = null!;
@@ -70,6 +72,8 @@ public partial class Dashboard : Control
         screens.SetTabTitle(screens.GetTabIdxFromControl(metricPanel), "Why?");
         electionPanel = GetNode<ElectionPanel>("%Vote");
         electionTab = screens.GetTabIdxFromControl(electionPanel);
+        diplomacyPanel = GetNode<DiplomacyPanel>("%Foreign");
+        diplomacyTab = screens.GetTabIdxFromControl(diplomacyPanel);
         electionPanel.GovernmentChosen += CompleteGovernment;
         electionPanel.SaveRequested += () =>
         {
@@ -183,7 +187,7 @@ public partial class Dashboard : Control
             conflictOrder.Select(conflictOrder.GetItemIndex((int)save.PendingDecision.Conflict));
             queuedEvent = save.PendingDecision.Event;
             decisionOverlay.Hide();
-            Refresh(campaign.World, save.PendingDecision.Outreach);
+            Refresh(campaign.World, save.PendingDecision.Outreach, save.PendingDecision.Diplomacy);
             if (campaign.CanCampaign || campaign.HasElectionCampaign && campaign.World.Calendar.IsComplete)
                 screens.CurrentTab = electionTab;
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
@@ -216,7 +220,8 @@ public partial class Dashboard : Control
         Refresh(campaign.World);
     }
 
-    private void Refresh(WorldSnapshot snapshot, CampaignAction pendingOutreach = CampaignAction.None)
+    private void Refresh(WorldSnapshot snapshot, CampaignAction pendingOutreach = CampaignAction.None,
+        DiplomaticOrder? pendingDiplomacy = null)
     {
         var calendar = snapshot.Calendar;
         var player = snapshot.PlayerCountry;
@@ -281,6 +286,8 @@ public partial class Dashboard : Control
         metricPanel.SetHistory(campaign.MetricHistory);
         electionPanel.SetCampaign(campaign, pendingOutreach);
         screens.SetTabHidden(electionTab, !campaign.HasElectionCampaign || (!campaign.CanCampaign && !calendar.IsComplete));
+        diplomacyPanel.SetCampaign(campaign, pendingDiplomacy);
+        screens.SetTabHidden(diplomacyTab, snapshot.Diplomacy is null);
         tariffPolicy.Visible = campaign.SupportsTrade;
         GetNode<Label>("%TariffHeading").Visible = campaign.SupportsTrade;
         GetNode<Label>("%TariffHelp").Visible = campaign.SupportsTrade;
@@ -305,8 +312,9 @@ public partial class Dashboard : Control
             Import duties  {month.TariffRevenue:F2}
             Total revenue  {month.Revenue:F2}
 
-            Operating spending  {month.Spending - month.EventSpending - month.ConflictSpending - month.PolicySpending:F2}
+            Operating spending  {month.Spending - month.EventSpending - month.ConflictSpending - month.PolicySpending - month.DiplomaticSpending:F2}
             Policy spending  {month.PolicySpending:F2}
+            Diplomatic spending  {month.DiplomaticSpending:F2}
             Event spending  {month.EventSpending:F2}
             Extra supply spending  {month.ConflictSpending:F2}
             Total spending  {month.Spending:F2}
@@ -585,7 +593,8 @@ public partial class Dashboard : Control
 
     private CampaignDecision SelectedDecision() => new(
         (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId(),
-        (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent, programPicker.GetSelectedId(), electionPanel.SelectedAction);
+        (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent, programPicker.GetSelectedId(), electionPanel.SelectedAction,
+        diplomacyPanel.PendingOrder);
 
     private void RefreshTrade(TradeSnapshot? trade)
     {
