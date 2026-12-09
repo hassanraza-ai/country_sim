@@ -200,6 +200,14 @@ public sealed class Campaign
 
     public CampaignSnapshot EndMonth(TaxPolicy policy) => EndMonth(new CampaignDecision(policy));
 
+    public double IncomeTaxRate(TaxPolicy policy) => policy switch
+    {
+        TaxPolicy.Relief => scenario.DefaultTaxRate - balanceRules.IncomeTaxStep,
+        TaxPolicy.Baseline => scenario.DefaultTaxRate,
+        TaxPolicy.Increase => scenario.DefaultTaxRate + balanceRules.IncomeTaxStep,
+        _ => throw new ArgumentOutOfRangeException(nameof(policy)),
+    };
+
     public CampaignSnapshot EndMonth(CampaignDecision decision)
     {
         AdvanceMonth(decision);
@@ -217,13 +225,7 @@ public sealed class Campaign
 
         var country = before.PlayerCountry;
         var systems = country.Systems!;
-        double taxRate = decision.Tax switch
-        {
-            TaxPolicy.Relief => scenario.DefaultTaxRate - balanceRules.IncomeTaxStep,
-            TaxPolicy.Baseline => scenario.DefaultTaxRate,
-            TaxPolicy.Increase => scenario.DefaultTaxRate + balanceRules.IncomeTaxStep,
-            _ => throw new ArgumentOutOfRangeException(nameof(decision)),
-        };
+        double taxRate = IncomeTaxRate(decision.Tax);
 
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
         double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);

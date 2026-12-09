@@ -9,6 +9,9 @@ func _run() -> void:
     var dashboard: Control = load("res://Dashboard.tscn").instantiate()
     add_child(dashboard)
 
+    if not verify_tutorial(dashboard):
+        return
+
     var overview: Label = dashboard.get_node("%Overview")
     var report: Label = dashboard.get_node("%Report")
     var policy: OptionButton = dashboard.get_node("%TaxPolicy")
@@ -469,6 +472,81 @@ func _run() -> void:
 
     print("Dashboard smoke test passed.")
     get_tree().quit(0)
+
+
+func verify_tutorial(dashboard: Control) -> bool:
+    var tutorial: Control = dashboard.get_node("%Tutorial")
+    var title: Label = tutorial.get_node("%TutorialTitle")
+    var instructions: Label = tutorial.get_node("%TutorialInstructions")
+    var explanation: Label = tutorial.get_node("%TutorialExplanation")
+    var selection: OptionButton = tutorial.get_node("%TutorialChoice")
+    var next: Button = tutorial.get_node("%TutorialContinue")
+    var close: Button = tutorial.get_node("%TutorialClose")
+    var restart: Button = dashboard.get_node("%Restart")
+    var open_tutorial: Button = dashboard.get_node("%OpenTutorial")
+    var budget: Label = dashboard.get_node("%BudgetSummary")
+    var overview: Label = dashboard.get_node("%Overview")
+    if not tutorial.visible or title.text != "Your first turns in Lydora":
+        fail("A fresh player was not offered the English tutorial.")
+        return false
+
+    close.pressed.emit()
+    if tutorial.visible or not "Month 1 of 12" in overview.text:
+        fail("Skipping the tutorial did not leave the opening campaign intact.")
+        return false
+    open_tutorial.pressed.emit()
+    if not tutorial.visible or selection.item_count != 3 or not "Choose income tax" in title.text:
+        fail("The tutorial did not offer actual tax choices.")
+        return false
+    selection.select(selection.get_item_index(0))
+    selection.item_selected.emit(selection.selected)
+    if not "Tax relief adds demand" in explanation.text:
+        fail("Choosing tax relief did not explain the tradeoff.")
+        return false
+    next.pressed.emit()
+    if not "Fund a program" in title.text or not "agriculture capacity" in explanation.text:
+        fail("The tutorial did not teach the program and its production effect.")
+        return false
+    next.pressed.emit()
+    if not ("January results" in title.text and "Income tax 16" in instructions.text and "cost 0.41" in instructions.text
+            and "Policy spending  0.41" in budget.text):
+        fail("The tutorial did not report the actual tax and program outcomes.")
+        return false
+
+    close.pressed.emit()
+    (dashboard.get_node("%Save") as Button).pressed.emit()
+    restart.pressed.emit()
+    (dashboard.get_node("%Load") as Button).pressed.emit()
+    open_tutorial.pressed.emit()
+    if title.text != "January results" or not "Month 2 of 12" in overview.text:
+        fail("A saved campaign could not resume the tutorial at the correct turn.")
+        return false
+    next.pressed.emit()
+    if not "council dispute" in title.text or selection.item_count != 2:
+        fail("The first political crisis did not offer both council responses.")
+        return false
+    selection.select(selection.get_item_index(2))
+    selection.item_selected.emit(selection.selected)
+    if not "0.31 spending" in explanation.text:
+        fail("The council choice did not preview the actual rebate cost.")
+        return false
+    next.pressed.emit()
+    if not ("council’s first result" in title.text and "0.31" in instructions.text and "Government approval" in instructions.text):
+        fail("The political crisis did not record the selected response and explain its effects.")
+        return false
+    next.pressed.emit()
+    if not "Households appeal the rebate limits" in instructions.text or not "Month 5 of 12" in overview.text:
+        fail("The selected council response did not produce its own delayed follow-up.")
+        return false
+    next.pressed.emit()
+    if tutorial.visible:
+        fail("Finishing the tutorial did not return control to the campaign.")
+        return false
+    restart.pressed.emit()
+    if tutorial.visible or not "Month 1 of 12" in overview.text:
+        fail("A completed tutorial reopened when starting a new campaign.")
+        return false
+    return true
 
 
 func fail(message: String) -> void:

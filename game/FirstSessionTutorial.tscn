@@ -1,0 +1,60 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://FirstSessionTutorial.cs" id="1"]
+
+[node name="Tutorial" type="ColorRect"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.04, 0.06, 0.92)
+script = ExtResource("1")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(440, 0)
+
+[node name="Lesson" type="VBoxContainer" parent="Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TutorialTitle" type="Label" parent="Center/Card/Lesson"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 25
+
+[node name="TutorialInstructions" type="Label" parent="Center/Card/Lesson"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="TutorialChoice" type="OptionButton" parent="Center/Card/Lesson"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="TutorialExplanation" type="Label" parent="Center/Card/Lesson"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.82, 0.78, 1)
+
+[node name="TutorialContinue" type="Button" parent="Center/Card/Lesson"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
+[node name="TutorialClose" type="Button" parent="Center/Card/Lesson"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2

@@ -29,6 +29,7 @@ public partial class Dashboard : Control
     private int electionTab;
     private DiplomacyPanel diplomacyPanel = null!;
     private GuidePanel guidePanel = null!;
+    private FirstSessionTutorial tutorial = null!;
     private int diplomacyTab;
     private ProvinceMap provinceMap = null!;
     private Label mapLegend = null!;
@@ -82,6 +83,7 @@ public partial class Dashboard : Control
         diplomacyPanel = GetNode<DiplomacyPanel>("%Foreign");
         diplomacyTab = screens.GetTabIdxFromControl(diplomacyPanel);
         guidePanel = GetNode<GuidePanel>("%GuidePanel");
+        tutorial = GetNode<FirstSessionTutorial>("%Tutorial");
         GetNode<Button>("%OpenGuide").Pressed += () => guidePanel.Open(campaign);
         GetNode<Button>("%OpenHerald").Pressed += () => guidePanel.Open(campaign, herald: true);
         electionPanel.GovernmentChosen += CompleteGovernment;
@@ -144,8 +146,23 @@ public partial class Dashboard : Control
         GetNode<Button>("%Save").Pressed += Save;
         GetNode<Button>("%Load").Pressed += Load;
         GetNode<Button>("%Restart").Pressed += Restart;
+        GetNode<Button>("%OpenTutorial").Pressed += () => tutorial.Open(campaign, SelectedDecision());
+        tutorial.TaxChosen += tax => taxPolicy.Select(taxPolicy.GetItemIndex((int)tax));
+        tutorial.ProgramChosen += id =>
+        {
+            programPicker.Select(programPicker.GetItemIndex(id));
+            ResolveMonth();
+        };
+        tutorial.CouncilResponseChosen += response =>
+        {
+            queuedEvent = response;
+            ResolveMonth();
+        };
+        tutorial.AdvanceRequested += ResolveMonth;
         PopulatePrograms();
         Refresh(campaign.World);
+        if (!saveSlot.HasFiles && FirstSessionTutorial.ShouldOffer())
+            tutorial.Open(campaign, SelectedDecision(), welcome: true);
 
         if (OS.IsDebugBuild())
             GD.Print("SOVEREIGN dashboard ready.");
@@ -164,6 +181,7 @@ public partial class Dashboard : Control
         taxPolicy.Select(1);
         conflictOrder.Select(0);
         saveStatus.Text = "";
+        tutorial.RefreshIfOpen(campaign, SelectedDecision());
     }
 
     private void CompleteGovernment(int partner)
@@ -198,6 +216,7 @@ public partial class Dashboard : Control
             queuedEvent = save.PendingDecision.Event;
             decisionOverlay.Hide();
             guidePanel.Hide();
+            tutorial.Hide();
             Refresh(campaign.World, save.PendingDecision.Outreach, save.PendingDecision.Diplomacy);
             if (campaign.CanCampaign || campaign.HasElectionCampaign && campaign.World.Calendar.IsComplete)
                 screens.CurrentTab = electionTab;
@@ -224,6 +243,7 @@ public partial class Dashboard : Control
         queuedEvent = null;
         decisionOverlay.Hide();
         guidePanel.Hide();
+        tutorial.Hide();
         saveStatus.Text = "";
         tariffPolicy.Select(0);
         conflictOrder.Select(0);
@@ -493,7 +513,9 @@ public partial class Dashboard : Control
         if (input is not InputEventKey { Keycode: Key.Escape, Pressed: true })
             return;
 
-        if (guidePanel.Visible)
+        if (tutorial.Visible)
+            tutorial.Dismiss();
+        else if (guidePanel.Visible)
             guidePanel.Hide();
         else if (decisionOverlay.Visible)
             CloseEvent();

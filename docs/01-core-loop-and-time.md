@@ -347,6 +347,12 @@ Difficulty changes **constraints and AI behavior**, not hidden dice.
 7. **The World** — sign a trade deal, respond to a foreign crisis.
 8. **A War** — deploy, supply, resolve a short conflict (optional).
 
+#### Harbor Recovery first session
+
+New players can start or skip the English tutorial from the opening screen. The Tutorial button reopens it during play. It asks players to set January’s income tax rate, decide whether to fund grain dryer repairs, and settle Cedar Basin’s council dispute after the February accounts close. The review pages use the live campaign’s budget, demand, agricultural output, capacity, and government approval. The selected council response creates its own later briefing in the Herald and Inbox.
+
+The tutorial advances the normal campaign. Closing the tutorial leaves the current month and decisions available in the regular dashboard. Reopening it after loading a campaign resumes from the relevant month or recorded council response.
+
 ### 10.2 Guided first year
 - Advisor prompts at key moments.
 - Objectives: "Keep inflation below 6%," "Pass a budget," "Win the election."

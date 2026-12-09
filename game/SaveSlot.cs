@@ -6,6 +6,8 @@ internal sealed class SaveSlot(string path)
 {
     private string BackupPath => path + ".previous";
 
+    public bool HasFiles => File.Exists(path) || File.Exists(BackupPath);
+
     public void Write(Campaign campaign, CampaignDecision pendingDecision)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://Dashboard.cs" id="1"]
 [ext_resource type="Script" path="res://ProvinceMap.cs" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://ElectionPanel.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://DiplomacyPanel.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://GuidePanel.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://FirstSessionTutorial.tscn" id="8"]
 
 [node name="Dashboard" type="Control"]
 layout_mode = 3
@@ -58,6 +59,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 34)
 layout_mode = 2
 text = "Guide"
+
+[node name="OpenTutorial" type="Button" parent="Margin/Shell/Masthead"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 34)
+layout_mode = 2
+text = "Tutorial"
 
 [node name="Heading" type="Label" parent="Margin/Shell"]
 unique_name_in_owner = true
@@ -527,4 +534,7 @@ text = "Queue response"
 size_flags_horizontal = 3
 
 [node name="GuidePanel" parent="." instance=ExtResource("7")]
+unique_name_in_owner = true
+
+[node name="Tutorial" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true

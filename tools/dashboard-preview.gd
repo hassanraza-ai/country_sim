@@ -7,8 +7,8 @@ func _initialize() -> void:
 
 func _capture() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election", "diplomacy", "guide"]):
-        push_error("Pass a PNG output path after --, optionally followed by metrics, event, election, diplomacy, or guide.")
+    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election", "diplomacy", "guide", "tutorial"]):
+        push_error("Pass a PNG output path after --, optionally followed by metrics, event, election, diplomacy, guide, or tutorial.")
         quit(1)
         return
 
@@ -17,6 +17,8 @@ func _capture() -> void:
     var policy: OptionButton = dashboard.get_node("%TaxPolicy")
     var tariff: OptionButton = dashboard.get_node("%TariffPolicy")
     var end_month: Button = dashboard.get_node("%EndMonth")
+    var tutorial: Control = dashboard.get_node("%Tutorial")
+    tutorial.hide()
     if args.size() == 2 and args[1] == "diplomacy":
         var foreign: Control = dashboard.get_node("%Foreign")
         (foreign.get_node("%QueueDiplomacy") as Button).pressed.emit()
@@ -75,6 +77,10 @@ func _capture() -> void:
         (dashboard.get_node("%OpenGuide") as Button).pressed.emit()
         var guide: Control = dashboard.get_node("%GuidePanel")
         (guide.get_node("%GuidePages") as TabContainer).current_tab = 1
+
+    if args.size() == 2 and args[1] == "tutorial":
+        (dashboard.get_node("%OpenTutorial") as Button).pressed.emit()
+        (tutorial.get_node("%TutorialContinue") as Button).pressed.emit()
 
     await process_frame
     await process_frame
