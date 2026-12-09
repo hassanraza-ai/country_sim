@@ -81,7 +81,9 @@ public sealed record HarborBriefings(
 
     internal CrisisDefinition? SelectCrisis(WorldSnapshot world, EventTurn turn, DateOnly month)
     {
-        if (turn.Inbox.Count >= InboxLimit || turn.Inbox.Any(item => Crisis(item.DefinitionId) is not null) ||
+        DateOnly recent = month.AddMonths(-1);
+        if (turn.Inbox.Count(item => item.RaisedIn >= recent) >= InboxLimit ||
+            turn.Inbox.Any(item => Crisis(item.DefinitionId) is not null) ||
             turn.LastCrisisMonth is { } last && last.AddMonths(MinimumCrisisGap) > month)
             return null;
 

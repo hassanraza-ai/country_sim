@@ -387,15 +387,17 @@ public partial class Dashboard : Control
         openEvent.Visible = showInbox;
         if (showInbox)
         {
-            PopulatePicker(eventPicker, events!.Inbox.Select(item =>
-                (item.InstanceId, campaign.Briefings?.Crisis(item.DefinitionId) is not null
-                    ? $"Crisis · {campaign.GetEventDefinition(item.DefinitionId).Title}"
-                    : campaign.GetEventDefinition(item.DefinitionId).Title)));
+            var entries = events!.Inbox.Select(item => (Item: item, Crisis: campaign.Briefings?.Crisis(item.DefinitionId) is not null))
+                .OrderByDescending(entry => entry.Crisis).ToArray();
+            PopulatePicker(eventPicker, entries.Select(entry => (entry.Item.InstanceId, entry.Crisis
+                ? $"Crisis · {campaign.GetEventDefinition(entry.Item.DefinitionId).Title}"
+                : campaign.GetEventDefinition(entry.Item.DefinitionId).Title)));
             var selection = queuedEvent is { } response
                 ? events.Inbox.FirstOrDefault(item => item.InstanceId == response.InstanceId)
                 : null;
-            inboxStatus.Text = selection is null ? $"Pending decisions  {events.Inbox.Length}" :
-                $"Queued for the next turn · {campaign.GetEventDefinition(selection.DefinitionId).Title}";
+            inboxStatus.Text = selection is not null ? $"Queued for the next turn · {campaign.GetEventDefinition(selection.DefinitionId).Title}" :
+                entries[0].Crisis ? $"Urgent crisis · {events.Inbox.Length} decisions pending" :
+                $"Pending decisions  {events.Inbox.Length}";
         }
         else
         {

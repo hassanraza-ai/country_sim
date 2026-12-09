@@ -196,7 +196,7 @@ Catalog loading checks counts, duplicate IDs and names, sector and import refere
 
 ### 3.9 Harbor Recovery guide and crisis director
 
-The [briefing pack](../data/content/harbor-briefings-v1.json) adds ten crises with two responses each. The director checks the settled economy, conflict, diplomacy, and election calendar. It favors current pressure over fallback dates, leaves at least one full turn between alerts, and waits while another crisis is open or the inbox is crowded.
+The [briefing pack](../data/content/harbor-briefings-v1.json) adds ten crises with two responses each. The director checks the settled economy, conflict, diplomacy, and election calendar. It favors current pressure over fallback dates, leaves at least one full turn between alerts, and waits while another crisis is open or the inbox is crowded with recent briefings.
 
 Use Guide for 20 advisor hints, ten character dossiers, the searchable 50-term glossary, and the Herald archive. The Herald publishes a dated issue after each turn using templates for briefings, decisions, effects, crises, budget results, diplomacy, elections, and the handover. The Nation screen links directly to earlier issues.
 
