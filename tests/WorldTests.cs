@@ -161,10 +161,31 @@ public sealed class WorldTests
         Assert.Contains(abroad, country => country.AiEconomy!.Policy == AiEconomicPolicy.ReduceDeficit);
     }
 
-    [Fact]
-    public void VersionFiveContinuesWithItsOriginalRoster()
+    [Theory]
+    [InlineData(5, 3, 3, 0)]
+    [InlineData(6, 21, 12, 20)]
+    public void SnapshotSavesBeforeConflictContinueWithTheirOriginalRules(
+        byte version, int countryCount, int provinceCount, int aiCount)
     {
-        var legacy = CampaignSave.Read(Convert.FromBase64String(VersionFourSave)).Campaign;
+        Campaign legacy;
+        if (version == 5)
+        {
+            legacy = CampaignSave.Read(Convert.FromBase64String(VersionFourSave)).Campaign;
+        }
+        else
+        {
+            legacy = new Campaign(2025);
+            legacy.AdvanceMonth(new CampaignDecision(TaxPolicy.Relief, TariffPolicy.Raised));
+            legacy.AdvanceMonth(new CampaignDecision(TaxPolicy.Baseline, TariffPolicy.Reduced));
+        }
+
+        var prior = legacy.World;
+        var player = prior.PlayerCountry;
+        prior = prior with
+        {
+            Countries = prior.Countries.SetItem(prior.Countries.IndexOf(player),
+                player with { Systems = player.Systems! with { Conflict = null } }),
+        };
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
@@ -181,7 +202,7 @@ public sealed class WorldTests
         writer.WriteArrayHeader(2);
         writer.Write((int)TaxPolicy.Baseline);
         writer.Write((int)TariffPolicy.Reduced);
-        writer.Write(JsonSerializer.SerializeToUtf8Bytes(legacy.World, options));
+        writer.Write(JsonSerializer.SerializeToUtf8Bytes(prior, options));
         writer.Flush();
 
         using var compressor = new Compressor();
@@ -189,17 +210,19 @@ public sealed class WorldTests
         const int offset = 5 + SHA256.HashSizeInBytes;
         byte[] save = new byte[offset + compressed.Length];
         "SVRN"u8.CopyTo(save);
-        save[4] = 5;
+        save[4] = version;
         SHA256.HashData(compressed, save.AsSpan(5, SHA256.HashSizeInBytes));
         compressed.CopyTo(save.AsSpan(offset));
 
         var restored = CampaignSave.Read(save);
-        Assert.Equal(3, restored.Campaign.World.Countries.Length);
-        Assert.Equal(3, restored.Campaign.World.Provinces.Length);
+        Assert.Equal(countryCount, restored.Campaign.World.Countries.Length);
+        Assert.Equal(provinceCount, restored.Campaign.World.Provinces.Length);
         Assert.Equal(legacy.Snapshot, restored.Campaign.Snapshot);
         Assert.Equal(legacy.EndMonth(restored.PendingDecision), restored.Campaign.EndMonth(restored.PendingDecision));
-        Assert.All(restored.Campaign.World.Countries, country => Assert.Null(country.AiEconomy));
-        Assert.Equal(5, CampaignSave.Write(restored.Campaign, restored.PendingDecision)[4]);
+        Assert.Equal(aiCount, restored.Campaign.World.Countries.Count(country => country.AiEconomy is not null));
+        Assert.False(restored.Campaign.SupportsConflict);
+        Assert.Null(restored.Campaign.World.PlayerCountry.Systems!.Conflict);
+        Assert.Equal(version, CampaignSave.Write(restored.Campaign, restored.PendingDecision)[4]);
     }
 
 }
