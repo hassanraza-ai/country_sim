@@ -78,7 +78,7 @@ public sealed class DiplomacyTests
         Assert.True(Exports(campaign, Northshore) > Exports(comparison, Northshore));
 
         int heat = campaign.Policies.Single(item => item.Title == "Heating bill credit").Id;
-        foreach (var turn in Enumerable.Range(0, 3))
+        for (int index = 0; index < 3; index++)
             campaign.EndMonth(new CampaignDecision(TaxPolicy.Baseline, TariffPolicy.Raised, PolicyId: heat));
         var imports = campaign.TradeSnapshot!.Flows.Where(flow => flow.ImportValue > 0.002).ToArray();
         foreach (var partner in new[] { Northshore, Eastmark })

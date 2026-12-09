@@ -100,7 +100,9 @@ public partial class DiplomacyPanel : ScrollContainer
 
         var forecast = campaign.PreviewDiplomacy(selected);
         var actionInfo = campaign.DiplomaticActions.Single(item => item.Id == selected.Action);
-        preview.Text = $"{actionInfo.Description}\n{actionInfo.Cost:F2} spending";
+        preview.Text = forecast is { BlockedReason: null, RefusalReason: null }
+            ? $"{actionInfo.Description}\n{actionInfo.Cost:F2} spending · Relation {actionInfo.Relation:+0;-0;0} · Trust {actionInfo.Trust:+0;-0;0}"
+            : $"{actionInfo.Description}\n{actionInfo.Cost:F2} spending";
         if (selected.Agreement != AgreementKind.None)
         {
             var terms = campaign.DiplomaticAgreements.Single(item => item.Id == selected.Agreement);

@@ -187,6 +187,7 @@ public sealed class WorldTests
             Countries = prior.Countries.SetItem(prior.Countries.IndexOf(player),
                 player with { Systems = player.Systems! with { Conflict = version < 7 ? null : player.Systems.Conflict } }),
             Events = null,
+            Diplomacy = null,
         };
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         var buffer = new ArrayBufferWriter<byte>();

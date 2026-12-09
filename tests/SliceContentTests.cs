@@ -124,7 +124,7 @@ public sealed class SliceContentTests
     {
         var campaign = new Campaign(2025);
         campaign.EndMonth(TaxPolicy.Baseline);
-        var world = campaign.World;
+        var world = campaign.World with { Diplomacy = null };
         var port = Assert.Single(world.Events!.Inbox);
 
         var buffer = new ArrayBufferWriter<byte>();

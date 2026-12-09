@@ -609,7 +609,7 @@ public partial class Dashboard : Control
             $"{partner.Key}  Exports {partner.Sum(flow => flow.ExportValue):F2} · Imports {partner.Sum(flow => flow.ImportValue):F2}"));
         tradeDetails.Text = $"""
             Bilateral trade
-            Import tariff {trade.TariffRate:P0} · Duties collected {trade.TariffRevenue:F2}
+            Import tariff {trade.TariffRate:P0} base · Duties collected {trade.TariffRevenue:F2}
             Exports {trade.Exports:F2} · Imports {trade.Imports:F2} · Balance {trade.Balance:+0.00;-0.00;0.00}
             {partners}
             """;
