@@ -34,7 +34,7 @@ public partial class MetricHistoryChart : Control
         float bottom = Size.Y - 33;
         double minimum = points.Min(point => point.Value);
         double maximum = points.Max(point => point.Value);
-        double padding = Math.Max(0.005, (maximum - minimum) * 0.1);
+        double padding = Math.Max(0.01, (maximum - minimum) * 0.1);
         minimum -= padding;
         maximum += padding;
 

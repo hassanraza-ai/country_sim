@@ -58,7 +58,13 @@ public partial class MetricPanel : ScrollContainer
         metricPicker.Clear();
         foreach (var metric in Metrics)
         {
-            if (history.Any(month => month.Find(metric.Id) is not null))
+            var requiredBaseline = metric.Id switch
+            {
+                MetricId.Revenue or MetricId.Spending or MetricId.BudgetBalance => MetricId.PublicDebt,
+                MetricId.Inflation => MetricId.ConsumerPrices,
+                _ => metric.Id,
+            };
+            if (history[0].Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);
         }
 
@@ -86,22 +92,35 @@ public partial class MetricPanel : ScrollContainer
         foreach (var (month, _) in series)
             monthPicker.AddItem(month.IsOpening ? "Opening position" : $"{month.Month:MMMM yyyy}");
 
-        monthPicker.Select(series.Length - 1);
+        monthPicker.Disabled = series.Length == 0;
+        if (monthPicker.Disabled)
+            monthPicker.AddItem("No settled month");
+        monthPicker.Select(monthPicker.ItemCount - 1);
         ShowMonth();
     }
 
     private void ShowMonth()
     {
+        var metric = Metrics.Single(item => item.Id == (MetricId)metricPicker.GetSelectedId());
+        historyHeading.Text = $"Monthly history · {metric.Unit}";
+        historyHeading.Visible = chart.Visible = series.Length > 0;
+        if (series.Length == 0)
+        {
+            value.Text = "—";
+            change.Text = "Available after the first turn";
+            explanation.Text = metric.Explanation;
+            breakdownHeading.Visible = contributorNames.Visible = contributorAmounts.Visible = demand.Visible = false;
+            return;
+        }
+
         int index = monthPicker.Selected;
         var (month, reading) = series[index];
-        var metric = Metrics.Single(item => item.Id == reading.Id);
         bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval;
         string changeUnit = percent ? " pp" : "";
         value.Text = percent ? $"{reading.Value:F2}%" : $"{reading.Value:N2}";
         change.Text = reading.PreviousValue is { } previous
             ? $"Month change  {Signed(reading.Value - previous)}{changeUnit}"
             : month.IsOpening ? "Opening baseline" : "First recorded month";
-        historyHeading.Text = $"Monthly history · {metric.Unit}";
         chart.SetSeries(series.Select(point =>
             (point.Month.IsOpening ? "Start" : $"{point.Month.Month:MMM}", point.Reading.Value)).ToArray(), index);
         explanation.Text = reading.Id == MetricId.MonthlyOutput && month.Find(MetricId.Employment) is null

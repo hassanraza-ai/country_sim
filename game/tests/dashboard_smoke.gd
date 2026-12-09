@@ -88,6 +88,12 @@ func _run() -> void:
         fail("The dashboard did not show the opening month.")
         return
 
+    (dashboard.get_node("%BudgetMetrics") as Button).pressed.emit()
+    if metric_picker.item_count != 10 or metric_picker.text != "Budget balance" or not month_picker.disabled:
+        fail("The opening budget explanation did not indicate that results are pending.")
+        return
+    (dashboard.get_node("%NationMetrics") as Button).pressed.emit()
+
     policy.select(0)
     tariff.select(2)
     end_month.pressed.emit()
