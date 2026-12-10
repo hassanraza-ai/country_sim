@@ -196,3 +196,7 @@ If you are an artist or writer, read **06 (Culture)**, **10 (Content)**, and **1
 ---
 
 *This plan is a living document. Every number is a starting hypothesis, not a promise. The vertical slice exists to prove or kill the hypotheses before the full build.*
+
+## Project status
+
+See the [workflow and Kanban snapshot](docs/project-board.md) for work available on main, in review, and suggested next.
