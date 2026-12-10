@@ -49,6 +49,7 @@ public partial class Dashboard : Control
     private OptionButton programPicker = null!;
     private Label programDetails = null!;
     private Button endMonth = null!;
+    private Button latestReport = null!;
     private Label saveStatus = null!;
     private Label checkpointNotice = null!;
     private CampaignSaveFiles saveFiles = null!;
@@ -133,6 +134,13 @@ public partial class Dashboard : Control
         programDetails = GetNode<Label>("%ProgramDetails");
         programPicker.ItemSelected += _ => ShowProgram();
         endMonth = GetNode<Button>("%EndMonth");
+        latestReport = GetNode<Button>("%LatestReport");
+        var nation = GetNode<ScrollContainer>("%Nation");
+        latestReport.Pressed += () =>
+        {
+            screens.CurrentTab = screens.GetTabIdxFromControl(nation);
+            nation.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
+        };
         saveStatus = GetNode<Label>("%SaveStatus");
         checkpointNotice = GetNode<Label>("%CheckpointNotice");
         saveFiles = new CampaignSaveFiles(ProjectSettings.GlobalizePath("user://"));
@@ -358,6 +366,8 @@ public partial class Dashboard : Control
             """;
         endMonth.TooltipText = calendar.IsComplete ? "" :
             $"Resolve {calendar.Month:MMMM d}–{calendar.LastDayOfMonth.Day}.";
+        latestReport.Visible = systems.LastReport is not null;
+        latestReport.Text = systems.LastReport is { } latest ? $"{latest.Month:MMMM} report" : "";
 
         report.Text = systems.LastReport is { } month
             ? $"""

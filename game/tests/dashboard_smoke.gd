@@ -168,6 +168,16 @@ func _run() -> void:
         fail("The dashboard did not resolve January with tax relief.")
         return
 
+    var latest_report: Button = dashboard.get_node("%LatestReport")
+    if not latest_report.visible or latest_report.text != "January report":
+        fail("Settling January did not expose a link to its outcomes.")
+        return
+    latest_report.pressed.emit()
+    await get_tree().process_frame
+    if not report.is_visible_in_tree():
+        fail("The January report link did not open the monthly report.")
+        return
+
     if not ("Unemployment" in economy.text and "Utilities" in economy.text):
         fail("The dashboard did not show jobs and sector output.")
         return
