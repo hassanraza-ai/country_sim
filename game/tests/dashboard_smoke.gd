@@ -12,14 +12,18 @@ func _ready() -> void:
 func _run() -> void:
     var dashboard: Control = load("res://Dashboard.tscn").instantiate()
     add_child(dashboard)
+    await get_tree().process_frame
+    await get_tree().process_frame
 
     if OS.get_name() == "Android" and FileAccess.file_exists(ANDROID_RELAUNCH_MARKER):
         var panel: Control = dashboard.get_node("%SavePanel")
-        if load_handover(dashboard, panel):
+        if verify_overlay_layout(panel, "%LoadSelected") and load_handover(dashboard, panel):
             print("Dashboard process restart restored the handover.")
             get_tree().quit(0)
         return
 
+    if not verify_overlay_layout(dashboard.get_node("%Tutorial"), "%TutorialContinue"):
+        return
     if not verify_tutorial(dashboard):
         return
 
@@ -52,7 +56,7 @@ func _run() -> void:
     var opening_output := metric_value.text
     await get_tree().process_frame
     await get_tree().process_frame
-    if not verify_opening_controls(dashboard):
+    if not await verify_opening_controls(dashboard):
         return
     if screens.current_tab != 0 or map_mode.item_count != 3:
         fail("The opening map did not expose its three modes.")
@@ -514,10 +518,23 @@ func verify_opening_controls(dashboard: Control) -> bool:
     var guide: Control = dashboard.get_node("%GuidePanel")
     var open_guide: Button = dashboard.get_node("%OpenGuide")
     click_at(open_guide.get_global_transform_with_canvas() * (open_guide.size / 2.0))
-    if not guide.visible:
-        fail("The opening Guide button did not respond to a screen-coordinate click.")
+    await get_tree().process_frame
+    await get_tree().process_frame
+    if not verify_overlay_layout(guide, "%CloseGuide"):
         return false
     (guide.get_node("%CloseGuide") as Button).pressed.emit()
+    return true
+
+
+func verify_overlay_layout(overlay: Control, action_path: NodePath) -> bool:
+    var bounds := get_viewport().get_visible_rect()
+    var action: Button = overlay.get_node(action_path)
+    if not overlay.is_visible_in_tree() or not overlay.get_global_rect().is_equal_approx(bounds):
+        fail("%s does not cover the dashboard viewport." % overlay.name)
+        return false
+    if not action.is_visible_in_tree() or not bounds.encloses(action.get_global_rect()):
+        fail("%s clips its primary action." % overlay.name)
+        return false
     return true
 
 
