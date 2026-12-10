@@ -142,7 +142,8 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: >-
-            -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+            -no-window -no-snapshot -noaudio -no-boot-anim
+            -gpu ${{ inputs.device_matrix && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
             ${{ inputs.device_matrix && !inputs.offline_session && '-skin 1600x2560' || '' }}
           script: ./tools/android-smoke.sh "$RUNNER_TEMP/sovereign-debug.apk" "$RUNNER_TEMP/sovereign-smoke.apk"
       - uses: actions/upload-artifact@v4

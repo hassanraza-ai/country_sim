@@ -87,6 +87,7 @@ PY
         sleep 1
     done
     printf 'Could not capture a drawn dashboard at %s in %s.\n' "$size" "$path" >&2
+    show_app_logs
     return 1
 }
 
