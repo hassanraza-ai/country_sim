@@ -61,7 +61,13 @@ Run S19 on three physical phones and one tablet. Record the model, Android versi
 4. Capture turn times, save byte count, APK byte count, crash or stall evidence, and thermal or battery observations. Verify turns below 500 ms for the slice. Track the master targets of turns below 300 ms, saves below 2 MB, and an APK below 60 MB.
 5. Record each finding with the device, build, reproduction, and severity. Retest resolved P0 and P1 issues on the affected devices before closing S19.
 
-The signed debug build records elapsed turn time and bytes written to each manual slot. Start this capture before playing and keep the filtered output with the corresponding device notes. Set `serial` to the device identifier shown by `adb devices`.
+Set `serial` to the device identifier shown by `adb devices` and `apk` to the local signed APK path. On the testing computer, collect the device settings and APK fingerprint. Run the same command again after changing the display or font size.
+
+```bash
+bash tools/android-device-info.sh "$serial" "$apk"
+```
+
+The signed debug build records elapsed turn time and bytes written to each manual slot. Start this capture before playing and keep the filtered output with the corresponding device notes.
 
 ```bash
 adb -s "$serial" logcat -T 1 -s godot Godot |
