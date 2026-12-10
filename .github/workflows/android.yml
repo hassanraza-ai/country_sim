@@ -70,6 +70,7 @@ jobs:
           if [[ "$DEVICE_MATRIX" == 1 && "$OFFLINE_SESSION" != 1 ]]; then
             unzip -jq "$RUNNER_TEMP/godot-templates.zip" templates/android_source.zip -d "$template_dir"
           fi
+          rm -f "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot-templates.zip"
       - name: Export and inspect the debug APK
         run: |
           mkdir -p "$XDG_CONFIG_HOME/godot"
@@ -149,7 +150,13 @@ jobs:
           api-level: 35
           arch: x86_64
           disable-animations: true
-          disk-size: ${{ inputs.device_matrix && !inputs.offline_session && '4096M' || '' }}
+          pre-emulator-launch-script: |
+            if [ "$DEVICE_MATRIX" = 1 ] && [ "$OFFLINE_SESSION" != 1 ]; then
+              avd="${ANDROID_AVD_HOME:-$HOME/.android/avd}/test.avd/config.ini"
+              sed -i '/^disk\.dataPartition\.size=/d' "$avd"
+              printf '%s\n' 'disk.dataPartition.size=4096M' >> "$avd"
+              df -h "$avd"
+            fi
           emulator-options: >-
             -no-window -no-snapshot -noaudio -no-boot-anim
             -gpu ${{ inputs.device_matrix && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
