@@ -32,6 +32,31 @@ public sealed class EconomyTests
     }
 
     [Fact]
+    public void SummerUtilitiesDemandReturnsToBaselineWithoutCompounding()
+    {
+        var campaign = new Campaign(2025);
+        for (int turn = 0; turn < 6; turn++)
+            campaign.EndMonth(TaxPolicy.Baseline);
+
+        byte[] save = CampaignSave.Write(campaign, TaxPolicy.Baseline);
+        save[4] = 13; // Both rules have the same history before July's first demand adjustment.
+        var legacy = CampaignSave.Read(save).Campaign;
+        double[] expectedLevels = [1.06, 1.08, 1.0];
+        foreach (double level in expectedLevels)
+        {
+            campaign.EndMonth(TaxPolicy.Baseline);
+            legacy.EndMonth(TaxPolicy.Baseline);
+            double active = campaign.EconomySnapshot!.Sectors.Single(sector => sector.Id == "UTL").Demand;
+            double baseline = legacy.EconomySnapshot!.Sectors.Single(sector => sector.Id == "UTL").Demand;
+            Assert.Equal(level, active / baseline, 5);
+
+            var resumed = CampaignSave.Read(CampaignSave.Write(campaign, TaxPolicy.Baseline));
+            campaign = resumed.Campaign;
+        }
+        Assert.Equal(13, CampaignSave.Write(legacy, TaxPolicy.Baseline)[4]);
+    }
+
+    [Fact]
     public void OutputAndEmploymentReconcileAcrossEightSectors()
     {
         var campaign = new Campaign(2025);

@@ -13,3 +13,5 @@ Version 7 stores the conflict theater as part of the player country's snapshot a
 Version 8 adds the event inbox, cooldowns, scheduled effects, and dated newspaper records to the saved world. Its decision tuples store the event instance and option when a response is queued. Versions 1–7 retain their previous layouts and rules.
 
 Version 13 uses the existing snapshot and decision layout. This rules version applies the authored seasonal capacity adjustments to new campaigns. Version 12 and earlier continue without those adjustments. The settled capacity stays in the saved sector snapshot, and the original rules determine future months.
+
+Version 14 adds temporary seasonal demand under the same layout. Its resolver removes the previous month's seasonal factor from saved sector demand before applying the next month's growth and seasonal factor. Version 13 retains seasonal capacity with its original demand model.

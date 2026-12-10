@@ -23,7 +23,7 @@ internal sealed record Scenario(
     CountryDossier Dossier,
     ConflictDefinition Conflict,
     EventDefinition[] Events,
-    SeasonalCapacity[] SeasonalCapacity)
+    SeasonalAdjustment[] SeasonalAdjustments)
 {
     [JsonIgnore]
     public CampaignEvents EventCatalog { get; } = new(Events, DurationMonths);
@@ -34,12 +34,14 @@ internal sealed record Scenario(
     {
         var scenario = ScenarioData.Load("Sovereign.HarborRecovery.json", ScenarioJsonContext.Default.Scenario);
         scenario.World.Validate(scenario.Trade, BalanceRules.V1.Ai);
-        var seasons = scenario.SeasonalCapacity;
+        var seasons = scenario.SeasonalAdjustments;
         if (seasons is null ||
-            seasons.Any(season => season.Month is < 1 or > 12 || !double.IsFinite(season.Change) ||
-                season.Change <= -1 || !scenario.Economy.Sectors.Any(sector => sector.Id == season.SectorId)) ||
+            seasons.Any(season => season.Month is < 1 or > 12 ||
+                !double.IsFinite(season.CapacityChange) || season.CapacityChange <= -1 ||
+                !double.IsFinite(season.DemandChange) || season.DemandChange <= -1 ||
+                !scenario.Economy.Sectors.Any(sector => sector.Id == season.SectorId)) ||
             seasons.Select(season => (season.Month, season.SectorId)).Distinct().Count() != seasons.Length)
-            throw new InvalidDataException("The scenario contains invalid seasonal production capacity.");
+            throw new InvalidDataException("The scenario contains invalid seasonal adjustments.");
         var conflict = scenario.Conflict;
         if (!scenario.World.ExpandedProvinces.Any(province => province.Id == conflict.ProvinceId &&
                 province.CountryId == scenario.World.PlayerCountryId) ||

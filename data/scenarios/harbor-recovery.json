@@ -11,10 +11,12 @@
     "baseGrowthRate": 0.003,
     "demandResponseToTax": 0.2,
     "monthlyDemandShock": 0.004,
-    "seasonalCapacity": [
-        {"month": 4, "sectorId": "AGR", "change": -0.06},
-        {"month": 8, "sectorId": "AGR", "change": 0.04},
-        {"month": 9, "sectorId": "AGR", "change": 0.08}
+    "seasonalAdjustments": [
+        {"month": 4, "sectorId": "AGR", "capacityChange": -0.06},
+        {"month": 7, "sectorId": "UTL", "demandChange": 0.06},
+        {"month": 8, "sectorId": "AGR", "capacityChange": 0.04},
+        {"month": 8, "sectorId": "UTL", "demandChange": 0.08},
+        {"month": 9, "sectorId": "AGR", "capacityChange": 0.08}
     ],
     "economy": {
         "laborForceThousands": 1000,

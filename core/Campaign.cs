@@ -66,7 +66,8 @@ public sealed class Campaign
     internal const byte DiplomacyRulesVersion = 11;
     internal const byte BriefingRulesVersion = 12;
     internal const byte SeasonalCapacityRulesVersion = 13;
-    internal const byte CurrentRulesVersion = SeasonalCapacityRulesVersion;
+    internal const byte SeasonalDemandRulesVersion = 14;
+    internal const byte CurrentRulesVersion = SeasonalDemandRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
@@ -177,10 +178,16 @@ public sealed class Campaign
             ? diplomacyRules.Preview(state, World.Calendar.Month, World.Calendar.MonthsRemaining, order)
             : new("Diplomatic orders are unavailable in this campaign.", null);
 
-    public ImmutableArray<SeasonalCapacity> GetSeasonalCapacity(DateOnly month) =>
-        RulesVersion >= SeasonalCapacityRulesVersion
-            ? [.. scenario.SeasonalCapacity.Where(effect => effect.Month == month.Month)]
-            : [];
+    public ImmutableArray<SeasonalAdjustment> GetSeasonalAdjustments(DateOnly month)
+    {
+        if (RulesVersion < SeasonalCapacityRulesVersion)
+            return [];
+
+        var adjustments = scenario.SeasonalAdjustments.Where(effect => effect.Month == month.Month);
+        return RulesVersion >= SeasonalDemandRulesVersion
+            ? [.. adjustments]
+            : [.. adjustments.Where(effect => effect.CapacityChange != 0).Select(effect => effect with { DemandChange = 0 })];
+    }
 
     internal void ValidateDiplomacy(DiplomaticOrder? order)
     {
@@ -263,8 +270,11 @@ public sealed class Campaign
         var tradeMonth = SupportsTrade
             ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program, diplomaticTurn)
             : null;
+        ImmutableArray<SeasonalAdjustment> previousSeason = calendar.MonthsResolved == 0
+            ? [] : GetSeasonalAdjustments(calendar.Month.AddMonths(-1));
         EconomySnapshot? economy = systems.Economy is { } previous
-            ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program, GetSeasonalCapacity(calendar.Month))
+            ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
+                GetSeasonalAdjustments(calendar.Month), previousSeason)
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
