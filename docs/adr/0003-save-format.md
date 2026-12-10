@@ -11,3 +11,5 @@ Version 6 keeps the snapshot layout and opens the expanded roster of 12 Lydoran 
 Version 7 stores the conflict theater as part of the player country's snapshot and stores the queued theater order as the third field of each decision. Saves from versions 1–6 retain their original decision shapes and run with their original systems.
 
 Version 8 adds the event inbox, cooldowns, scheduled effects, and dated newspaper records to the saved world. Its decision tuples store the event instance and option when a response is queued. Versions 1–7 retain their previous layouts and rules.
+
+Version 13 uses the existing snapshot and decision layout. This rules version applies the authored seasonal capacity adjustments to new campaigns. Version 12 and earlier continue without those adjustments. The settled capacity stays in the saved sector snapshot, and the original rules determine future months.

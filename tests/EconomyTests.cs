@@ -6,6 +6,32 @@ namespace Sovereign.Tests;
 public sealed class EconomyTests
 {
     [Fact]
+    public void SeasonalCapacityResumesDeterministicallyAndOldSavesKeepOriginalRules()
+    {
+        var campaign = new Campaign(2025);
+        for (int turn = 0; turn < 3; turn++)
+            campaign.EndMonth(TaxPolicy.Baseline);
+
+        byte[] save = CampaignSave.Write(campaign, TaxPolicy.Baseline);
+        var resumed = CampaignSave.Read(save);
+        save[4] = 12; // January–March are identical before the first seasonal change.
+        var legacy = CampaignSave.Read(save).Campaign;
+
+        campaign.EndMonth(TaxPolicy.Baseline);
+        resumed.Campaign.EndMonth(resumed.PendingDecision);
+        legacy.EndMonth(TaxPolicy.Baseline);
+
+        Assert.Equal(18.8, campaign.EconomySnapshot!.Sectors.Single(sector => sector.Id == "AGR").Capacity, 6);
+        Assert.Equal(20, legacy.EconomySnapshot!.Sectors.Single(sector => sector.Id == "AGR").Capacity, 6);
+        Assert.Equal(CampaignSave.Write(campaign, TaxPolicy.Baseline),
+            CampaignSave.Write(resumed.Campaign, TaxPolicy.Baseline));
+        Assert.Equal(12, CampaignSave.Write(legacy, TaxPolicy.Baseline)[4]);
+
+        campaign.EndMonth(TaxPolicy.Baseline);
+        Assert.Equal(20, campaign.EconomySnapshot!.Sectors.Single(sector => sector.Id == "AGR").Capacity, 6);
+    }
+
+    [Fact]
     public void OutputAndEmploymentReconcileAcrossEightSectors()
     {
         var campaign = new Campaign(2025);

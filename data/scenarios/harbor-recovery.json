@@ -11,6 +11,11 @@
     "baseGrowthRate": 0.003,
     "demandResponseToTax": 0.2,
     "monthlyDemandShock": 0.004,
+    "seasonalCapacity": [
+        {"month": 4, "sectorId": "AGR", "change": -0.06},
+        {"month": 8, "sectorId": "AGR", "change": 0.04},
+        {"month": 9, "sectorId": "AGR", "change": 0.08}
+    ],
     "economy": {
         "laborForceThousands": 1000,
         "structuralUnemployment": 0.035,

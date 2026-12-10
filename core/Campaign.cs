@@ -65,7 +65,8 @@ public sealed class Campaign
     internal const byte ElectionCampaignRulesVersion = 10;
     internal const byte DiplomacyRulesVersion = 11;
     internal const byte BriefingRulesVersion = 12;
-    internal const byte CurrentRulesVersion = BriefingRulesVersion;
+    internal const byte SeasonalCapacityRulesVersion = 13;
+    internal const byte CurrentRulesVersion = SeasonalCapacityRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
@@ -176,6 +177,11 @@ public sealed class Campaign
             ? diplomacyRules.Preview(state, World.Calendar.Month, World.Calendar.MonthsRemaining, order)
             : new("Diplomatic orders are unavailable in this campaign.", null);
 
+    public ImmutableArray<SeasonalCapacity> GetSeasonalCapacity(DateOnly month) =>
+        RulesVersion >= SeasonalCapacityRulesVersion
+            ? [.. scenario.SeasonalCapacity.Where(effect => effect.Month == month.Month)]
+            : [];
+
     internal void ValidateDiplomacy(DiplomaticOrder? order)
     {
         if (order is { } selected && PreviewDiplomacy(selected).BlockedReason is { } reason)
@@ -258,7 +264,7 @@ public sealed class Campaign
             ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program, diplomaticTurn)
             : null;
         EconomySnapshot? economy = systems.Economy is { } previous
-            ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program)
+            ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program, GetSeasonalCapacity(calendar.Month))
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();

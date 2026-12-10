@@ -41,6 +41,8 @@ public sealed record EconomySnapshot(
     double ConsumerPriceIndex,
     double MonthlyInflation);
 
+public sealed record SeasonalCapacity(int Month, string SectorId, double Change);
+
 internal static class Economy
 {
     public static EconomySnapshot Open(EconomyDefinition definition) => Summarize(
@@ -51,7 +53,7 @@ internal static class Economy
         previousPriceIndex: 100);
 
     public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth,
-        TradeMonth? trade, PolicyDefinition? program)
+        TradeMonth? trade, PolicyDefinition? program, ImmutableArray<SeasonalCapacity> season)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -63,7 +65,8 @@ internal static class Economy
             SectorDefinition sector = definition.Sectors[index];
             var policy = program?.SectorId == sector.Id ? program : null;
             demand[index] = Round(previous.Sectors[index].Demand * (1 + demandGrowth + (policy?.DemandGrowth ?? 0)));
-            capacity[index] = sector.Capacity * (1 + (policy?.CapacityChange ?? 0));
+            double seasonalChange = season.FirstOrDefault(effect => effect.SectorId == sector.Id)?.Change ?? 0;
+            capacity[index] = sector.Capacity * (1 + (policy?.CapacityChange ?? 0)) * (1 + seasonalChange);
             double exportOrders = trade?.ExportOrders(sector.Id) ?? 0;
             capacityLimitedOutput[index] = Math.Min(demand[index] + exportOrders, capacity[index]);
             laborNeeded += capacityLimitedOutput[index] * sector.JobsPerUnit;

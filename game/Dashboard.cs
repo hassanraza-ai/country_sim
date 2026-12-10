@@ -387,8 +387,14 @@ public partial class Dashboard : Control
         economyDetails.Visible = economy is not null;
         if (economy is not null)
         {
+            var season = systems.LastReport is { } settled ? campaign.GetSeasonalCapacity(settled.Month) : [];
             string sectorOutput = string.Join("\n", economy.Sectors.Select(
-                sector => $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}"));
+                sector =>
+                {
+                    double seasonalChange = season.FirstOrDefault(effect => effect.SectorId == sector.Id)?.Change ?? 0;
+                    string note = seasonalChange == 0 ? "" : $" · seasonal capacity {seasonalChange:+0%;-0%}";
+                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{note}";
+                }));
             economyDetails.Text = $"""
                 Employment  {economy.EmploymentThousands:F1} thousand
                 Unemployment  {economy.UnemploymentRate:P1}
