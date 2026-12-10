@@ -32,6 +32,7 @@ jobs:
           test -n "$editor"
           "$editor" --headless --path game --editor --import --quit
           XDG_DATA_HOME="$RUNNER_TEMP/sovereign-smoke" "$editor" --headless --path game res://tests/DashboardSmoke.tscn
+          XDG_DATA_HOME="$RUNNER_TEMP/sovereign-offline-check" "$editor" --headless --path game res://tests/OfflineSession.tscn -- --quick-offline-check
           echo "GODOT_EDITOR=$editor" >> "$GITHUB_ENV"
       - name: Measure map and chart rendering
         timeout-minutes: 4

@@ -10,18 +10,25 @@ on:
       - 'tools/android-smoke.sh'
       - '.github/workflows/android.yml'
   workflow_dispatch:
+    inputs:
+      offline_session:
+        description: Run the 45-minute offline campaign fixture instead of the standard smoke fixture
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}-${{ inputs.offline_session && 'offline' || 'smoke' }}
   cancel-in-progress: true
 
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ inputs.offline_session && 65 || 20 }}
+    env:
+      OFFLINE_SESSION: ${{ inputs.offline_session && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Isolate Godot settings and data
@@ -83,7 +90,9 @@ jobs:
           path: ${{ runner.temp }}/sovereign-debug.apk
       - name: Export the dashboard test fixture
         run: |
-          sed -i 's|res://Dashboard.tscn|res://tests/DashboardSmoke.tscn|' game/project.godot
+          scene=DashboardSmoke
+          if [[ "$OFFLINE_SESSION" == 1 ]]; then scene=OfflineSession; fi
+          sed -i "s|res://Dashboard.tscn|res://tests/$scene.tscn|" game/project.godot
           sed -i -e 's|^exclude_filter=.*|exclude_filter=""|' -e 's/com.hassanraza.sovereign/com.hassanraza.sovereign.smoke/' game/export_presets.cfg
           "$GODOT_EDITOR" --headless --path game --export-debug "Android Debug" "$RUNNER_TEMP/sovereign-smoke.apk"
       - name: Enable KVM access on the hosted runner
@@ -98,3 +107,8 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: ./tools/android-smoke.sh "$RUNNER_TEMP/sovereign-debug.apk" "$RUNNER_TEMP/sovereign-smoke.apk"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.offline_session }}
+        with:
+          name: sovereign-offline-session
+          path: ${{ runner.temp }}/sovereign-offline-session.txt

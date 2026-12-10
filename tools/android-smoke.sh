@@ -5,6 +5,7 @@ debug_apk=${1:?Pass the debug APK path}
 smoke_apk=${2:?Pass the dashboard test APK path}
 package=com.hassanraza.sovereign
 test_package=$package.smoke
+offline_session=${OFFLINE_SESSION:-0}
 
 launch() {
     adb -e logcat -c
@@ -18,13 +19,29 @@ show_app_logs() {
 
 wait_for_message() {
     local message=$1
-    for attempt in {1..30}; do
+    local limit=${2:-60}
+    local interval=${3:-2}
+    local deadline=$((SECONDS + limit))
+    local previous_progress=''
+    while (( SECONDS < deadline )); do
         local logs
         logs=$(adb -e logcat -d -s godot Godot AndroidRuntime)
         if [[ "$logs" == *"$message"* ]]; then
             return 0
         fi
-        sleep 2
+        if [[ "$offline_session" == 1 ]]; then
+            local progress
+            progress=$(printf '%s\n' "$logs" | rg 'Offline turn [0-9]+ resolved' | tail -1 || true)
+            if [[ -n "$progress" && "$progress" != "$previous_progress" ]]; then
+                printf '%s\n' "$progress"
+                previous_progress=$progress
+            fi
+            if [[ "$logs" == *"Offline campaign failed."* ]]; then
+                show_app_logs
+                return 1
+            fi
+        fi
+        sleep "$interval"
     done
 
     printf 'Timed out waiting for "%s".\n' "$message" >&2
@@ -39,6 +56,28 @@ adb -e shell pidof "$package"
 adb -e shell am force-stop "$package"
 
 adb -e install --no-incremental -r "$smoke_apk"
-launch "$test_package"
-wait_for_message "Dashboard smoke test passed."
-printf '%s\n' "Android dashboard, bilateral trade, save/load recovery, and election passed."
+if [[ "$offline_session" == 1 ]]; then
+    evidence="$RUNNER_TEMP/sovereign-offline-session.txt"
+    adb -e shell svc power stayon true
+    adb -e shell cmd connectivity airplane-mode enable
+    adb -e shell svc wifi disable
+    adb -e shell svc data disable
+    [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+    [[ "$(adb -e shell settings get global wifi_on | tr -d '\r')" == 0 ]]
+    {
+        printf '%s\n' 'Android emulator offline session'
+        printf 'Airplane mode %s\n' "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')"
+        printf 'Wi-Fi %s\n' "$(adb -e shell settings get global wifi_on | tr -d '\r')"
+        printf 'API %s\n' "$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
+        printf 'ABI %s\n' "$(adb -e shell getprop ro.product.cpu.abi | tr -d '\r')"
+    } | tee "$evidence"
+    launch "$test_package"
+    result=0
+    wait_for_message "Offline campaign passed." 2850 10 || result=$?
+    adb -e logcat -d -s godot Godot AndroidRuntime | rg 'Offline campaign|Offline turn' | tee -a "$evidence" || true
+    exit "$result"
+else
+    launch "$test_package"
+    wait_for_message "Dashboard smoke test passed."
+    printf '%s\n' "Android dashboard, bilateral trade, save/load recovery, and election passed."
+fi
