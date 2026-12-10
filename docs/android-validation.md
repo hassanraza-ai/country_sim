@@ -17,7 +17,9 @@ Dispatch the Android workflow with `device_matrix=true` to test three phone layo
 | Tall phone | 1080 × 2400 | 440 dpi |
 | Tablet | 1600 × 2560 | 320 dpi |
 
-The `sovereign-device-matrix` artifact contains an opening screenshot per profile and a results file with startup timings, signed debug APK size, completed save size, and the slowest measured turn. The turn measurement covers synchronous month resolution, dashboard updates, and checkpoint writes. The fixture checks that the opening controls fit, uses screen-coordinate clicks on the Guide and map, exercises recovery, and loads the completed handover from a fresh Android process. The emulator enforces a maximum turn time below 500 ms.
+The `sovereign-device-matrix` artifact contains an opening screenshot per profile and a results file with startup timings, APK sizes, completed save size, and the slowest measured turn. The turn measurement covers synchronous month resolution, dashboard updates, and checkpoint writes. The fixture checks that the opening controls fit, uses screen-coordinate clicks on the Guide and map, exercises recovery, and loads the completed handover from a fresh Android process. The emulator enforces a maximum turn time below 500 ms.
+
+The same workflow publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the signature, ARM64 packaging, and offline manifest, and records its size alongside the universal debug APK.
 
 ## Build locally
 

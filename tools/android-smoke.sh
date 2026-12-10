@@ -73,7 +73,10 @@ run_device_matrix() {
     mkdir -p "$directory"
     enable_offline
     {
-        printf 'APK bytes %s\n' "$(wc -c < "$debug_apk")"
+        printf 'Universal debug APK bytes %s\n' "$(wc -c < "$debug_apk")"
+        if [[ -n "${MATRIX_PHONE_APK:-}" ]]; then
+            printf 'ARM64 debug APK bytes %s\n' "$(wc -c < "$MATRIX_PHONE_APK")"
+        fi
         printf 'Android API %s\n' "$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
         printf 'ABI %s\n' "$(adb -e shell getprop ro.product.cpu.abi | tr -d '\r')"
         printf '%s\n' 'Airplane mode 1' 'Wi-Fi 0'

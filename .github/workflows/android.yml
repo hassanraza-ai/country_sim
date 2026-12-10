@@ -93,6 +93,28 @@ jobs:
         with:
           name: sovereign-android-debug
           path: ${{ runner.temp }}/sovereign-debug.apk
+      - name: Export the ARM64 playtest APK
+        if: ${{ inputs.device_matrix && !inputs.offline_session }}
+        run: |
+          cp game/export_presets.cfg "$RUNNER_TEMP/original-export-presets.cfg"
+          trap 'mv "$RUNNER_TEMP/original-export-presets.cfg" game/export_presets.cfg' EXIT
+          sed -i 's/^architectures\/x86_64=true$/architectures\/x86_64=false/' game/export_presets.cfg
+          apk="$RUNNER_TEMP/sovereign-arm64-debug.apk"
+          "$GODOT_EDITOR" --headless --path game --export-debug "Android Debug" "$apk"
+          build_tools="$ANDROID_HOME/build-tools/35.0.1"
+          "$build_tools/apksigner" verify "$apk"
+          "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/arm64-badging.txt"
+          grep -E "^native-code: 'arm64-v8a'[[:blank:]]*$" "$RUNNER_TEMP/arm64-badging.txt"
+          unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libgodot_android.so'
+          if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/arm64-badging.txt"; then
+            exit 1
+          fi
+          echo "MATRIX_PHONE_APK=$apk" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.device_matrix && !inputs.offline_session }}
+        with:
+          name: sovereign-arm64-debug
+          path: ${{ runner.temp }}/sovereign-arm64-debug.apk
       - name: Export the dashboard test fixture
         run: |
           scene=DashboardSmoke
