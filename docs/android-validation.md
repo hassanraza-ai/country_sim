@@ -21,6 +21,8 @@ The `sovereign-device-matrix` artifact contains an opening screenshot per profil
 
 The same workflow publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the signature, ARM64 packaging, and offline manifest, and records its size alongside the universal debug APK.
 
+Desktop verification measured a slowest dashboard turn of 24.56 ms and a 6,294-byte completed save on the process-restart test build. The Android runs collect measurements on the emulator profiles. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48547959252) · [Emulator profiles](https://github.com/hassanraza-ai/country_sim/actions/runs/48548021388) · [ARM64 APK and emulator profiles](https://github.com/hassanraza-ai/country_sim/actions/runs/48548606535)
+
 ## Build locally
 
 Install the Godot 4.6.3 .NET editor and matching .NET export templates, the .NET 9 SDK for Android export, OpenJDK 17, Android SDK platform-tools, API 35, and build-tools 35.0.1. Configure the Java SDK and Android SDK paths in Godot's Editor Settings. [Godot Android export documentation](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_for_android.html)
