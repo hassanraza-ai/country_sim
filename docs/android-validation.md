@@ -21,16 +21,16 @@ The `sovereign-device-matrix` artifact contains an opening screenshot per profil
 
 The same workflow publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the signature, ARM64 packaging, and offline manifest, and records its size alongside the universal debug APK.
 
-The ANGLE matrix passed all four profiles on API 35. Every profile restored the completed campaign after a process restart and produced a 6,294-byte save. The rendered screenshots exposed a clipped save dialog on launch. The follow-up fixes the overlay anchors and adds bounds checks for the save dialog, tutorial, and Guide. [Rendered matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48552482253) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48552277489)
+Build `9df2806` passed all four emulator profiles on API 35. Each profile restored the completed campaign after a process restart and produced a 6,294-byte save. The four screenshots show the recovery dialog centered with its actions fully visible. The fixture also checks the viewport bounds of the tutorial and Guide. [Android matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48554596855) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48554595222)
 
 | Profile | Cold launch | Slowest turn |
 |---|---:|---:|
-| Small phone | 4,529 ms | 90.58 ms |
-| Standard phone | 6,727 ms | 77.94 ms |
-| Tall phone | 4,051 ms | 76.45 ms |
-| Tablet | 3,620 ms | 75.79 ms |
+| Small phone | 3,053 ms | 85.14 ms |
+| Standard phone | 3,642 ms | 82.25 ms |
+| Tall phone | 5,843 ms | 88.23 ms |
+| Tablet | 5,226 ms | 73.23 ms |
 
-The rendered-matrix build APKs measured 207,109,517 bytes for both architectures and 104,667,067 bytes for ARM64. The 60 MB target is tracked as a reference. APK size can exceed that target for playtesting. [Signed ARM64 APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48552482253/artifacts/16409695403)
+The verified build measured 207,158,669 bytes for both architectures and 104,712,123 bytes for ARM64. The 60 MB target is tracked as a reference. APK size can exceed that target for playtesting. Download `sovereign-arm64-debug` from the Android matrix run. [Signed ARM64 APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48554596855/artifacts/16408827811)
 
 ## Build locally
 
@@ -47,6 +47,13 @@ adb install -r /tmp/sovereign-debug.apk
 ## Physical device check
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
+
+| Physical device | Model and Android version | Readability and input | Save and restart | Slowest turn | Issues |
+|---|---|---|---|---|---|
+| Phone 1 | Pending | Pending | Pending | Pending | |
+| Phone 2 | Pending | Pending | Pending | Pending | |
+| Phone 3 | Pending | Pending | Pending | Pending | |
+| Tablet | Pending | Pending | Pending | Pending | |
 
 1. Install the matching signed build, enable airplane mode, and confirm Wi-Fi is off. Record cold launch time and check the opening, tutorial, budget, and election screens for unreadable or clipped text. Repeat key screens with the system font enlarged.
 2. Tap the Guide, select a province on the map, change a dropdown, scroll the turn report, and dismiss an overlay. Record any missed or overlapping targets.
