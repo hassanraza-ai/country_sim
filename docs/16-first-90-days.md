@@ -130,6 +130,17 @@ See the [technical-spike results](technical-spikes.md) for the economy, save-for
 - **Pivot:** change core loop (e.g., more narrative, less economy).
 - **Stop:** if the loop is not fun, do not scale.
 
+### Evidence for the gate review
+
+| Decision input | Available evidence | Remaining evidence |
+|---|---|---|
+| Offline campaign | The API 35 rehearsal lasted 2,700.10 seconds. It reached West Ridge and the election handover. | Run the physical-phone session. [Playtest packet](s18-playtest.md) |
+| Fun and clarity | The tutorial, monthly reports, and election flow passed functional checks. | Collect ten responses, observe five sessions, score the three causal chains, and measure how many players want another turn. [Playtest packet](s18-playtest.md) |
+| Device readiness | Four emulator profiles passed. The slowest turn was 108.55 ms, and all profiles restored the handover after a process restart. | Check three phones and one tablet for readability, input, save recovery, and turns under 500 ms. [Android validation](android-validation.md) |
+| Issues and scope | The current slice includes the core loop, reports, election, conflict theater, save recovery, and offline play. | Rank and address the playtest issues, retest P0/P1 fixes, and use the cut order if needed. [Roadmap and scope cuts](13-roadmap-team-budget.md#13-cut-list-if-behind-schedule) |
+
+**Decision pending.** Record Go, Pivot, or Stop after reviewing the remaining evidence. Continue development and verification that can run independently of the gate.
+
 ## 6. Role Assignments (First 90 Days)
 
 | Role | Weeks 1–4 | Weeks 5–8 | Weeks 9–12 |
