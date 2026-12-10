@@ -109,6 +109,7 @@ jobs:
           if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/arm64-badging.txt"; then
             exit 1
           fi
+          printf 'ARM64 debug APK: %s bytes\n' "$(wc -c < "$apk")"
           echo "MATRIX_PHONE_APK=$apk" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.device_matrix && !inputs.offline_session }}
@@ -154,3 +155,15 @@ jobs:
         with:
           name: sovereign-device-matrix
           path: ${{ runner.temp }}/sovereign-device-matrix
+      - name: Summarize emulator measurements
+        if: ${{ always() && inputs.device_matrix && !inputs.offline_session }}
+        run: |
+          evidence="$RUNNER_TEMP/sovereign-device-matrix/results.txt"
+          if [[ -s "$evidence" ]]; then
+            {
+              printf '### Android device matrix\n\n'
+              printf '%s\n' '```text'
+              cat "$evidence"
+              printf '%s\n' '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
