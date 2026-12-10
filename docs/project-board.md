@@ -17,7 +17,7 @@ Updated December 10, 2026. Review links show live status. Suggested work represe
 
 | Available on main | In review | Suggested next |
 | --- | --- | --- |
-| [Harbor Recovery greybox and save flow](../README.md#development) | See the [development checklist](development-checklist.md) for the current slice. | Run the verification script and check that the save round trip preserves month and policy. |
+| [Harbor Recovery greybox and save flow](../README.md#development) | [Physical Android device checks and offline playtesting](development-checklist.md) are pending. | Run the verification script and check that the save round trip preserves month and policy. |
 
 ## Project links
 
