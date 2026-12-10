@@ -19,18 +19,18 @@ Dispatch the Android workflow with `device_matrix=true` to test three phone layo
 
 The `sovereign-device-matrix` artifact contains an opening screenshot per profile and a results file with startup timings, APK sizes, completed save size, and the slowest measured turn. The capture waits for the first rendered dashboard frame and checks the screenshot dimensions and color variation. The turn measurement covers synchronous month resolution, dashboard updates, and checkpoint writes. The fixture checks that the opening controls fit, uses screen-coordinate clicks on the Guide and map, exercises recovery, and loads the completed handover from a fresh Android process. The emulator enforces a maximum turn time below 500 ms.
 
-The same workflow publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the signature, ARM64 packaging, and offline manifest, and records its size alongside the universal debug APK.
+The matrix workflow compresses the native libraries and publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the APK signature, confirms it contains only ARM64 native code, and checks that the manifest omits the Internet permission. The x86-64 emulator exercises the universal and fixture APKs from the same workflow.
 
-Build `9df2806` passed all four emulator profiles on API 35. Each profile restored the completed campaign after a process restart and produced a 6,294-byte save. The four screenshots show the recovery dialog centered with its actions fully visible. The fixture also checks the viewport bounds of the tutorial and Guide. [Android matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48554596855) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48554595222)
+The compressed build `3684e00` passed all four emulator profiles on API 35. Each profile restored the completed campaign after a process restart and produced a 6,294-byte save. All four screenshots show the centered recovery dialog with its actions fully visible. The fixture also checks the viewport bounds of the tutorial and Guide. [Android matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48559309116) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48559305779)
 
 | Profile | Cold launch | Slowest turn |
 |---|---:|---:|
-| Small phone | 3,053 ms | 85.14 ms |
-| Standard phone | 3,642 ms | 82.25 ms |
-| Tall phone | 5,843 ms | 88.23 ms |
-| Tablet | 5,226 ms | 73.23 ms |
+| Small phone | 3,408 ms | 108.55 ms |
+| Standard phone | 5,488 ms | 64.99 ms |
+| Tall phone | 3,556 ms | 96.92 ms |
+| Tablet | 3,581 ms | 90.94 ms |
 
-The verified build measured 207,158,669 bytes for both architectures and 104,712,123 bytes for ARM64. The 60 MB target is tracked as a reference. APK size can exceed that target for playtesting. Download `sovereign-arm64-debug` from the Android matrix run. [Signed ARM64 APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48554596855/artifacts/16408827811)
+The universal APK measured 91,990,398 bytes. The ARM64 APK measured 45,679,641 bytes. The 60 MB target is tracked as a reference, and larger APKs are acceptable for playtesting. [Signed ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48559309116/artifacts/16412582565)
 
 ## Build locally
 
