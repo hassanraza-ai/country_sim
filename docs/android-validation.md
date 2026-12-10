@@ -32,6 +32,8 @@ The compressed build `3684e00` passed all four emulator profiles on API 35. Each
 
 The universal APK measured 91,990,398 bytes. The ARM64 APK measured 45,679,641 bytes. The 60 MB target is tracked as a reference, and larger APKs are acceptable for playtesting. [Signed ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48559309116/artifacts/16412582565)
 
+The touchscreen rerun opened and closed the Guide, selected Cedar Basin on the map, and loaded the handover after a process restart using Android touch input. All four profiles passed, with a slowest turn of 87.16 ms. [Touchscreen matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48591476002)
+
 ## Build locally
 
 Install the Godot 4.6.3 .NET editor and matching .NET export templates, the .NET 9 SDK for Android export, OpenJDK 17, Android SDK platform-tools, API 35, and build-tools 35.0.1. Configure the Java SDK and Android SDK paths in Godot's Editor Settings. [Godot Android export documentation](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_for_android.html)
