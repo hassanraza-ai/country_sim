@@ -3,6 +3,7 @@ extends Node
 const ANDROID_RELAUNCH_MARKER := "user://dashboard-smoke-reopen"
 
 var turn_times: Array[float] = []
+var use_android_taps := false
 
 
 func _ready() -> void:
@@ -10,6 +11,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+    use_android_taps = ProjectSettings.get_setting("application/config/android_touch_check", false)
     var dashboard: Control = load("res://Dashboard.tscn").instantiate()
     add_child(dashboard)
     await get_tree().process_frame
@@ -17,7 +19,7 @@ func _run() -> void:
 
     if OS.get_name() == "Android" and FileAccess.file_exists(ANDROID_RELAUNCH_MARKER):
         var panel: Control = dashboard.get_node("%SavePanel")
-        if verify_overlay_layout(panel, "%LoadSelected") and load_handover(dashboard, panel):
+        if verify_overlay_layout(panel, "%LoadSelected") and await load_handover(dashboard, panel, true):
             print("Dashboard process restart restored the handover.")
             get_tree().quit(0)
         return
@@ -83,7 +85,8 @@ func _run() -> void:
 
     var center: Vector2 = province_map.call("ProvinceCenter", 112)
     var position := province_map.get_global_transform_with_canvas() * center
-    click_at(position)
+    if not await click_at(position, "province", func() -> bool: return "Cedar Basin" in provinces.text):
+        return
     var opening_provinces := provinces.text
     if not "Cedar Basin" in opening_provinces:
         fail("Selecting the last province did not show its details.")
@@ -487,7 +490,7 @@ func _run() -> void:
         fail("Restart did not reset the metric history.")
         return
 
-    if not verify_saved_handover_and_legacy():
+    if not await verify_saved_handover_and_legacy():
         return
 
     if OS.get_name() == "Android":
@@ -517,12 +520,18 @@ func verify_opening_controls(dashboard: Control) -> bool:
             return false
     var guide: Control = dashboard.get_node("%GuidePanel")
     var open_guide: Button = dashboard.get_node("%OpenGuide")
-    click_at(open_guide.get_global_transform_with_canvas() * (open_guide.size / 2.0))
+    var open_position := open_guide.get_global_transform_with_canvas() * (open_guide.size / 2.0)
+    if not await click_at(open_position, "guide", func() -> bool: return guide.visible):
+        return false
     await get_tree().process_frame
     await get_tree().process_frame
     if not verify_overlay_layout(guide, "%CloseGuide"):
         return false
-    (guide.get_node("%CloseGuide") as Button).pressed.emit()
+    var close_guide: Button = guide.get_node("%CloseGuide")
+    var close_position := close_guide.get_global_transform_with_canvas() * (close_guide.size / 2.0)
+    if use_android_taps:
+        return await click_at(close_position, "close-guide", func() -> bool: return not guide.visible)
+    close_guide.pressed.emit()
     return true
 
 
@@ -538,8 +547,19 @@ func verify_overlay_layout(overlay: Control, action_path: NodePath) -> bool:
     return true
 
 
-func click_at(position: Vector2) -> void:
+func click_at(position: Vector2, target: String, completed: Callable) -> bool:
     var viewport := get_viewport()
+    if use_android_taps:
+        var screen_position := Vector2i((viewport.get_screen_transform() * position).round())
+        print("Android tap %s %d %d" % [target, screen_position.x, screen_position.y])
+        var deadline := Time.get_ticks_msec() + 30000
+        while Time.get_ticks_msec() < deadline:
+            if completed.call():
+                return true
+            await get_tree().process_frame
+        fail("The Android tap did not activate %s." % target)
+        return false
+
     viewport.notify_mouse_entered()
     for pressed in [true, false]:
         var click := InputEventMouseButton.new()
@@ -548,6 +568,7 @@ func click_at(position: Vector2) -> void:
         click.global_position = position
         click.pressed = pressed
         viewport.push_input(click, true)
+    return true
 
 
 func verify_tutorial(dashboard: Control) -> bool:
@@ -698,7 +719,7 @@ func verify_saved_handover_and_legacy() -> bool:
     var picker: OptionButton = panel.get_node("%SavePicker")
     var load_slot: Button = panel.get_node("%LoadSelected")
     var overview: Label = reopened.get_node("%Overview")
-    if not load_handover(reopened, panel):
+    if not await load_handover(reopened, panel):
         return false
 
     # Released v1 replay-format fixture, loaded through a numbered slot.
@@ -716,12 +737,18 @@ func verify_saved_handover_and_legacy() -> bool:
     return true
 
 
-func load_handover(dashboard: Control, panel: Control) -> bool:
+func load_handover(dashboard: Control, panel: Control, after_process_restart := false) -> bool:
     var picker: OptionButton = panel.get_node("%SavePicker")
     if not panel.visible or not "Handover" in picker.get_item_text(0):
         fail("Relaunching the dashboard did not offer the latest handover autosave.")
         return false
-    (panel.get_node("%LoadSelected") as Button).pressed.emit()
+    var load: Button = panel.get_node("%LoadSelected")
+    if after_process_restart and use_android_taps:
+        var position := load.get_global_transform_with_canvas() * (load.size / 2.0)
+        if not await click_at(position, "recover-handover", func() -> bool: return not panel.visible):
+            return false
+    else:
+        load.pressed.emit()
     var overview: Label = dashboard.get_node("%Overview")
     if not "Campaign complete" in overview.text:
         fail("The handover autosave did not restore the completed government transition.")

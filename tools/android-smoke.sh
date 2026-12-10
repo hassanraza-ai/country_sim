@@ -91,6 +91,17 @@ PY
     return 1
 }
 
+tap_matrix_control() {
+    local target=$1 evidence=$2
+    local coordinates
+    wait_for_message "Android tap $target " 60 1
+    coordinates=$(adb -e logcat -d -s godot Godot | grep -oE "Android tap $target [0-9]+ [0-9]+$" | tail -1)
+    local x y
+    read -r _ _ _ x y <<< "$coordinates"
+    printf 'Android touchscreen tap: %s at %s,%s\n' "$target" "$x" "$y" | tee -a "$evidence"
+    adb -e shell input touchscreen tap "$x" "$y"
+}
+
 run_device_matrix() {
     local directory="$RUNNER_TEMP/sovereign-device-matrix"
     local evidence="$directory/results.txt"
@@ -127,6 +138,9 @@ run_device_matrix() {
 
         adb -e shell pm clear "$test_package"
         launch "$test_package"
+        tap_matrix_control guide "$evidence"
+        tap_matrix_control close-guide "$evidence"
+        tap_matrix_control province "$evidence"
         wait_for_message "Dashboard smoke test passed."
         metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
         printf '%s\n' "$metrics" | tee -a "$evidence"
@@ -136,6 +150,7 @@ run_device_matrix() {
         fi
         adb -e shell am force-stop "$test_package"
         launch "$test_package"
+        tap_matrix_control recover-handover "$evidence"
         wait_for_message "Dashboard process restart restored the handover."
         printf '%s\n' "Process restart restored the completed campaign." | tee -a "$evidence"
         adb -e shell am force-stop "$test_package"
