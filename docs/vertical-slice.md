@@ -22,4 +22,6 @@ New campaigns adjust Lydora's agricultural capacity during planting and harvest.
 
 The Budget screen can preview the next month's spending. It includes operating costs, the selected program, diplomatic costs, event costs, and extra supplies. The preview leaves the current month and queued decisions intact.
 
+Ending a month displays the month being resolved and locks controls until the results are ready. The report shortcut opens the settled accounts. If a queued decision becomes unavailable, the dashboard keeps the current month open and asks the player to review their choices.
+
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).

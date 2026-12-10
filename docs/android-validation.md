@@ -21,18 +21,16 @@ The `sovereign-device-matrix` artifact contains an opening screenshot per profil
 
 The matrix workflow compresses the native libraries and publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the APK signature, confirms it contains only ARM64 native code, and checks that the manifest omits the Internet permission. The x86-64 emulator exercises the universal and fixture APKs from the same workflow.
 
-The compressed build `3684e00` passed all four emulator profiles on API 35. Each profile restored the completed campaign after a process restart and produced a 6,294-byte save. All four screenshots show the centered recovery dialog with its actions fully visible. The fixture also checks the viewport bounds of the tutorial and Guide. [Android matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48559309116) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48559305779)
+Build `90da8f9` passed all four emulator profiles on API 35. Android touchscreen input opened and closed the Guide, selected Cedar Basin, and restored the completed campaign after a process restart. Each profile produced a 6,323-byte save. The four screenshots show the centered recovery dialog with its actions visible. [Android matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48603323074) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48603313043)
 
 | Profile | Cold launch | Slowest turn |
 |---|---:|---:|
-| Small phone | 3,408 ms | 108.55 ms |
-| Standard phone | 5,488 ms | 64.99 ms |
-| Tall phone | 3,556 ms | 96.92 ms |
-| Tablet | 3,581 ms | 90.94 ms |
+| Small phone | 4,535 ms | 88.94 ms |
+| Standard phone | 3,539 ms | 78.26 ms |
+| Tall phone | 2,801 ms | 88.85 ms |
+| Tablet | 3,331 ms | 73.62 ms |
 
-The universal APK measured 91,990,398 bytes. The ARM64 APK measured 45,679,641 bytes. The 60 MB target is tracked as a reference, and larger APKs are acceptable for playtesting. [Signed ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48559309116/artifacts/16412582565)
-
-The touchscreen rerun opened and closed the Guide, selected Cedar Basin on the map, and loaded the handover after a process restart using Android touch input. All four profiles passed, with a slowest turn of 87.16 ms. [Touchscreen matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48591476002)
+The universal APK measured 92,024,582 bytes. The ARM64 APK measured 45,696,865 bytes. The 60 MB target is tracked as a reference, and larger APKs are acceptable for playtesting. [Signed ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48603323074/artifacts/16431248964)
 
 ## Build locally
 
