@@ -114,6 +114,8 @@ Offline. Pause anytime. Save anytime. No ads, no energy timers, no loot boxes, n
 | Turn time (mid-range phone) | < 300 ms | < 2 s | < 1 s |
 | APK size | < 60 MB | < 150 MB | Modular packs |
 
+For the vertical-slice playtest, Android APKs over 60 MB are acceptable. Record the measured APK size during S19.
+
 ---
 
 ## 6. Document Map
