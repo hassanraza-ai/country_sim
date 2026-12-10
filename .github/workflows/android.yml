@@ -67,6 +67,9 @@ jobs:
           template_dir="$XDG_DATA_HOME/godot/export_templates/4.6.3.stable.mono"
           mkdir -p "$template_dir"
           mv "$RUNNER_TEMP/godot-templates/templates/android_debug.apk" "$template_dir/"
+          if [[ "$DEVICE_MATRIX" == 1 && "$OFFLINE_SESSION" != 1 ]]; then
+            unzip -jq "$RUNNER_TEMP/godot-templates.zip" templates/android_source.zip -d "$template_dir"
+          fi
       - name: Export and inspect the debug APK
         run: |
           mkdir -p "$XDG_CONFIG_HOME/godot"
@@ -79,7 +82,12 @@ jobs:
           SETTINGS
           dotnet build game/Sovereign.Game.sln -m:1 --disable-build-servers
           "$GODOT_EDITOR" --headless --path game --editor --import
-          "$GODOT_EDITOR" --headless --path game --export-debug "Android Debug" "$RUNNER_TEMP/sovereign-debug.apk"
+          template_args=()
+          if [[ "$DEVICE_MATRIX" == 1 && "$OFFLINE_SESSION" != 1 ]]; then
+            sed -i '/^gradle_build\/use_gradle_build=false$/c\gradle_build/use_gradle_build=true\ngradle_build/compress_native_libraries=true' game/export_presets.cfg
+            template_args=(--install-android-build-template)
+          fi
+          "$GODOT_EDITOR" --headless --path game "${template_args[@]}" --export-debug "Android Debug" "$RUNNER_TEMP/sovereign-debug.apk"
           apk="$RUNNER_TEMP/sovereign-debug.apk"
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk"
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
