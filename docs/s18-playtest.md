@@ -8,7 +8,7 @@ This packet covers S18. Use participant codes P01–P10 in the results. Keep con
 
 ## Setup
 
-1. Record the APK commit, Android version, device model, and session code. Install the signed debug APK linked from the matching Android workflow run.
+1. Use a mid-range ARM64 Android phone for the physical gate. Record the APK commit, Android version, device model, and session code. Install the signed debug APK linked from the matching Android workflow run.
 2. Start with a fresh campaign. Enable airplane mode after installation, verify Wi-Fi is off, then launch the app. Leave the phone offline for the session.
 3. Offer the tutorial as the game presents it. Observe five sessions with permission to take notes. Ask each observed player to think aloud and avoid explaining outcomes until after they answer the comprehension questions.
 4. Start the 45-minute clock at the opening screen. Record when each milestone occurs, whether help was required, and any crash, stall, or lost decision. A session continues through 45 minutes even if the handover happens earlier. Players can review the archive and recover a checkpoint during remaining time.
@@ -53,5 +53,13 @@ For each issue, record the build, participant codes, screen, observed behavior, 
 ## Automated rehearsal
 
 The Android workflow accepts `offline_session=true`. It runs a separate fixture under airplane mode with Wi-Fi and cellular data disabled. The fixture holds the session open for 45 minutes, plays twelve paced turns, exercises a delayed event, settles West Ridge, restores a checkpoint, and confirms the elected government. Its artifact records elapsed time and turn timing. The standard build and smoke paths still run independently.
+
+The technical checks below use build `d0fd95e`.
+
+| Check | Evidence |
+|---|---|
+| Desktop | 63 core tests, dashboard smoke test, and accelerated twelve-turn rehearsal passed. [Verify run](https://github.com/hassanraza-ai/country_sim/actions/runs/48536866109) |
+| Standard Android | The API 35 emulator passed launch, recovery, and election checks. Use the signed `sovereign-android-debug` APK from this run for the physical session. [Android run and APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48537186881) |
+| Paced offline Android | [45-minute rehearsal and evidence](https://github.com/hassanraza-ai/country_sim/actions/runs/48536868789) |
 
 The emulator run supplies technical evidence. The physical session, observations, and participant responses are collected through the protocol above.
