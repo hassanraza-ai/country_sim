@@ -10,6 +10,23 @@ public sealed record CalendarSnapshot(DateOnly Month, int MonthsResolved, int Du
 {
     [JsonIgnore]
     public bool IsComplete => MonthsResolved == DurationMonths;
+
+    [JsonIgnore]
+    public int MonthsRemaining => DurationMonths - MonthsResolved;
+
+    [JsonIgnore]
+    public DateOnly LastDayOfMonth => new(Month.Year, Month.Month, DateTime.DaysInMonth(Month.Year, Month.Month));
+
+    [JsonIgnore]
+    public DateOnly MonthAfterCampaign => Month.AddMonths(MonthsRemaining);
+
+    public CalendarSnapshot Advance()
+    {
+        if (IsComplete)
+            throw new InvalidOperationException("This campaign is complete.");
+
+        return this with { Month = Month.AddMonths(1), MonthsResolved = MonthsResolved + 1 };
+    }
 }
 
 public sealed record ProvinceSnapshot(ProvinceId Id, CountryId CountryId, string Name, int Population);

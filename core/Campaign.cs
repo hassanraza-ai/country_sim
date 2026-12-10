@@ -173,7 +173,7 @@ public sealed class Campaign
 
     public DiplomaticPreview PreviewDiplomacy(DiplomaticOrder order) =>
         diplomacyRules is not null && World.Diplomacy is { } state && !World.Calendar.IsComplete
-            ? diplomacyRules.Preview(state, World.Calendar.Month, World.Calendar.DurationMonths - World.Calendar.MonthsResolved, order)
+            ? diplomacyRules.Preview(state, World.Calendar.Month, World.Calendar.MonthsRemaining, order)
             : new("Diplomatic orders are unavailable in this campaign.", null);
 
     internal void ValidateDiplomacy(DiplomaticOrder? order)
@@ -218,8 +218,7 @@ public sealed class Campaign
     {
         var before = World;
         var calendar = before.Calendar;
-        if (calendar.IsComplete)
-            throw new InvalidOperationException("This campaign is complete.");
+        var nextCalendar = calendar.Advance();
         ValidateOutreach(decision.Outreach);
         ValidateDiplomacy(decision.Diplomacy);
 
@@ -238,7 +237,7 @@ public sealed class Campaign
         double eventDemand = eventTurn?.DemandGrowth ?? 0;
         double eventSpending = eventTurn?.Spending ?? 0;
         var diplomaticTurn = diplomacyRules?.Resolve(before.Diplomacy!, calendar.Month,
-            calendar.DurationMonths - calendar.MonthsResolved, decision.Diplomacy);
+            calendar.MonthsRemaining, decision.Diplomacy);
         double diplomaticSpending = diplomaticTurn?.Spending ?? 0;
         double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand;
@@ -249,7 +248,7 @@ public sealed class Campaign
             throw new ArgumentOutOfRangeException(nameof(decision));
 
         var conflict = systems.Conflict is { } theater
-            ? Conflict.Advance(scenario.Conflict, theater, calendar.Month, decision.Conflict, balanceRules.Conflict,
+            ? Conflict.Advance(scenario.Conflict, theater, calendar, decision.Conflict, balanceRules.Conflict,
                 diplomaticTurn?.HasPact(theater.RivalId) == true)
             : null;
         double conflictSpending = conflict?.LastReport is { } conflictReport && conflictReport.Month == calendar.Month
@@ -272,11 +271,6 @@ public sealed class Campaign
             revenue, spending, balance, tariffRevenue, conflictSpending, eventSpending, eventDemand, decision.PolicyId, policySpending,
             diplomaticSpending, diplomaticDemand);
 
-        var nextCalendar = calendar with
-        {
-            Month = calendar.Month.AddMonths(1),
-            MonthsResolved = calendar.MonthsResolved + 1,
-        };
         var politics = systems.Politics is { } previousPolitics && systems.Economy is { } previousEconomy && economy is not null
             ? Politics.Resolve(scenario, previousPolitics, previousEconomy, economy, report,
                 electionDue: nextCalendar.IsComplete && electionRules is null)

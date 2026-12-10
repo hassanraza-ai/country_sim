@@ -356,6 +356,8 @@ public partial class Dashboard : Control
             {snapshot.Scenario} · {turn}
             Monthly output  {systems.MonthlyOutput:F2} · Public debt  {systems.PublicDebt:F2}
             """;
+        endMonth.TooltipText = calendar.IsComplete ? "" :
+            $"Resolve {calendar.Month:MMMM d}–{calendar.LastDayOfMonth.Day}.";
 
         report.Text = systems.LastReport is { } month
             ? $"""

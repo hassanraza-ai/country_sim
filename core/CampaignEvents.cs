@@ -102,7 +102,7 @@ internal sealed class CampaignEvents
     {
         ValidateResponse(state, response);
         var month = calendar.Month;
-        var closing = month.AddMonths(calendar.DurationMonths - calendar.MonthsResolved);
+        var closing = calendar.MonthAfterCampaign;
         var turn = new EventTurn(state);
         foreach (var scheduled in state.ScheduledEffects)
         {

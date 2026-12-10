@@ -44,8 +44,10 @@ internal static class Conflict
         definition.Units.ToImmutableArray(), null, null);
 
     public static ConflictSnapshot Advance(
-        ConflictDefinition definition, ConflictSnapshot theater, DateOnly month, ConflictOrder order, ConflictBalance rules, bool underPact)
+        ConflictDefinition definition, ConflictSnapshot theater, CalendarSnapshot calendar, ConflictOrder order,
+        ConflictBalance rules, bool underPact)
     {
+        var month = calendar.Month;
         if (theater.Phase == ConflictPhase.Settled || month.Month < definition.OpeningMonth)
             return theater;
 
@@ -67,7 +69,7 @@ internal static class Conflict
         int shortageLoss = 0;
         int days = 0;
         bool resupply = order == ConflictOrder.Resupply;
-        int monthDays = DateTime.DaysInMonth(month.Year, month.Month);
+        int monthDays = calendar.LastDayOfMonth.Day;
         int dailyDelivery = resupply ? definition.ReinforcedDelivery : definition.DailyDelivery;
 
         while (days < monthDays && theater.DaysElapsed + days < definition.MaximumDays && morale > 0 && rival > 0)

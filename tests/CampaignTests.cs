@@ -79,4 +79,25 @@ public sealed class CampaignTests
         Assert.Throws<ArgumentOutOfRangeException>(() => campaign.EndMonth((TaxPolicy)99));
         Assert.Same(before, campaign.Snapshot);
     }
+
+    [Theory]
+    [InlineData(2024, 2, 29)]
+    [InlineData(2025, 2, 28)]
+    [InlineData(2025, 4, 30)]
+    [InlineData(2025, 12, 31)]
+    public void MonthlyCalendarKeepsTheSameCampaignEndAcrossTurns(int year, int month, int days)
+    {
+        var start = new DateOnly(year, month, 1);
+        var opening = new CalendarSnapshot(start, 0, 2);
+        Assert.Equal(new DateOnly(year, month, days), opening.LastDayOfMonth);
+
+        var next = opening.Advance();
+        Assert.Equal(start.AddMonths(1), next.Month);
+        Assert.Equal(1, next.MonthsRemaining);
+        Assert.Equal(opening.MonthAfterCampaign, next.MonthAfterCampaign);
+        var complete = next.Advance();
+        Assert.True(complete.IsComplete);
+        Assert.Equal(complete.Month, complete.MonthAfterCampaign);
+        Assert.Throws<InvalidOperationException>(() => complete.Advance());
+    }
 }
