@@ -291,6 +291,18 @@ autowrap_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Currency units used by the scenario"
 
+[node name="PreviewSpending" type="Button" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Preview spending"
+
+[node name="SpendingPreview" type="Label" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="BudgetPolicies" type="Button" parent="Margin/Shell/Screens/Budget/Padding/Content"]
 unique_name_in_owner = true
 layout_mode = 2

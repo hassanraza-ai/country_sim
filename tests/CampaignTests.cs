@@ -80,6 +80,26 @@ public sealed class CampaignTests
         Assert.Same(before, campaign.Snapshot);
     }
 
+    [Fact]
+    public void SpendingPreviewMatchesTheSettledMonthWithoutChangingTheCampaign()
+    {
+        var campaign = new Campaign(2025);
+        campaign.EndMonth(TaxPolicy.Baseline);
+        var port = campaign.World.Events!.Inbox.Single(item => item.DefinitionId == 1);
+        var decision = new CampaignDecision(TaxPolicy.Relief, Event: new EventResponse(port.InstanceId, 1), PolicyId: 1);
+        byte[] before = CampaignSave.Write(campaign, decision);
+        var preview = campaign.PreviewSpending(decision);
+
+        Assert.True(preview.Events > 0);
+        Assert.True(preview.Program > 0);
+        Assert.Equal(before, CampaignSave.Write(campaign, decision));
+
+        var report = campaign.EndMonth(decision).LastReport!;
+        Assert.Equal(preview.Total, report.Spending);
+        Assert.Equal(preview.Events, report.EventSpending);
+        Assert.Equal(preview.Program, report.PolicySpending);
+    }
+
     [Theory]
     [InlineData(2024, 2, 29)]
     [InlineData(2025, 2, 28)]

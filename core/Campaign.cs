@@ -13,6 +13,11 @@ public readonly record struct CampaignDecision(
     TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold,
     EventResponse? Event = null, int PolicyId = 0, CampaignAction Outreach = CampaignAction.None, DiplomaticOrder? Diplomacy = null);
 
+public sealed record CampaignSpending(double Operating, double Program, double Diplomacy, double Events, double Supplies)
+{
+    public double Total => Math.Round(Operating + Supplies + Events + Program + Diplomacy, 6, MidpointRounding.ToEven);
+}
+
 public sealed record MonthlyReport(
     DateOnly Month,
     double TaxRate,
@@ -76,6 +81,10 @@ public sealed class Campaign
     private readonly ElectionRules? electionRules;
     private readonly DiplomacyRules? diplomacyRules;
     private readonly List<CampaignDecision> resolvedDecisions = [];
+
+    private sealed record PreparedDecisions(
+        PolicyDefinition? Program, EventTurn? Events, DiplomacyTurn? Diplomacy,
+        ConflictSnapshot? Conflict, CampaignSpending Spending);
 
     public Campaign(ulong seed) : this(seed, CurrentRulesVersion)
     {
@@ -227,46 +236,52 @@ public sealed class Campaign
         return Snapshot;
     }
 
+    public CampaignSpending PreviewSpending(CampaignDecision decision) => PrepareDecisions(World, decision).Spending;
+
+    private PreparedDecisions PrepareDecisions(WorldSnapshot before, CampaignDecision decision)
+    {
+        var calendar = before.Calendar;
+        if (calendar.IsComplete)
+            throw new InvalidOperationException("This campaign is complete.");
+        ValidateOutreach(decision.Outreach);
+        ValidateDiplomacy(decision.Diplomacy);
+        if (before.Events is null && decision.Event is not null)
+            throw new ArgumentException("This campaign version does not support event choices.", nameof(decision));
+        if (!Enum.IsDefined(decision.Conflict) || (!SupportsConflict && decision.Conflict != ConflictOrder.Hold))
+            throw new ArgumentOutOfRangeException(nameof(decision));
+
+        var program = ResolvePolicy(decision.PolicyId);
+        var eventTurn = before.Events is { } events ? eventCatalog.Begin(events, calendar, decision.Event) : null;
+        var diplomaticTurn = diplomacyRules?.Resolve(before.Diplomacy!, calendar.Month,
+            calendar.MonthsRemaining, decision.Diplomacy);
+        var conflict = before.PlayerCountry.Systems!.Conflict is { } theater
+            ? Conflict.Advance(scenario.Conflict, theater, calendar, decision.Conflict, balanceRules.Conflict,
+                diplomaticTurn?.HasPact(theater.RivalId) == true)
+            : null;
+        double supplies = conflict?.LastReport is { } conflictReport && conflictReport.Month == calendar.Month
+            ? conflictReport.Cost
+            : 0;
+        return new(program, eventTurn, diplomaticTurn, conflict, new CampaignSpending(scenario.MonthlySpending,
+            program?.Spending ?? 0, diplomaticTurn?.Spending ?? 0, eventTurn?.Spending ?? 0, supplies));
+    }
+
     public WorldSnapshot AdvanceMonth(CampaignDecision decision)
     {
         var before = World;
         var calendar = before.Calendar;
         var nextCalendar = calendar.Advance();
-        ValidateOutreach(decision.Outreach);
-        ValidateDiplomacy(decision.Diplomacy);
-
-        var country = before.PlayerCountry;
-        var systems = country.Systems!;
         double taxRate = IncomeTaxRate(decision.Tax);
-
-        double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
-        double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
-        if (before.Events is null && decision.Event is not null)
-            throw new ArgumentException("This campaign version does not support event choices.", nameof(decision));
-
-        var program = ResolvePolicy(decision.PolicyId);
-        double policySpending = program?.Spending ?? 0;
-        var eventTurn = before.Events is { } events ? eventCatalog.Begin(events, calendar, decision.Event) : null;
-        double eventDemand = eventTurn?.DemandGrowth ?? 0;
-        double eventSpending = eventTurn?.Spending ?? 0;
-        var diplomaticTurn = diplomacyRules?.Resolve(before.Diplomacy!, calendar.Month,
-            calendar.MonthsRemaining, decision.Diplomacy);
-        double diplomaticSpending = diplomaticTurn?.Spending ?? 0;
-        double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
-        double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand;
         if (!SupportsTrade && decision.Tariff != TariffPolicy.Standard)
             throw new ArgumentException("This campaign version does not support tariff changes.", nameof(decision));
 
-        if (!Enum.IsDefined(decision.Conflict) || (!SupportsConflict && decision.Conflict != ConflictOrder.Hold))
-            throw new ArgumentOutOfRangeException(nameof(decision));
-
-        var conflict = systems.Conflict is { } theater
-            ? Conflict.Advance(scenario.Conflict, theater, calendar, decision.Conflict, balanceRules.Conflict,
-                diplomaticTurn?.HasPact(theater.RivalId) == true)
-            : null;
-        double conflictSpending = conflict?.LastReport is { } conflictReport && conflictReport.Month == calendar.Month
-            ? conflictReport.Cost
-            : 0;
+        var (program, eventTurn, diplomaticTurn, conflict, spending) = PrepareDecisions(before, decision);
+        var country = before.PlayerCountry;
+        var systems = country.Systems!;
+        double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
+        double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
+        double eventDemand = eventTurn?.DemandGrowth ?? 0;
+        double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
+        double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand;
         var tradeMonth = SupportsTrade
             ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program, diplomaticTurn)
             : null;
@@ -280,12 +295,11 @@ public sealed class Campaign
         var trade = tradeMonth?.Snapshot();
         double tariffRevenue = trade?.TariffRevenue ?? 0;
         double revenue = Round(Round(output * taxRate) + tariffRevenue);
-        double spending = Round(scenario.MonthlySpending + conflictSpending + eventSpending + policySpending + diplomaticSpending);
-        double balance = Round(revenue - spending);
+        double balance = Round(revenue - spending.Total);
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
-            revenue, spending, balance, tariffRevenue, conflictSpending, eventSpending, eventDemand, decision.PolicyId, policySpending,
-            diplomaticSpending, diplomaticDemand);
+            revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
+            spending.Program, spending.Diplomacy, diplomaticDemand);
 
         var politics = systems.Politics is { } previousPolitics && systems.Economy is { } previousEconomy && economy is not null
             ? Politics.Resolve(scenario, previousPolitics, previousEconomy, economy, report,

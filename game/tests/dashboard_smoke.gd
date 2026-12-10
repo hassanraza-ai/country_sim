@@ -200,6 +200,11 @@ func _run() -> void:
     if not budget.is_visible_in_tree() or not ("Total revenue" in budget.text and "Budget balance" in budget.text):
         fail("The budget screen did not show the January accounts.")
         return
+    var spending_preview: Label = dashboard.get_node("%SpendingPreview")
+    (dashboard.get_node("%PreviewSpending") as Button).pressed.emit()
+    if not spending_preview.is_visible_in_tree() or not "February spending forecast" in spending_preview.text:
+        fail("The budget did not preview spending for the upcoming month.")
+        return
     (dashboard.get_node("%BudgetMetrics") as Button).pressed.emit()
     await get_tree().process_frame
     if not metrics.is_visible_in_tree() or metric_picker.item_count != 10 or metric_picker.text != "Budget balance":

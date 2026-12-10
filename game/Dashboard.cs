@@ -34,6 +34,8 @@ public partial class Dashboard : Control
     private ProvinceMap provinceMap = null!;
     private Label mapLegend = null!;
     private Label budgetSummary = null!;
+    private Button previewSpending = null!;
+    private Label spendingPreview = null!;
     private Label inboxStatus = null!;
     private Label eventTitle = null!;
     private Button openEvent = null!;
@@ -98,6 +100,10 @@ public partial class Dashboard : Control
         provinceMap = GetNode<ProvinceMap>("%ProvinceMap");
         mapLegend = GetNode<Label>("%MapLegend");
         budgetSummary = GetNode<Label>("%BudgetSummary");
+        previewSpending = GetNode<Button>("%PreviewSpending");
+        spendingPreview = GetNode<Label>("%SpendingPreview");
+        previewSpending.Pressed += ShowSpendingPreview;
+        screens.TabChanged += _ => spendingPreview.Hide();
         inboxStatus = GetNode<Label>("%InboxStatus");
         eventTitle = GetNode<Label>("%EventTitle");
         openEvent = GetNode<Button>("%OpenEvent");
@@ -426,6 +432,8 @@ public partial class Dashboard : Control
         RefreshConflict(snapshot);
         RefreshEvents(snapshot);
         RefreshBudget(systems);
+        previewSpending.Disabled = calendar.IsComplete;
+        spendingPreview.Hide();
         metricPanel.SetHistory(campaign.MetricHistory);
         electionPanel.SetCampaign(campaign, pendingOutreach);
         screens.SetTabHidden(electionTab, !campaign.HasElectionCampaign || (!campaign.CanCampaign && !calendar.IsComplete));
@@ -465,6 +473,31 @@ public partial class Dashboard : Control
             Budget balance  {month.BudgetBalance:+0.00;-0.00;0.00}
             Public debt  {systems.PublicDebt:F2}
             """;
+    }
+
+    private void ShowSpendingPreview()
+    {
+        if (campaign.World.Calendar.IsComplete)
+            return;
+
+        try
+        {
+            var spending = campaign.PreviewSpending(SelectedDecision());
+            spendingPreview.Text = $"""
+                {campaign.World.Calendar.Month:MMMM} spending forecast
+                Operations  {spending.Operating:F2}
+                Program  {spending.Program:F2}
+                Diplomacy  {spending.Diplomacy:F2}
+                Events  {spending.Events:F2}
+                Extra supplies  {spending.Supplies:F2}
+                Total spending  {spending.Total:F2}
+                """;
+        }
+        catch (ArgumentException)
+        {
+            spendingPreview.Text = "A queued decision is unavailable. Review your choices and try again.";
+        }
+        spendingPreview.Show();
     }
 
     private void OpenMetrics(MetricId id)
