@@ -69,7 +69,14 @@ enable_offline() {
 run_device_matrix() {
     local directory="$RUNNER_TEMP/sovereign-device-matrix"
     local evidence="$directory/results.txt"
-    local profile size density metrics
+    local profile_details profile size density metrics
+    local completed=0
+    local profiles=(
+        'small-phone 720x1280 320'
+        'standard-phone 1080x1920 420'
+        'tall-phone 1080x2400 440'
+        'tablet 1600x2560 320'
+    )
     mkdir -p "$directory"
     enable_offline
     {
@@ -82,7 +89,8 @@ run_device_matrix() {
         printf '%s\n' 'Airplane mode 1' 'Wi-Fi 0'
     } | tee "$evidence"
 
-    while read -r profile size density; do
+    for profile_details in "${profiles[@]}"; do
+        read -r profile size density <<< "$profile_details"
         printf '\n%s, %s at %s dpi\n' "$profile" "$size" "$density" | tee -a "$evidence"
         adb -e shell wm size "$size"
         adb -e shell wm density "$density"
@@ -90,6 +98,7 @@ run_device_matrix() {
         launch "$package" | tee -a "$evidence"
         wait_for_message "SOVEREIGN dashboard ready."
         adb -e exec-out screencap -p > "$directory/$profile.png"
+        test -s "$directory/$profile.png"
         adb -e shell am force-stop "$package"
 
         adb -e shell pm clear "$test_package"
@@ -106,13 +115,14 @@ run_device_matrix() {
         wait_for_message "Dashboard process restart restored the handover."
         printf '%s\n' "Process restart restored the completed campaign." | tee -a "$evidence"
         adb -e shell am force-stop "$test_package"
-    done <<'PROFILES'
-small-phone 720x1280 320
-standard-phone 1080x1920 420
-tall-phone 1080x2400 440
-tablet 1600x2560 320
-PROFILES
+        ((completed += 1))
+    done
+    printf '\nCompleted emulator profiles: %d/%d\n' "$completed" "${#profiles[@]}" | tee -a "$evidence"
 }
+
+if [[ "$device_matrix" == 1 && "$offline_session" != 1 ]]; then
+    adb -e shell settings put secure immersive_mode_confirmations confirmed
+fi
 
 adb -e install --no-incremental -r "$debug_apk"
 launch "$package"

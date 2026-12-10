@@ -21,7 +21,7 @@ The `sovereign-device-matrix` artifact contains an opening screenshot per profil
 
 The same workflow publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the signature, ARM64 packaging, and offline manifest, and records its size alongside the universal debug APK.
 
-Desktop verification measured a slowest dashboard turn of 24.56 ms and a 6,294-byte completed save on the process-restart test build. The Android runs collect measurements on the emulator profiles. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48547959252) · [Emulator profiles](https://github.com/hassanraza-ai/country_sim/actions/runs/48548021388) · [ARM64 APK and emulator profiles](https://github.com/hassanraza-ai/country_sim/actions/runs/48548606535)
+Desktop verification measured a slowest dashboard turn of 24.56 ms and a 6,294-byte completed save. The first small-phone emulator run measured 25.15 ms and restored the election handover after a process restart. It measured the universal debug APK at 207,113,613 bytes, above the 60 MB target. This run covered one screen profile. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48547959252) · [Small-phone emulator run](https://github.com/hassanraza-ai/country_sim/actions/runs/48548021388)
 
 ## Build locally
 
