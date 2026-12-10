@@ -14,32 +14,40 @@ launch() {
 
 show_app_logs() {
     adb -e logcat -d -s godot Godot AndroidRuntime libc DEBUG
-    adb -e logcat -d -s ActivityManager ActivityTaskManager | rg -F "$package" || true
+    adb -e logcat -d -s ActivityManager ActivityTaskManager | grep -F "$package" || true
 }
 
 wait_for_message() {
     local message=$1
     local limit=${2:-60}
     local interval=${3:-2}
+    local evidence=${4:-}
     local deadline=$((SECONDS + limit))
     local previous_progress=''
     while (( SECONDS < deadline )); do
         local logs
         logs=$(adb -e logcat -d -s godot Godot AndroidRuntime)
-        if [[ "$logs" == *"$message"* ]]; then
-            return 0
-        fi
-        if [[ "$offline_session" == 1 ]]; then
+        if [[ -n "$evidence" ]]; then
             local progress
-            progress=$(printf '%s\n' "$logs" | rg 'Offline turn [0-9]+ resolved' | tail -1 || true)
+            progress=$(grep -E 'Offline turn [0-9]+ resolved' <<< "$logs" | tail -1 || true)
             if [[ -n "$progress" && "$progress" != "$previous_progress" ]]; then
-                printf '%s\n' "$progress"
+                printf '%s\n' "$progress" | tee -a "$evidence"
                 previous_progress=$progress
             fi
             if [[ "$logs" == *"Offline campaign failed."* ]]; then
                 show_app_logs
                 return 1
             fi
+        fi
+        if [[ "$logs" == *"$message"* ]]; then
+            if [[ -n "$evidence" ]]; then
+                grep -F "$message" <<< "$logs" | tee -a "$evidence"
+                if [[ "$(grep -Fc 'Offline turn ' "$evidence")" != 12 ]]; then
+                    printf 'Offline session evidence is missing turn timings.\n' >&2
+                    return 1
+                fi
+            fi
+            return 0
         fi
         sleep "$interval"
     done
@@ -72,10 +80,7 @@ if [[ "$offline_session" == 1 ]]; then
         printf 'ABI %s\n' "$(adb -e shell getprop ro.product.cpu.abi | tr -d '\r')"
     } | tee "$evidence"
     launch "$test_package"
-    result=0
-    wait_for_message "Offline campaign passed." 2850 10 || result=$?
-    adb -e logcat -d -s godot Godot AndroidRuntime | rg 'Offline campaign|Offline turn' | tee -a "$evidence" || true
-    exit "$result"
+    wait_for_message "Offline campaign passed." 2850 10 "$evidence"
 else
     launch "$test_package"
     wait_for_message "Dashboard smoke test passed."
