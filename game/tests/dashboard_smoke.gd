@@ -60,6 +60,15 @@ func _run() -> void:
     await get_tree().process_frame
     if not await verify_opening_controls(dashboard):
         return
+    policy.add_item("Unavailable tax policy", 99)
+    policy.select(policy.item_count - 1)
+    end_month.pressed.emit()
+    var rejection: Label = dashboard.get_node("%CheckpointNotice")
+    policy.select(1)
+    policy.remove_item(policy.item_count - 1)
+    if not rejection.visible or not "queued decision is unavailable" in rejection.text or overview.text != opening_overview:
+        fail("An unavailable decision advanced the dashboard or lacked a recovery message.")
+        return
     if screens.current_tab != 0 or map_mode.item_count != 3:
         fail("The opening map did not expose its three modes.")
         return

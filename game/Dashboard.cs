@@ -6,6 +6,7 @@ namespace Sovereign.Game;
 public partial class Dashboard : Control
 {
     private const ulong ScenarioSeed = 2025;
+    private const string UnavailableDecision = "A queued decision is unavailable. Review your choices and try again.";
     private Campaign campaign = new(ScenarioSeed);
     private Label heading = null!;
     private Label overview = null!;
@@ -226,8 +227,18 @@ public partial class Dashboard : Control
         ulong started = logPerformance ? Time.GetTicksUsec() : 0;
         bool campaignWasOpen = campaign.CanCampaign;
         var pending = SelectedDecision();
-        bool beforeSaved = TryCheckpoint(CheckpointPhase.BeforeTurn, pending);
-        var next = campaign.AdvanceMonth(pending);
+        bool beforeSaved;
+        WorldSnapshot next;
+        try
+        {
+            beforeSaved = TryCheckpoint(CheckpointPhase.BeforeTurn, pending);
+            next = campaign.AdvanceMonth(pending);
+        }
+        catch (ArgumentException)
+        {
+            ShowCheckpointNotice(UnavailableDecision);
+            return;
+        }
         queuedEvent = null;
         programPicker.Select(0);
         ShowProgram();
@@ -276,6 +287,10 @@ public partial class Dashboard : Control
         {
             GD.PushWarning(error.Message);
             return "Could not write the save file.";
+        }
+        catch (ArgumentException)
+        {
+            return UnavailableDecision;
         }
     }
 
@@ -502,7 +517,7 @@ public partial class Dashboard : Control
         }
         catch (ArgumentException)
         {
-            spendingPreview.Text = "A queued decision is unavailable. Review your choices and try again.";
+            spendingPreview.Text = UnavailableDecision;
         }
         spendingPreview.Show();
     }

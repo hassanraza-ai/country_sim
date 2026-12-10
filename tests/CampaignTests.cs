@@ -81,6 +81,19 @@ public sealed class CampaignTests
     }
 
     [Fact]
+    public void OutdatedDecisionsAreRejectedByPreviewSaveAndResolution()
+    {
+        var campaign = new Campaign(2025);
+        var stale = new CampaignDecision(TaxPolicy.Baseline, Event: new EventResponse(999, 1));
+        byte[] before = CampaignSave.Write(campaign, TaxPolicy.Baseline);
+
+        Assert.Throws<ArgumentException>(() => campaign.PreviewSpending(stale));
+        Assert.Throws<ArgumentException>(() => CampaignSave.Write(campaign, stale));
+        Assert.Throws<ArgumentException>(() => campaign.EndMonth(stale));
+        Assert.Equal(before, CampaignSave.Write(campaign, TaxPolicy.Baseline));
+    }
+
+    [Fact]
     public void SpendingPreviewMatchesTheSettledMonthWithoutChangingTheCampaign()
     {
         var campaign = new Campaign(2025);

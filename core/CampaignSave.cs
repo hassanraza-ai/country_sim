@@ -27,15 +27,7 @@ public static class CampaignSave
 
     public static byte[] Write(Campaign campaign, CampaignDecision pendingDecision)
     {
-        if (!Enum.IsDefined(pendingDecision.Tax) || !Enum.IsDefined(pendingDecision.Tariff) ||
-            (!campaign.SupportsTrade && pendingDecision.Tariff != TariffPolicy.Standard) ||
-            !Enum.IsDefined(pendingDecision.Conflict) || (!campaign.SupportsConflict && pendingDecision.Conflict != ConflictOrder.Hold))
-            throw new ArgumentOutOfRangeException(nameof(pendingDecision));
-
-        campaign.ValidateEventResponse(pendingDecision.Event);
-        campaign.ResolvePolicy(pendingDecision.PolicyId);
-        campaign.ValidateOutreach(pendingDecision.Outreach);
-        campaign.ValidateDiplomacy(pendingDecision.Diplomacy);
+        campaign.ValidateDecision(pendingDecision);
 
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
@@ -133,10 +125,7 @@ public static class CampaignSave
 
             try
             {
-                campaign.ValidateEventResponse(pendingDecision.Event);
-                campaign.ResolvePolicy(pendingDecision.PolicyId);
-                campaign.ValidateOutreach(pendingDecision.Outreach);
-                campaign.ValidateDiplomacy(pendingDecision.Diplomacy);
+                campaign.ValidateDecision(pendingDecision);
             }
             catch (ArgumentException error)
             {

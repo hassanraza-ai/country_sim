@@ -171,12 +171,22 @@ public sealed class Campaign
     public EventDefinition GetEventDefinition(int id) => eventCatalog.Get(id);
     internal bool SupportsEvents => RulesVersion >= EventRulesVersion;
 
-    internal void ValidateEventResponse(EventResponse? response) => eventCatalog.ValidateResponse(World.Events, response);
+    internal PolicyDefinition? ValidateDecision(CampaignDecision decision)
+    {
+        if (!Enum.IsDefined(decision.Tax) || !Enum.IsDefined(decision.Tariff) ||
+            (!SupportsTrade && decision.Tariff != TariffPolicy.Standard) ||
+            !Enum.IsDefined(decision.Conflict) || (!SupportsConflict && decision.Conflict != ConflictOrder.Hold))
+            throw new ArgumentOutOfRangeException(nameof(decision), "Choose an available tax, tariff, and supply policy.");
 
-    internal PolicyDefinition? ResolvePolicy(int id) => id == 0 ? null :
-        Policies.FirstOrDefault(policy => policy.Id == id) ?? throw new ArgumentOutOfRangeException(nameof(id), "Unknown policy.");
+        eventCatalog.ValidateResponse(World.Events, decision.Event);
+        ValidateOutreach(decision.Outreach);
+        ValidateDiplomacy(decision.Diplomacy);
+        return decision.PolicyId == 0 ? null :
+            Policies.FirstOrDefault(policy => policy.Id == decision.PolicyId)
+            ?? throw new ArgumentOutOfRangeException(nameof(decision), "Unknown policy.");
+    }
 
-    internal void ValidateOutreach(CampaignAction action)
+    private void ValidateOutreach(CampaignAction action)
     {
         if (action != CampaignAction.None && (!CanCampaign || OutreachCost(action) > CampaignCredits))
             throw new ArgumentException("The campaign action is unavailable or exceeds the remaining campaign credits.", nameof(action));
@@ -198,7 +208,7 @@ public sealed class Campaign
             : [.. adjustments.Where(effect => effect.CapacityChange != 0).Select(effect => effect with { DemandChange = 0 })];
     }
 
-    internal void ValidateDiplomacy(DiplomaticOrder? order)
+    private void ValidateDiplomacy(DiplomaticOrder? order)
     {
         if (order is { } selected && PreviewDiplomacy(selected).BlockedReason is { } reason)
             throw new ArgumentException(reason, nameof(order));
@@ -243,14 +253,8 @@ public sealed class Campaign
         var calendar = before.Calendar;
         if (calendar.IsComplete)
             throw new InvalidOperationException("This campaign is complete.");
-        ValidateOutreach(decision.Outreach);
-        ValidateDiplomacy(decision.Diplomacy);
-        if (before.Events is null && decision.Event is not null)
-            throw new ArgumentException("This campaign version does not support event choices.", nameof(decision));
-        if (!Enum.IsDefined(decision.Conflict) || (!SupportsConflict && decision.Conflict != ConflictOrder.Hold))
-            throw new ArgumentOutOfRangeException(nameof(decision));
 
-        var program = ResolvePolicy(decision.PolicyId);
+        var program = ValidateDecision(decision);
         var eventTurn = before.Events is { } events ? eventCatalog.Begin(events, calendar, decision.Event) : null;
         var diplomaticTurn = diplomacyRules?.Resolve(before.Diplomacy!, calendar.Month,
             calendar.MonthsRemaining, decision.Diplomacy);
@@ -270,11 +274,8 @@ public sealed class Campaign
         var before = World;
         var calendar = before.Calendar;
         var nextCalendar = calendar.Advance();
-        double taxRate = IncomeTaxRate(decision.Tax);
-        if (!SupportsTrade && decision.Tariff != TariffPolicy.Standard)
-            throw new ArgumentException("This campaign version does not support tariff changes.", nameof(decision));
-
         var (program, eventTurn, diplomaticTurn, conflict, spending) = PrepareDecisions(before, decision);
+        double taxRate = IncomeTaxRate(decision.Tax);
         var country = before.PlayerCountry;
         var systems = country.Systems!;
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
