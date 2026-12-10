@@ -189,7 +189,16 @@ public partial class Dashboard : Control
         }
 
         if (OS.IsDebugBuild())
+        {
             GD.Print("SOVEREIGN dashboard ready.");
+            if (OS.HasFeature("android"))
+            {
+                RenderingServer.Singleton.Connect(
+                    RenderingServer.SignalName.FramePostDraw,
+                    Callable.From(() => GD.Print("SOVEREIGN dashboard frame drawn.")),
+                    (uint)ConnectFlags.OneShot);
+            }
+        }
     }
 
     private void ResolveMonth()
@@ -197,6 +206,8 @@ public partial class Dashboard : Control
         if (campaign.World.Calendar.IsComplete)
             return;
 
+        bool logPerformance = OS.IsDebugBuild();
+        ulong started = logPerformance ? Time.GetTicksUsec() : 0;
         bool campaignWasOpen = campaign.CanCampaign;
         var pending = SelectedDecision();
         bool beforeSaved = TryCheckpoint(CheckpointPhase.BeforeTurn, pending);
@@ -220,6 +231,11 @@ public partial class Dashboard : Control
             _ => "",
         });
         tutorial.RefreshIfOpen(campaign, nextDecision);
+        if (logPerformance)
+        {
+            double elapsed = (Time.GetTicksUsec() - started) / 1000.0;
+            GD.Print(FormattableString.Invariant($"SOVEREIGN turn resolved in {elapsed:F2} ms."));
+        }
     }
 
     private void CompleteGovernment(int partner)
@@ -235,7 +251,9 @@ public partial class Dashboard : Control
     {
         try
         {
-            slot.Write(campaign, SelectedDecision());
+            int bytesWritten = slot.Write(campaign, SelectedDecision());
+            if (OS.IsDebugBuild())
+                GD.Print($"SOVEREIGN manual save wrote {bytesWritten} bytes.");
             return "Campaign saved.";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

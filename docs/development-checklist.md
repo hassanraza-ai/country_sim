@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Current validation** S18 needs a physical offline session and external playtester feedback. S19 has emulator coverage in progress and needs physical phone and tablet results. V01 still needs a physical Android phone.
+**Current validation** S18 needs a physical offline session and external playtester feedback. S19 has baseline emulator results and needs physical phone and tablet results. V01 still needs a physical Android phone.
 
 ## A. Alignment and project setup
 
