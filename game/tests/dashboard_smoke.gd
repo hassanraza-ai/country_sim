@@ -1,5 +1,7 @@
 extends Node
 
+var turn_times: Array[float] = []
+
 
 func _ready() -> void:
     call_deferred("_run")
@@ -41,6 +43,8 @@ func _run() -> void:
     var opening_output := metric_value.text
     await get_tree().process_frame
     await get_tree().process_frame
+    if not verify_opening_controls(dashboard):
+        return
     if screens.current_tab != 0 or map_mode.item_count != 3:
         fail("The opening map did not expose its three modes.")
         return
@@ -66,15 +70,7 @@ func _run() -> void:
 
     var center: Vector2 = province_map.call("ProvinceCenter", 112)
     var position := province_map.get_global_transform_with_canvas() * center
-    var viewport := get_viewport()
-    viewport.notify_mouse_entered()
-    for pressed in [true, false]:
-        var click := InputEventMouseButton.new()
-        click.button_index = MOUSE_BUTTON_LEFT
-        click.position = position
-        click.global_position = position
-        click.pressed = pressed
-        viewport.push_input(click, true)
+    click_at(position)
     var opening_provinces := provinces.text
     if not "Cedar Basin" in opening_provinces:
         fail("Selecting the last province did not show its details.")
@@ -147,7 +143,7 @@ func _run() -> void:
 
     policy.select(0)
     tariff.select(2)
-    end_month.pressed.emit()
+    resolve_turn(end_month)
     if not ("Relation +33" in diplomatic_relations.text and "Trust 42" in diplomatic_relations.text):
         fail("The visit did not improve bilateral relations and trust.")
         return
@@ -263,7 +259,7 @@ func _run() -> void:
         fail("The dashboard could not save February.")
         return
 
-    end_month.pressed.emit()
+    resolve_turn(end_month)
     var march_overview := overview.text
     var february_report := report.text
     var february_trade := trade.text
@@ -318,7 +314,7 @@ func _run() -> void:
     event_choice.select(2)
     close_event.pressed.emit()
 
-    end_month.pressed.emit()
+    resolve_turn(end_month)
     if overview.text != march_overview or report.text != february_report or trade.text != february_trade:
         fail("The recovered campaign diverged on its next month.")
         return
@@ -343,7 +339,7 @@ func _run() -> void:
         fail("The event choice did not preview the cost and follow-up.")
         return
     queue_event.pressed.emit()
-    end_month.pressed.emit()
+    resolve_turn(end_month)
     if not "Port clears delayed shipments" in newspaper.text:
         fail("The scheduled port effect did not reach the newspaper.")
         return
@@ -352,7 +348,7 @@ func _run() -> void:
         return
 
     conflict_order.select(1)
-    end_month.pressed.emit()
+    resolve_turn(end_month)
     if not ("30 days resolved" in conflict.text and "Supply delivered 120 / 120" in conflict.text):
         fail("The funded supply order did not resolve April as expected.")
         return
@@ -361,7 +357,7 @@ func _run() -> void:
         return
 
     conflict_order.select(2)
-    end_month.pressed.emit()
+    resolve_turn(end_month)
     if conflict_order.visible or not "Mutual withdrawal" in conflict.text:
         fail("The ceasefire did not end the dispute.")
         return
@@ -383,7 +379,7 @@ func _run() -> void:
     close_event.pressed.emit()
 
     for month in range(4):
-        end_month.pressed.emit()
+        resolve_turn(end_month)
     await get_tree().process_frame
     var vote: Control = dashboard.get_node("%Vote")
     var outreach: OptionButton = vote.get_node("%CampaignAction")
@@ -405,12 +401,12 @@ func _run() -> void:
     if outreach.get_selected_id() != 2 or status.text != "Campaign loaded.":
         fail("A pending campaign action did not survive a save and load.")
         return
-    end_month.pressed.emit()
+    resolve_turn(end_month)
     if not "4 campaign credits" in vote_briefing.text or outreach.get_selected_id() != 0:
         fail("The campaign action did not spend its credits and reset for the next month.")
         return
     for month in range(2):
-        end_month.pressed.emit()
+        resolve_turn(end_month)
     await get_tree().process_frame
     if not (end_month.disabled and not end_month.visible and policy.disabled and tariff.disabled and "Handover pending" in overview.text):
         fail("The campaign did not stop after twelve months.")
@@ -452,6 +448,12 @@ func _run() -> void:
         fail("Confirming the coalition did not complete the handover.")
         return
     save_election.pressed.emit()
+    var final_save := FileAccess.open("user://harbor-recovery.svrn", FileAccess.READ)
+    if final_save == null or final_save.get_length() == 0:
+        fail("The completed campaign did not produce a measurable save.")
+        return
+    var save_bytes := final_save.get_length()
+    final_save.close()
     restart.pressed.emit()
     load_save.pressed.emit()
     await get_tree().process_frame
@@ -475,8 +477,45 @@ func _run() -> void:
     if not verify_saved_handover_and_legacy():
         return
 
+    print("Dashboard performance: %d turns; slowest %.2f ms; completed save %d bytes." %
+        [turn_times.size(), turn_times.max(), save_bytes])
     print("Dashboard smoke test passed.")
     get_tree().quit(0)
+
+
+func resolve_turn(end_month: Button) -> void:
+    var started := Time.get_ticks_usec()
+    end_month.pressed.emit()
+    turn_times.append(float(Time.get_ticks_usec() - started) / 1000.0)
+
+
+func verify_opening_controls(dashboard: Control) -> bool:
+    var viewport_bounds := get_viewport().get_visible_rect()
+    for path in ["%Heading", "%Overview", "%OpenGuide", "%OpenTutorial", "%OpenSaves", "%EndMonth"]:
+        var control: Control = dashboard.get_node(path)
+        if not control.is_visible_in_tree() or not viewport_bounds.encloses(control.get_global_rect()):
+            fail("The opening screen clips %s at viewport %s." % [path, viewport_bounds.size])
+            return false
+    var guide: Control = dashboard.get_node("%GuidePanel")
+    var open_guide: Button = dashboard.get_node("%OpenGuide")
+    click_at(open_guide.get_global_transform_with_canvas() * (open_guide.size / 2.0))
+    if not guide.visible:
+        fail("The opening Guide button did not respond to a screen-coordinate click.")
+        return false
+    (guide.get_node("%CloseGuide") as Button).pressed.emit()
+    return true
+
+
+func click_at(position: Vector2) -> void:
+    var viewport := get_viewport()
+    viewport.notify_mouse_entered()
+    for pressed in [true, false]:
+        var click := InputEventMouseButton.new()
+        click.button_index = MOUSE_BUTTON_LEFT
+        click.position = position
+        click.global_position = position
+        click.pressed = pressed
+        viewport.push_input(click, true)
 
 
 func verify_tutorial(dashboard: Control) -> bool:

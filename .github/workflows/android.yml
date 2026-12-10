@@ -15,20 +15,25 @@ on:
         description: Run the 45-minute offline campaign fixture instead of the standard smoke fixture
         type: boolean
         default: false
+      device_matrix:
+        description: Run the dashboard fixture across four screen profiles (leave offline_session off)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}-${{ inputs.offline_session && 'offline' || 'smoke' }}
+  group: android-${{ github.ref }}-${{ inputs.offline_session && 'offline' || inputs.device_matrix && 'matrix' || 'smoke' }}
   cancel-in-progress: true
 
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.offline_session && 65 || 20 }}
+    timeout-minutes: ${{ inputs.offline_session && 65 || inputs.device_matrix && 30 || 20 }}
     env:
       OFFLINE_SESSION: ${{ inputs.offline_session && '1' || '0' }}
+      DEVICE_MATRIX: ${{ inputs.device_matrix && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Isolate Godot settings and data
@@ -112,3 +117,8 @@ jobs:
         with:
           name: sovereign-offline-session
           path: ${{ runner.temp }}/sovereign-offline-session.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.device_matrix && !inputs.offline_session }}
+        with:
+          name: sovereign-device-matrix
+          path: ${{ runner.temp }}/sovereign-device-matrix

@@ -6,6 +6,7 @@ smoke_apk=${2:?Pass the dashboard test APK path}
 package=com.hassanraza.sovereign
 test_package=$package.smoke
 offline_session=${OFFLINE_SESSION:-0}
+device_matrix=${DEVICE_MATRIX:-0}
 
 launch() {
     adb -e logcat -c
@@ -57,6 +58,55 @@ wait_for_message() {
     return 1
 }
 
+enable_offline() {
+    adb -e shell cmd connectivity airplane-mode enable
+    adb -e shell svc wifi disable
+    adb -e shell svc data disable
+    [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+    [[ "$(adb -e shell settings get global wifi_on | tr -d '\r')" == 0 ]]
+}
+
+run_device_matrix() {
+    local directory="$RUNNER_TEMP/sovereign-device-matrix"
+    local evidence="$directory/results.txt"
+    local profile size density metrics
+    mkdir -p "$directory"
+    enable_offline
+    {
+        printf 'APK bytes %s\n' "$(wc -c < "$debug_apk")"
+        printf 'Android API %s\n' "$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
+        printf 'ABI %s\n' "$(adb -e shell getprop ro.product.cpu.abi | tr -d '\r')"
+        printf '%s\n' 'Airplane mode 1' 'Wi-Fi 0'
+    } | tee "$evidence"
+
+    while read -r profile size density; do
+        printf '\n%s, %s at %s dpi\n' "$profile" "$size" "$density" | tee -a "$evidence"
+        adb -e shell wm size "$size"
+        adb -e shell wm density "$density"
+
+        launch "$package"
+        wait_for_message "SOVEREIGN dashboard ready."
+        adb -e exec-out screencap -p > "$directory/$profile.png"
+        adb -e shell am force-stop "$package"
+
+        adb -e shell pm clear "$test_package"
+        launch "$test_package"
+        wait_for_message "Dashboard smoke test passed."
+        metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
+        printf '%s\n' "$metrics" | tee -a "$evidence"
+        if ! [[ "$metrics" =~ slowest\ ([0-9]+)\.[0-9]+\ ms\; ]] || (( BASH_REMATCH[1] >= 500 )); then
+            printf 'The %s run did not meet the 500 ms turn target.\n' "$profile" >&2
+            return 1
+        fi
+        adb -e shell am force-stop "$test_package"
+    done <<'PROFILES'
+small-phone 720x1280 320
+standard-phone 1080x1920 420
+tall-phone 1080x2400 440
+tablet 1600x2560 320
+PROFILES
+}
+
 adb -e install --no-incremental -r "$debug_apk"
 launch "$package"
 wait_for_message "SOVEREIGN dashboard ready."
@@ -67,11 +117,7 @@ adb -e install --no-incremental -r "$smoke_apk"
 if [[ "$offline_session" == 1 ]]; then
     evidence="$RUNNER_TEMP/sovereign-offline-session.txt"
     adb -e shell svc power stayon true
-    adb -e shell cmd connectivity airplane-mode enable
-    adb -e shell svc wifi disable
-    adb -e shell svc data disable
-    [[ "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
-    [[ "$(adb -e shell settings get global wifi_on | tr -d '\r')" == 0 ]]
+    enable_offline
     {
         printf '%s\n' 'Android emulator offline session'
         printf 'Airplane mode %s\n' "$(adb -e shell settings get global airplane_mode_on | tr -d '\r')"
@@ -81,6 +127,8 @@ if [[ "$offline_session" == 1 ]]; then
     } | tee "$evidence"
     launch "$test_package"
     wait_for_message "Offline campaign passed." 2850 10 "$evidence"
+elif [[ "$device_matrix" == 1 ]]; then
+    run_device_matrix
 else
     launch "$test_package"
     wait_for_message "Dashboard smoke test passed."
