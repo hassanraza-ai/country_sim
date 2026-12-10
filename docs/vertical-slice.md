@@ -18,6 +18,8 @@ The dashboard now tracks production and jobs across eight sectors. Tax changes s
 
 Players can spend campaign credits before the December vote, then negotiate a majority or stand aside. The [election and handover](05-politics.md#88-harbor-recovery-election) determine who takes office at the end of the slice.
 
-New campaigns adjust Lydora's agricultural capacity during planting and harvest. April reduces capacity by 6%, August increases it by 4%, and September increases it by 8%. Summer utilities demand is 6% above baseline in July and 8% above baseline in August. The summer adjustment falls away in September while other demand changes carry forward. The monthly report shows the adjustment beside the affected sector. Campaigns saved under earlier rules keep the rules they started with.
+New campaigns adjust Lydora's agricultural capacity during planting and harvest. April reduces capacity by 6%, August increases it by 4%, and September increases it by 8%. Summer utilities demand is 6% above baseline in July and 8% above baseline in August. The summer adjustment falls away in September while other demand changes carry forward. The Policies screen shows upcoming seasonal changes and the monthly report records the changes that applied. Campaigns saved under earlier rules keep the rules they started with.
+
+The Budget screen can preview the next month's spending. It includes operating costs, the selected program, diplomatic costs, event costs, and extra supplies. The preview leaves the current month and queued decisions intact.
 
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).

@@ -86,18 +86,29 @@ public sealed class CampaignTests
         var campaign = new Campaign(2025);
         campaign.EndMonth(TaxPolicy.Baseline);
         var port = campaign.World.Events!.Inbox.Single(item => item.DefinitionId == 1);
-        var decision = new CampaignDecision(TaxPolicy.Relief, Event: new EventResponse(port.InstanceId, 1), PolicyId: 1);
+        var decision = new CampaignDecision(TaxPolicy.Relief, Event: new EventResponse(port.InstanceId, 1),
+            PolicyId: 1, Diplomacy: new DiplomaticOrder(new CountryId(2), DiplomaticAction.StateVisit));
         byte[] before = CampaignSave.Write(campaign, decision);
         var preview = campaign.PreviewSpending(decision);
 
         Assert.True(preview.Events > 0);
         Assert.True(preview.Program > 0);
+        Assert.True(preview.Diplomacy > 0);
         Assert.Equal(before, CampaignSave.Write(campaign, decision));
 
         var report = campaign.EndMonth(decision).LastReport!;
         Assert.Equal(preview.Total, report.Spending);
         Assert.Equal(preview.Events, report.EventSpending);
         Assert.Equal(preview.Program, report.PolicySpending);
+        Assert.Equal(preview.Diplomacy, report.DiplomaticSpending);
+
+        campaign.EndMonth(TaxPolicy.Baseline);
+        var resupply = new CampaignDecision(TaxPolicy.Baseline, Conflict: ConflictOrder.Resupply);
+        preview = campaign.PreviewSpending(resupply);
+        report = campaign.EndMonth(resupply).LastReport!;
+        Assert.Equal(1.5, preview.Supplies);
+        Assert.Equal(preview.Supplies, report.ConflictSpending);
+        Assert.Equal(preview.Total, report.Spending);
     }
 
     [Theory]
