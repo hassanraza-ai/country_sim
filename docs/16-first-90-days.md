@@ -100,7 +100,7 @@ See the [technical-spike results](technical-spikes.md) for the economy, save-for
 - [ ] Device testing (3 phones, 1 tablet).
 - [ ] Accessibility pass (contrast, text scaling).
 - [ ] Performance: turn < 500 ms.
-- [ ] Record the Android APK size. Playtest builds over 60 MB are acceptable.
+- [x] Record the Android APK size. The ARM64 playtest APK measured 45.7 MB. Playtest builds over 60 MB are acceptable. [Android validation](android-validation.md#screen-profiles)
 
 ### Playtest
 - [ ] 10 external playtesters.
