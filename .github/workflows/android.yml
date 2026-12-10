@@ -40,6 +40,9 @@ jobs:
         run: |
           echo "XDG_CONFIG_HOME=$RUNNER_TEMP/godot-config" >> "$GITHUB_ENV"
           echo "XDG_DATA_HOME=$RUNNER_TEMP/godot-data" >> "$GITHUB_ENV"
+          if [[ "$DEVICE_MATRIX" == 1 && "$OFFLINE_SESSION" != 1 ]]; then
+            echo "GRADLE_USER_HOME=$RUNNER_TEMP/sovereign-gradle" >> "$GITHUB_ENV"
+          fi
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -144,19 +147,18 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y python3-pil
           fi
+      - name: Free Android build space before testing
+        if: ${{ inputs.device_matrix && !inputs.offline_session }}
+        run: |
+          rm -rf "$RUNNER_TEMP/sovereign-gradle" "$RUNNER_TEMP/godot" "$RUNNER_TEMP/godot-data" game/android
+          df -h "$RUNNER_TEMP"
       - name: Test APK launch, save, and recovery on Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           disable-animations: true
-          pre-emulator-launch-script: |
-            if [ "$DEVICE_MATRIX" = 1 ] && [ "$OFFLINE_SESSION" != 1 ]; then
-              avd="${ANDROID_AVD_HOME:-$HOME/.android/avd}/test.avd/config.ini"
-              sed -i '/^disk\.dataPartition\.size=/d' "$avd"
-              printf '%s\n' 'disk.dataPartition.size=4096M' >> "$avd"
-              df -h "$avd"
-            fi
+          emulator-boot-timeout: ${{ inputs.device_matrix && !inputs.offline_session && 240 || 600 }}
           emulator-options: >-
             -no-window -no-snapshot -noaudio -no-boot-anim
             -gpu ${{ inputs.device_matrix && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
