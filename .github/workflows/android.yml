@@ -117,6 +117,7 @@ jobs:
           if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/arm64-badging.txt"; then
             exit 1
           fi
+          printf 'ARM64 debug APK: %s bytes\n' "$(wc -c < "$apk")"
           echo "MATRIX_PHONE_APK=$apk" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.device_matrix && !inputs.offline_session }}
@@ -135,12 +136,23 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Prepare screenshot validation
+        if: ${{ inputs.device_matrix && !inputs.offline_session }}
+        run: |
+          if ! /usr/bin/python3 -c 'from PIL import Image'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y python3-pil
+          fi
       - name: Test APK launch, save, and recovery on Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           disable-animations: true
+          emulator-options: >-
+            -no-window -no-snapshot -noaudio -no-boot-anim
+            -gpu ${{ inputs.device_matrix && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
+            ${{ inputs.device_matrix && !inputs.offline_session && '-skin 1600x2560' || '' }}
           script: ./tools/android-smoke.sh "$RUNNER_TEMP/sovereign-debug.apk" "$RUNNER_TEMP/sovereign-smoke.apk"
       - uses: actions/upload-artifact@v4
         if: ${{ always() && inputs.offline_session }}
@@ -152,3 +164,15 @@ jobs:
         with:
           name: sovereign-device-matrix
           path: ${{ runner.temp }}/sovereign-device-matrix
+      - name: Summarize emulator measurements
+        if: ${{ always() && inputs.device_matrix && !inputs.offline_session }}
+        run: |
+          evidence="$RUNNER_TEMP/sovereign-device-matrix/results.txt"
+          if [[ -s "$evidence" ]]; then
+            {
+              printf '### Android device matrix\n\n'
+              printf '%s\n' '```text'
+              cat "$evidence"
+              printf '%s\n' '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

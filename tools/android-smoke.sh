@@ -66,6 +66,31 @@ enable_offline() {
     [[ "$(adb -e shell settings get global wifi_on | tr -d '\r')" == 0 ]]
 }
 
+capture_dashboard() {
+    local path=$1 size=$2
+    local attempt
+    for attempt in {1..5}; do
+        adb -e exec-out screencap -p > "$path"
+        if /usr/bin/python3 - "$path" "$size" <<'PY'
+import sys
+from PIL import Image
+
+path, resolution = sys.argv[1:]
+expected_size = tuple(map(int, resolution.split("x")))
+with Image.open(path) as screenshot:
+    preview = screenshot.convert("RGB").resize((96, 96), Image.Resampling.NEAREST)
+    sys.exit(screenshot.size != expected_size or preview.getcolors(maxcolors=16) is not None)
+PY
+        then
+            return 0
+        fi
+        sleep 1
+    done
+    printf 'Could not capture a drawn dashboard at %s in %s.\n' "$size" "$path" >&2
+    show_app_logs
+    return 1
+}
+
 run_device_matrix() {
     local directory="$RUNNER_TEMP/sovereign-device-matrix"
     local evidence="$directory/results.txt"
@@ -96,9 +121,8 @@ run_device_matrix() {
         adb -e shell wm density "$density"
 
         launch "$package" | tee -a "$evidence"
-        wait_for_message "SOVEREIGN dashboard ready."
-        adb -e exec-out screencap -p > "$directory/$profile.png"
-        test -s "$directory/$profile.png"
+        wait_for_message "SOVEREIGN dashboard frame drawn."
+        capture_dashboard "$directory/$profile.png" "$size"
         adb -e shell am force-stop "$package"
 
         adb -e shell pm clear "$test_package"

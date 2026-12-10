@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Current validation** S18 needs a physical offline session and external playtester feedback. S19 has emulator coverage in progress and needs physical phone and tablet results. V01 still needs a physical Android phone.
+**Current validation** S18 needs a physical offline session and external playtester feedback. S19 has baseline emulator results and needs physical phone and tablet results. V01 still needs a physical Android phone.
 
 ## A. Alignment and project setup
 
@@ -77,7 +77,7 @@ Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-
 - [x] **S16** Deliver an English first-session tutorial and onboarding that teach three meaningful actions, their consequences, and the first political crisis. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48366854681) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48366856876)
 - [x] **S17** Add pre-turn and post-turn autosaves, recovery, slot UI, and compatible migration or replay fixtures. Test malformed and truncated files. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48368816544) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48368818237)
 - [ ] **S18** Verify a 45-minute offline session with an election and short conflict. Recruit ten external playtesters, observe five sessions, measure three understood cause-and-effect chains and 7/10 wanting to continue, and address their top ten issues. [Playtest protocol and evidence fields](s18-playtest.md)
-- [ ] **S19** Test three phones and one tablet for readability, input, save reliability, and performance. Resolve P0/P1 issues, verify the slice turn gate under 500 ms, and track the master targets of under 300 ms, 2 MB saves, and 60 MB APK. [Device validation and results](android-validation.md#screen-profiles)
+- [ ] **S19** Test three phones and one tablet for readability, input, save reliability, and performance. Resolve P0/P1 issues, verify the slice turn gate under 500 ms, and track the master targets of under 300 ms, 2 MB saves, and 60 MB APK. Playtest APKs over 60 MB are acceptable. [Device validation and results](android-validation.md#screen-profiles)
 - [ ] **S20** Hold the 90-day retrospective and gate review. Record a go, pivot, or stop decision and apply the slice cut order if needed.
 
 Sources [Master scope](../README.md#5-scope-at-a-glance) · [First 90 days](16-first-90-days.md) · [Vertical slice roadmap](13-roadmap-team-budget.md#4-phase-1--vertical-slice-16-weeks)

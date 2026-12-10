@@ -16,7 +16,7 @@ internal sealed class SaveSlot(string path, bool automatic = false)
 
     public bool HasFiles => File.Exists(path) || File.Exists(BackupPath);
 
-    public void Write(Campaign campaign, CampaignDecision pendingDecision, CheckpointPhase? phase = null)
+    public int Write(Campaign campaign, CampaignDecision pendingDecision, CheckpointPhase? phase = null)
     {
         if (automatic != phase.HasValue)
             throw new ArgumentException("The save type does not match this slot.", nameof(phase));
@@ -52,6 +52,7 @@ internal sealed class SaveSlot(string path, bool automatic = false)
         {
             File.Delete(temporaryPath);
         }
+        return contents.Length;
     }
 
     public SlotRead Read(bool previousOnly = false)

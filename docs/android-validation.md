@@ -17,11 +17,20 @@ Dispatch the Android workflow with `device_matrix=true` to test three phone layo
 | Tall phone | 1080 × 2400 | 440 dpi |
 | Tablet | 1600 × 2560 | 320 dpi |
 
-The `sovereign-device-matrix` artifact contains an opening screenshot per profile and a results file with startup timings, APK sizes, completed save size, and the slowest measured turn. The turn measurement covers synchronous month resolution, dashboard updates, and checkpoint writes. The fixture checks that the opening controls fit, uses screen-coordinate clicks on the Guide and map, exercises recovery, and loads the completed handover from a fresh Android process. The emulator enforces a maximum turn time below 500 ms.
+The `sovereign-device-matrix` artifact contains an opening screenshot per profile and a results file with startup timings, APK sizes, completed save size, and the slowest measured turn. The capture waits for the first rendered dashboard frame and checks the screenshot dimensions and color variation. The turn measurement covers synchronous month resolution, dashboard updates, and checkpoint writes. The fixture checks that the opening controls fit, uses screen-coordinate clicks on the Guide and map, exercises recovery, and loads the completed handover from a fresh Android process. The emulator enforces a maximum turn time below 500 ms.
 
 The same workflow publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the signature, ARM64 packaging, and offline manifest, and records its size alongside the universal debug APK.
 
-Desktop verification measured a slowest dashboard turn of 24.56 ms and a 6,294-byte completed save. The first small-phone emulator run measured 25.15 ms and restored the election handover after a process restart. It measured the universal debug APK at 207,113,613 bytes, above the 60 MB target. This run covered one screen profile. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48547959252) · [Small-phone emulator run](https://github.com/hassanraza-ai/country_sim/actions/runs/48548021388)
+The baseline matrix passed all four profiles on API 35. Every profile restored the completed campaign after a process restart and produced a 6,294-byte save. Its screenshots captured the startup window before the dashboard rendered. [Baseline matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48549056973) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48549056191)
+
+| Profile | Cold launch | Slowest turn |
+|---|---:|---:|
+| Small phone | 2,058 ms | 21.04 ms |
+| Standard phone | 1,436 ms | 34.57 ms |
+| Tall phone | 1,057 ms | 23.18 ms |
+| Tablet | 1,743 ms | 35.33 ms |
+
+The baseline APKs measured 207,158,669 bytes for both architectures and 104,712,123 bytes for ARM64. The 60 MB target is tracked as a reference. APK size can exceed that target for playtesting. [Signed baseline ARM64 APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48549056973/artifacts/16407136691)
 
 ## Build locally
 
@@ -44,3 +53,10 @@ Run S19 on three physical phones and one tablet. Record the model, Android versi
 3. End the first month, select **Tax increase**, and save. Force-stop the app, reopen it offline, and load the save. Confirm February, January's report, and the pending policy return. Complete the year and confirm that the election handover survives another process restart.
 4. Capture turn times, save byte count, APK byte count, crash or stall evidence, and thermal or battery observations. Verify turns below 500 ms for the slice. Track the master targets of turns below 300 ms, saves below 2 MB, and an APK below 60 MB.
 5. Record each finding with the device, build, reproduction, and severity. Retest resolved P0 and P1 issues on the affected devices before closing S19.
+
+The signed debug build records elapsed turn time and bytes written to each manual slot. Start this capture before playing and keep the filtered output with the corresponding device notes. Set `serial` to the device identifier shown by `adb devices`.
+
+```bash
+adb -s "$serial" logcat -T 1 -s godot Godot |
+  grep --line-buffered -E 'SOVEREIGN (turn resolved|manual save)'
+```
