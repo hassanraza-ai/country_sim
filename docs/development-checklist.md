@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Next executable item** S17 adds pre-turn and post-turn autosaves, recovery, slot UI, and migration or replay fixtures. V01 still needs a physical Android phone.
+**Next executable item** S18 validates the offline session and measures playtester outcomes. V01 still needs a physical Android phone.
 
 ## A. Alignment and project setup
 
@@ -75,7 +75,7 @@ Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-
 - [x] **S14** Add five diplomatic actions, three treaty mechanics, and the fourth treaty or organization counted in the master scope. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48361484042) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48361485432)
 - [x] **S15** Build the crisis director with ten events, advisor with 20 hints, 10 characters with portraits, newspaper templates, and a 50-term in-game glossary. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48364767881) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48364770738)
 - [x] **S16** Deliver an English first-session tutorial and onboarding that teach three meaningful actions, their consequences, and the first political crisis. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48366854681) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48366856876)
-- [ ] **S17** Add pre-turn and post-turn autosaves, recovery, slot UI, and compatible migration or replay fixtures. Test malformed and truncated files.
+- [x] **S17** Add pre-turn and post-turn autosaves, recovery, slot UI, and compatible migration or replay fixtures. Test malformed and truncated files. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48368816544) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48368818237)
 - [ ] **S18** Verify a 45-minute offline session with an election and short conflict. Recruit ten external playtesters, observe five sessions, measure three understood cause-and-effect chains and 7/10 wanting to continue, and address their top ten issues.
 - [ ] **S19** Test three phones and one tablet for readability, input, save reliability, and performance. Resolve P0/P1 issues, verify the slice turn gate under 500 ms, and track the master targets of under 300 ms, 2 MB saves, and 60 MB APK.
 - [ ] **S20** Hold the 90-day retrospective and gate review. Record a go, pivot, or stop decision and apply the slice cut order if needed.
