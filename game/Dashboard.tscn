@@ -338,6 +338,12 @@ autowrap_mode = 2
 theme_override_font_sizes/font_size = 23
 text = "Policies for the next turn"
 
+[node name="SeasonalOutlook" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="ProgramPanel" type="VBoxContainer" parent="Margin/Shell/Screens/Policies/Padding/Content"]
 unique_name_in_owner = true
 layout_mode = 2

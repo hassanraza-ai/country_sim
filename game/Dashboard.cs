@@ -50,6 +50,7 @@ public partial class Dashboard : Control
     private Control programPanel = null!;
     private OptionButton programPicker = null!;
     private Label programDetails = null!;
+    private Label seasonalOutlook = null!;
     private Button endMonth = null!;
     private Button latestReport = null!;
     private Label saveStatus = null!;
@@ -138,6 +139,7 @@ public partial class Dashboard : Control
         programPanel = GetNode<Control>("%ProgramPanel");
         programPicker = GetNode<OptionButton>("%ProgramPicker");
         programDetails = GetNode<Label>("%ProgramDetails");
+        seasonalOutlook = GetNode<Label>("%SeasonalOutlook");
         programPicker.ItemSelected += _ => ShowProgram();
         endMonth = GetNode<Button>("%EndMonth");
         latestReport = GetNode<Button>("%LatestReport");
@@ -408,11 +410,8 @@ public partial class Dashboard : Control
                 sector =>
                 {
                     var adjustment = season.FirstOrDefault(effect => effect.SectorId == sector.Id);
-                    string capacity = adjustment is { CapacityChange: not 0 }
-                        ? $" · seasonal capacity {adjustment.CapacityChange:+0%;-0%}" : "";
-                    string demand = adjustment is { DemandChange: not 0 }
-                        ? $" · seasonal demand {adjustment.DemandChange:+0%;-0%}" : "";
-                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{capacity}{demand}";
+                    string effect = adjustment is null ? "" : $" · seasonal {DescribeSeasonalAdjustment(adjustment)}";
+                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}";
                 }));
             economyDetails.Text = $"""
                 Employment  {economy.EmploymentThousands:F1} thousand
@@ -424,6 +423,14 @@ public partial class Dashboard : Control
                 Sector output / capacity
                 {sectorOutput}
                 """;
+        }
+        var upcomingSeason = calendar.IsComplete ? [] : campaign.GetSeasonalAdjustments(calendar.Month);
+        seasonalOutlook.Visible = economy is not null && upcomingSeason.Length > 0;
+        if (economy is not null && upcomingSeason.Length > 0)
+        {
+            seasonalOutlook.Text = $"Seasonal outlook for {calendar.Month:MMMM}\n" + string.Join("\n",
+                upcomingSeason.Select(adjustment =>
+                    $"{economy.Sectors.Single(sector => sector.Id == adjustment.SectorId).Name} · {DescribeSeasonalAdjustment(adjustment)}"));
         }
 
         RefreshPolitics(systems.Politics);
@@ -498,6 +505,14 @@ public partial class Dashboard : Control
             spendingPreview.Text = "A queued decision is unavailable. Review your choices and try again.";
         }
         spendingPreview.Show();
+    }
+
+    private static string DescribeSeasonalAdjustment(SeasonalAdjustment adjustment)
+    {
+        if (adjustment.CapacityChange == 0)
+            return $"demand {adjustment.DemandChange:+0%;-0%}";
+        string capacity = $"capacity {adjustment.CapacityChange:+0%;-0%}";
+        return adjustment.DemandChange == 0 ? capacity : $"{capacity} · demand {adjustment.DemandChange:+0%;-0%}";
     }
 
     private void OpenMetrics(MetricId id)

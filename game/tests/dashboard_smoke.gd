@@ -377,11 +377,18 @@ func _run() -> void:
     if not conflict_order.visible or not "West Ridge dispute" in conflict.text:
         fail("The conflict controls were not available in April.")
         return
+    var seasonal_outlook: Label = dashboard.get_node("%SeasonalOutlook")
+    if not seasonal_outlook.visible or not ("April" in seasonal_outlook.text and "Agriculture · capacity -6%" in seasonal_outlook.text):
+        fail("The policy screen did not explain April's seasonal capacity before resolution.")
+        return
 
     conflict_order.select(1)
     resolve_turn(end_month)
     if not ("30 days resolved" in conflict.text and "Supply delivered 120 / 120" in conflict.text):
         fail("The funded supply order did not resolve April as expected.")
+        return
+    if seasonal_outlook.visible or not "seasonal capacity -6%" in economy.text:
+        fail("April's seasonal adjustment did not move from the outlook into the settled report.")
         return
     if not "The pooled repair contract submits a change order" in newspaper.text or "Households appeal the rebate limits" in newspaper.text:
         fail("The council decision did not produce the selected follow-up branch.")
