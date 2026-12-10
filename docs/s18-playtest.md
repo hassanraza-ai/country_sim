@@ -60,6 +60,6 @@ The technical checks below use build `d0fd95e`.
 |---|---|
 | Desktop | 63 core tests, dashboard smoke test, and accelerated twelve-turn rehearsal passed. [Verify run](https://github.com/hassanraza-ai/country_sim/actions/runs/48536866109) |
 | Standard Android | The API 35 emulator passed launch, recovery, and election checks. Use the signed `sovereign-android-debug` APK from this run for the physical session. [Android run and APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48537186881) |
-| Paced offline Android | [45-minute rehearsal and evidence](https://github.com/hassanraza-ai/country_sim/actions/runs/48536868789) |
+| Paced offline Android | The API 35 emulator passed the 45-minute twelve-turn session. The initial artifact contains the device and connectivity settings. A follow-up run uses the fixed timing capture. [First offline run](https://github.com/hassanraza-ai/country_sim/actions/runs/48536868789) · [Timing capture rerun](https://github.com/hassanraza-ai/country_sim/actions/runs/48545474128) |
 
 The emulator run supplies technical evidence. The physical session, observations, and participant responses are collected through the protocol above.

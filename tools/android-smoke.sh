@@ -84,7 +84,7 @@ run_device_matrix() {
         adb -e shell wm size "$size"
         adb -e shell wm density "$density"
 
-        launch "$package"
+        launch "$package" | tee -a "$evidence"
         wait_for_message "SOVEREIGN dashboard ready."
         adb -e exec-out screencap -p > "$directory/$profile.png"
         adb -e shell am force-stop "$package"
@@ -98,6 +98,10 @@ run_device_matrix() {
             printf 'The %s run did not meet the 500 ms turn target.\n' "$profile" >&2
             return 1
         fi
+        adb -e shell am force-stop "$test_package"
+        launch "$test_package"
+        wait_for_message "Dashboard process restart restored the handover."
+        printf '%s\n' "Process restart restored the completed campaign." | tee -a "$evidence"
         adb -e shell am force-stop "$test_package"
     done <<'PROFILES'
 small-phone 720x1280 320
@@ -114,6 +118,7 @@ adb -e shell pidof "$package"
 adb -e shell am force-stop "$package"
 
 adb -e install --no-incremental -r "$smoke_apk"
+adb -e shell pm clear "$test_package"
 if [[ "$offline_session" == 1 ]]; then
     evidence="$RUNNER_TEMP/sovereign-offline-session.txt"
     adb -e shell svc power stayon true

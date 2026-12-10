@@ -1,5 +1,7 @@
 extends Node
 
+const ANDROID_RELAUNCH_MARKER := "user://dashboard-smoke-reopen"
+
 var turn_times: Array[float] = []
 
 
@@ -10,6 +12,13 @@ func _ready() -> void:
 func _run() -> void:
     var dashboard: Control = load("res://Dashboard.tscn").instantiate()
     add_child(dashboard)
+
+    if OS.get_name() == "Android" and FileAccess.file_exists(ANDROID_RELAUNCH_MARKER):
+        var panel: Control = dashboard.get_node("%SavePanel")
+        if load_handover(dashboard, panel):
+            print("Dashboard process restart restored the handover.")
+            get_tree().quit(0)
+        return
 
     if not verify_tutorial(dashboard):
         return
@@ -477,6 +486,12 @@ func _run() -> void:
     if not verify_saved_handover_and_legacy():
         return
 
+    if OS.get_name() == "Android":
+        var marker := FileAccess.open(ANDROID_RELAUNCH_MARKER, FileAccess.WRITE)
+        if marker == null:
+            fail("The fixture could not prepare its Android process restart check.")
+            return
+        marker.close()
     print("Dashboard performance: %d turns; slowest %.2f ms; completed save %d bytes." %
         [turn_times.size(), turn_times.max(), save_bytes])
     print("Dashboard smoke test passed.")
@@ -666,12 +681,7 @@ func verify_saved_handover_and_legacy() -> bool:
     var picker: OptionButton = panel.get_node("%SavePicker")
     var load_slot: Button = panel.get_node("%LoadSelected")
     var overview: Label = reopened.get_node("%Overview")
-    if not panel.visible or not "Handover" in picker.get_item_text(0):
-        fail("Relaunching the dashboard did not offer the latest handover autosave.")
-        return false
-    load_slot.pressed.emit()
-    if not "Campaign complete" in overview.text:
-        fail("The handover autosave did not restore the completed government transition.")
+    if not load_handover(reopened, panel):
         return false
 
     # Released v1 replay-format fixture, loaded through a numbered slot.
@@ -686,6 +696,19 @@ func verify_saved_handover_and_legacy() -> bool:
         fail("The numbered slot could not replay the legacy v1 campaign.")
         return false
     reopened.queue_free()
+    return true
+
+
+func load_handover(dashboard: Control, panel: Control) -> bool:
+    var picker: OptionButton = panel.get_node("%SavePicker")
+    if not panel.visible or not "Handover" in picker.get_item_text(0):
+        fail("Relaunching the dashboard did not offer the latest handover autosave.")
+        return false
+    (panel.get_node("%LoadSelected") as Button).pressed.emit()
+    var overview: Label = dashboard.get_node("%Overview")
+    if not "Campaign complete" in overview.text:
+        fail("The handover autosave did not restore the completed government transition.")
+        return false
     return true
 
 

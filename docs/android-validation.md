@@ -6,6 +6,19 @@ The API 35 emulator launches the playable APK. A separate test APK opens the sam
 
 The optional `offline_session=true` run paces a 45-minute campaign under airplane mode and uploads elapsed time, turn timings, the West Ridge result, and the election outcome. The [S18 playtest packet](s18-playtest.md) covers the physical-device session and participant evidence.
 
+## Screen profiles
+
+Dispatch the Android workflow with `device_matrix=true` to test three phone layouts and one tablet layout. The same API 35 x86-64 emulator runs them sequentially in airplane mode.
+
+| Profile | Resolution | Density |
+|---|---:|---:|
+| Small phone | 720 × 1280 | 320 dpi |
+| Standard phone | 1080 × 1920 | 420 dpi |
+| Tall phone | 1080 × 2400 | 440 dpi |
+| Tablet | 1600 × 2560 | 320 dpi |
+
+The `sovereign-device-matrix` artifact contains an opening screenshot per profile and a results file with startup timings, signed debug APK size, completed save size, and the slowest measured turn. The turn measurement covers synchronous month resolution, dashboard updates, and checkpoint writes. The fixture checks that the opening controls fit, uses screen-coordinate clicks on the Guide and map, exercises recovery, and loads the completed handover from a fresh Android process. The emulator enforces a maximum turn time below 500 ms.
+
 ## Build locally
 
 Install the Godot 4.6.3 .NET editor and matching .NET export templates, the .NET 9 SDK for Android export, OpenJDK 17, Android SDK platform-tools, API 35, and build-tools 35.0.1. Configure the Java SDK and Android SDK paths in Godot's Editor Settings. [Godot Android export documentation](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_for_android.html)
@@ -20,4 +33,10 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-On an ADB-authorized ARM64 phone, launch the APK offline. End the first month, select **Tax increase**, and save. Close and relaunch the app, then load the save. Confirm that February, January's report, and the pending policy return. Complete the year and check that **End Month** is disabled. Measure launch time, turn time, and battery use separately on the planned device matrix.
+Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
+
+1. Install the matching signed build, enable airplane mode, and confirm Wi-Fi is off. Record cold launch time and check the opening, tutorial, budget, and election screens for unreadable or clipped text. Repeat key screens with the system font enlarged.
+2. Tap the Guide, select a province on the map, change a dropdown, scroll the turn report, and dismiss an overlay. Record any missed or overlapping targets.
+3. End the first month, select **Tax increase**, and save. Force-stop the app, reopen it offline, and load the save. Confirm February, January's report, and the pending policy return. Complete the year and confirm that the election handover survives another process restart.
+4. Capture turn times, save byte count, APK byte count, crash or stall evidence, and thermal or battery observations. Verify turns below 500 ms for the slice. Track the master targets of turns below 300 ms, saves below 2 MB, and an APK below 60 MB.
+5. Record each finding with the device, build, reproduction, and severity. Retest resolved P0 and P1 issues on the affected devices before closing S19.
