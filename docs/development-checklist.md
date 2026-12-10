@@ -84,7 +84,7 @@ Sources [Master scope](../README.md#5-scope-at-a-glance) · [First 90 days](16-f
 
 ## C. Shared campaign and simulation architecture
 
-- [ ] **C01** Implement briefing, governance, resolution, and consequences, including the ordered pipeline, month and day calendars, seasonal effects, daily or weekly sub-ticks, and progress feedback. The shared calendar, agricultural seasons, and latest-report shortcut passed desktop checks. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48592573861) · [Android seasonal build](https://github.com/hassanraza-ai/country_sim/actions/runs/48592317039)
+- [ ] **C01** Implement briefing, governance, resolution, and consequences, including the ordered pipeline, month and day calendars, seasonal effects, daily or weekly sub-ticks, and progress feedback. The shared calendar, agricultural seasons, summer utility demand, and latest-report shortcut passed desktop and Android checks. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48594087129) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48594088679)
 - [ ] **C02** Implement political capital, administrative capacity, budgets, ministerial and diplomatic actions, scheduled actions, previewed costs, and invalidation rules.
 - [ ] **C03** Add session and resume design, selectable campaign lengths, scenarios, objectives, difficulty presets, optional challenge rules, and campaign outcomes.
 - [ ] **C04** Calculate and explain Prosperity, Freedom, Security, Influence, Culture, and Sustainability as the six Legacy Score dimensions.
