@@ -78,13 +78,13 @@ Sources [Technology](12-technology.md) · [First 90 days](16-first-90-days.md#2-
 - [x] **S17** Add pre-turn and post-turn autosaves, recovery, slot UI, and compatible migration or replay fixtures. Test malformed and truncated files. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48368816544) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48368818237)
 - [ ] **S18** Verify a 45-minute offline session with an election and short conflict. Recruit ten external playtesters, observe five sessions, measure three understood cause-and-effect chains and 7/10 wanting to continue, and address their top ten issues. [Playtest protocol and evidence fields](s18-playtest.md)
 - [ ] **S19** Test three phones and one tablet for readability, input, save reliability, and performance. Resolve P0/P1 issues, verify the slice turn gate under 500 ms, and track the master targets of under 300 ms, 2 MB saves, and 60 MB APK. Playtest APKs over 60 MB are acceptable. [Device validation and results](android-validation.md#screen-profiles)
-- [ ] **S20** Hold the 90-day retrospective and gate review. Record a go, pivot, or stop decision and apply the slice cut order if needed.
+- [ ] **S20** Hold the 90-day retrospective and gate review. Record a go, pivot, or stop decision and apply the slice cut order if needed. [Gate review evidence](16-first-90-days.md#evidence-for-the-gate-review)
 
 Sources [Master scope](../README.md#5-scope-at-a-glance) · [First 90 days](16-first-90-days.md) · [Vertical slice roadmap](13-roadmap-team-budget.md#4-phase-1--vertical-slice-16-weeks)
 
 ## C. Shared campaign and simulation architecture
 
-- [ ] **C01** Implement briefing, governance, resolution, and consequences, including the ordered pipeline, month and day calendars, seasonal effects, daily or weekly sub-ticks, and progress feedback.
+- [ ] **C01** Implement briefing, governance, resolution, and consequences, including the ordered pipeline, month and day calendars, seasonal effects, daily or weekly sub-ticks, and progress feedback. The shared calendar, agricultural seasons, and latest-report shortcut passed desktop checks. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48592573861) · [Android seasonal build](https://github.com/hassanraza-ai/country_sim/actions/runs/48592317039)
 - [ ] **C02** Implement political capital, administrative capacity, budgets, ministerial and diplomatic actions, scheduled actions, previewed costs, and invalidation rules.
 - [ ] **C03** Add session and resume design, selectable campaign lengths, scenarios, objectives, difficulty presets, optional challenge rules, and campaign outcomes.
 - [ ] **C04** Calculate and explain Prosperity, Freedom, Security, Influence, Culture, and Sustainability as the six Legacy Score dimensions.
