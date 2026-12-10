@@ -63,9 +63,12 @@ func _run() -> void:
                 outreach.select(outreach.get_item_index(2))
                 outreach.item_selected.emit(outreach.selected)
 
-        var resolving := Time.get_ticks_usec()
         end_month.pressed.emit()
-        timings.append(float(Time.get_ticks_usec() - resolving) / 1000.0)
+        var outcome: Array = await Signal(dashboard, &"TurnFinished")
+        if not outcome[0]:
+            fail("The requested month did not resolve.")
+            return
+        timings.append(outcome[1])
         await get_tree().process_frame
         print("Offline turn %02d resolved in %.2f ms." % [turn + 1, timings.back()])
 

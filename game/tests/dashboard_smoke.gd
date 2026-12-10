@@ -26,7 +26,7 @@ func _run() -> void:
 
     if not verify_overlay_layout(dashboard.get_node("%Tutorial"), "%TutorialContinue"):
         return
-    if not verify_tutorial(dashboard):
+    if not await verify_tutorial(dashboard):
         return
 
     var overview: Label = dashboard.get_node("%Overview")
@@ -63,10 +63,11 @@ func _run() -> void:
     policy.add_item("Unavailable tax policy", 99)
     policy.select(policy.item_count - 1)
     end_month.pressed.emit()
+    var rejection_result: Array = await Signal(dashboard, &"TurnFinished")
     var rejection: Label = dashboard.get_node("%CheckpointNotice")
     policy.select(1)
     policy.remove_item(policy.item_count - 1)
-    if not rejection.visible or not "queued decision is unavailable" in rejection.text or overview.text != opening_overview:
+    if rejection_result[0] or not rejection.visible or not "queued decision is unavailable" in rejection.text or overview.text != opening_overview:
         fail("An unavailable decision advanced the dashboard or lacked a recovery message.")
         return
     if screens.current_tab != 0 or map_mode.item_count != 3:
@@ -168,7 +169,7 @@ func _run() -> void:
 
     policy.select(0)
     tariff.select(2)
-    resolve_turn(end_month)
+    await resolve_turn(end_month, true)
     if not ("Relation +33" in diplomatic_relations.text and "Trust 42" in diplomatic_relations.text):
         fail("The visit did not improve bilateral relations and trust.")
         return
@@ -299,7 +300,7 @@ func _run() -> void:
         fail("The dashboard could not save February.")
         return
 
-    resolve_turn(end_month)
+    await resolve_turn(end_month)
     var march_overview := overview.text
     var february_report := report.text
     var february_trade := trade.text
@@ -354,11 +355,11 @@ func _run() -> void:
     event_choice.select(2)
     close_event.pressed.emit()
 
-    resolve_turn(end_month)
+    await resolve_turn(end_month)
     if overview.text != march_overview or report.text != february_report or trade.text != february_trade:
         fail("The recovered campaign diverged on its next month.")
         return
-    if not verify_autosaves(dashboard, march_overview, february_overview, february_report, february_trade):
+    if not await verify_autosaves(dashboard, march_overview, february_overview, february_report, february_trade):
         return
 
     var conflict_order: OptionButton = dashboard.get_node("%ConflictOrder")
@@ -379,7 +380,7 @@ func _run() -> void:
         fail("The event choice did not preview the cost and follow-up.")
         return
     queue_event.pressed.emit()
-    resolve_turn(end_month)
+    await resolve_turn(end_month)
     if not "Port clears delayed shipments" in newspaper.text:
         fail("The scheduled port effect did not reach the newspaper.")
         return
@@ -392,7 +393,7 @@ func _run() -> void:
         return
 
     conflict_order.select(1)
-    resolve_turn(end_month)
+    await resolve_turn(end_month)
     if not ("30 days resolved" in conflict.text and "Supply delivered 120 / 120" in conflict.text):
         fail("The funded supply order did not resolve April as expected.")
         return
@@ -404,7 +405,7 @@ func _run() -> void:
         return
 
     conflict_order.select(2)
-    resolve_turn(end_month)
+    await resolve_turn(end_month)
     if conflict_order.visible or not "Mutual withdrawal" in conflict.text:
         fail("The ceasefire did not end the dispute.")
         return
@@ -426,7 +427,7 @@ func _run() -> void:
     close_event.pressed.emit()
 
     for month in range(4):
-        resolve_turn(end_month)
+        await resolve_turn(end_month)
     await get_tree().process_frame
     var vote: Control = dashboard.get_node("%Vote")
     var outreach: OptionButton = vote.get_node("%CampaignAction")
@@ -448,12 +449,12 @@ func _run() -> void:
     if outreach.get_selected_id() != 2 or status.text != "Campaign loaded.":
         fail("A pending campaign action did not survive a save and load.")
         return
-    resolve_turn(end_month)
+    await resolve_turn(end_month)
     if not "4 campaign credits" in vote_briefing.text or outreach.get_selected_id() != 0:
         fail("The campaign action did not spend its credits and reset for the next month.")
         return
     for month in range(2):
-        resolve_turn(end_month)
+        await resolve_turn(end_month)
     await get_tree().process_frame
     if not (end_month.disabled and not end_month.visible and policy.disabled and tariff.disabled and "Handover pending" in overview.text):
         fail("The campaign did not stop after twelve months.")
@@ -536,10 +537,21 @@ func _run() -> void:
     get_tree().quit(0)
 
 
-func resolve_turn(end_month: Button) -> void:
-    var started := Time.get_ticks_usec()
+func resolve_turn(end_month: Button, check_feedback := false) -> void:
+    var dashboard := end_month.owner
+    var resolution: Control = dashboard.get_node("%TurnResolution")
     end_month.pressed.emit()
-    turn_times.append(float(Time.get_ticks_usec() - started) / 1000.0)
+    if check_feedback:
+        var status: Label = dashboard.get_node("%ResolutionStatus")
+        if not resolution.visible or not "Resolving January 2025" in status.text:
+            fail("The dashboard did not show the month being resolved.")
+            return
+        end_month.pressed.emit()
+    var outcome: Array = await Signal(dashboard, &"TurnFinished")
+    if not outcome[0] or resolution.visible:
+        fail("The requested turn did not finish and return control to the dashboard.")
+        return
+    turn_times.append(outcome[1])
 
 
 func verify_opening_controls(dashboard: Control) -> bool:
@@ -639,6 +651,7 @@ func verify_tutorial(dashboard: Control) -> bool:
         fail("The tutorial did not teach the program and its production effect.")
         return false
     next.pressed.emit()
+    await Signal(dashboard, &"TurnFinished")
     if not ("January results" in title.text and "Income tax 16" in instructions.text and "cost 0.41" in instructions.text
             and "Policy spending  0.41" in budget.text):
         fail("The tutorial did not report the actual tax and program outcomes.")
@@ -653,6 +666,7 @@ func verify_tutorial(dashboard: Control) -> bool:
         fail("A saved campaign could not resume the tutorial at the correct turn.")
         return false
     next.pressed.emit()
+    await Signal(dashboard, &"TurnFinished")
     if not "council dispute" in title.text or selection.item_count != 2:
         fail("The first political crisis did not offer both council responses.")
         return false
@@ -662,10 +676,12 @@ func verify_tutorial(dashboard: Control) -> bool:
         fail("The council choice did not preview the actual rebate cost.")
         return false
     next.pressed.emit()
+    await Signal(dashboard, &"TurnFinished")
     if not ("council’s first result" in title.text and "0.31" in instructions.text and "Government approval" in instructions.text):
         fail("The political crisis did not record the selected response and explain its effects.")
         return false
     next.pressed.emit()
+    await Signal(dashboard, &"TurnFinished")
     if not "Households appeal the rebate limits" in instructions.text or not "Month 5 of 12" in overview.text:
         fail("The selected council response did not produce its own delayed follow-up.")
         return false
@@ -737,6 +753,7 @@ func verify_autosaves(dashboard: Control, post_overview: String, pre_overview: S
         return false
     (panel.get_node("%CloseSaves") as Button).pressed.emit()
     (dashboard.get_node("%EndMonth") as Button).pressed.emit()
+    await Signal(dashboard, &"TurnFinished")
     if overview.text != post_overview or report.text != post_report or trade.text != post_trade:
         fail("Replaying the recovered before-turn checkpoint did not reproduce the autosaved result.")
         return false

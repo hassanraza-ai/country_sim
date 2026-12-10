@@ -26,6 +26,7 @@ func _capture() -> void:
     policy.select(0)
     tariff.select(1)
     end_month.pressed.emit()
+    await Signal(dashboard, &"TurnFinished")
 
     if args.size() == 2 and args[1] == "metrics":
         var conflict: OptionButton = dashboard.get_node("%ConflictOrder")
@@ -35,6 +36,7 @@ func _capture() -> void:
             if month == 3:
                 conflict.select(1)
             end_month.pressed.emit()
+            await Signal(dashboard, &"TurnFinished")
         (dashboard.get_node("%BudgetMetrics") as Button).pressed.emit()
         var metrics: Control = dashboard.get_node("%Why")
         var months: OptionButton = metrics.get_node("%MonthPicker")
@@ -43,6 +45,7 @@ func _capture() -> void:
 
     if args.size() == 2 and args[1] == "event":
         end_month.pressed.emit()
+        await Signal(dashboard, &"TurnFinished")
         (dashboard.get_node("%Screens") as TabContainer).current_tab = 4
         var picker: OptionButton = dashboard.get_node("%EventPicker")
         for index in range(picker.item_count):
@@ -57,6 +60,7 @@ func _capture() -> void:
     if args.size() == 2 and args[1] == "election":
         for month in range(1, 12):
             end_month.pressed.emit()
+            await Signal(dashboard, &"TurnFinished")
         var vote: Control = dashboard.get_node("%Vote")
         var agreement: OptionButton = vote.get_node("%Agreement")
         var partner := maxi(0, agreement.get_item_index(1))

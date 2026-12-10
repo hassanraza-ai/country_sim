@@ -5,6 +5,9 @@ namespace Sovereign.Game;
 
 public partial class Dashboard : Control
 {
+    [Signal]
+    public delegate void TurnFinishedEventHandler(bool advanced, double elapsedMilliseconds);
+
     private const ulong ScenarioSeed = 2025;
     private const string UnavailableDecision = "A queued decision is unavailable. Review your choices and try again.";
     private Campaign campaign = new(ScenarioSeed);
@@ -56,6 +59,8 @@ public partial class Dashboard : Control
     private Button latestReport = null!;
     private Label saveStatus = null!;
     private Label checkpointNotice = null!;
+    private ColorRect turnResolution = null!;
+    private Label resolutionStatus = null!;
     private CampaignSaveFiles saveFiles = null!;
     private SavePanel savePanel = null!;
 
@@ -152,6 +157,8 @@ public partial class Dashboard : Control
         };
         saveStatus = GetNode<Label>("%SaveStatus");
         checkpointNotice = GetNode<Label>("%CheckpointNotice");
+        turnResolution = GetNode<ColorRect>("%TurnResolution");
+        resolutionStatus = GetNode<Label>("%ResolutionStatus");
         saveFiles = new CampaignSaveFiles(ProjectSettings.GlobalizePath("user://"));
         savePanel = GetNode<SavePanel>("%SavePanel");
         GetNode<Button>("%OpenSaves").Pressed += () => savePanel.Open(saveFiles);
@@ -218,15 +225,45 @@ public partial class Dashboard : Control
         }
     }
 
-    private void ResolveMonth()
+    private async void ResolveMonth()
     {
-        if (campaign.World.Calendar.IsComplete)
+        var calendar = campaign.World.Calendar;
+        if (calendar.IsComplete || turnResolution.Visible)
             return;
 
-        bool logPerformance = OS.IsDebugBuild();
-        ulong started = logPerformance ? Time.GetTicksUsec() : 0;
-        bool campaignWasOpen = campaign.CanCampaign;
         var pending = SelectedDecision();
+        resolutionStatus.Text = $"Resolving {calendar.Month:MMMM yyyy}…";
+        turnResolution.Show();
+        var viewport = GetViewport();
+        bool inputWasDisabled = viewport.GuiDisableInput;
+        viewport.GuiDisableInput = true;
+
+        bool advanced = false;
+        double elapsed = 0;
+        try
+        {
+            // Let Godot paint the status before synchronous simulation and checkpoint writes.
+            var tree = GetTree();
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            ulong started = Time.GetTicksUsec();
+            advanced = CommitMonth(pending);
+            elapsed = (Time.GetTicksUsec() - started) / 1000.0;
+        }
+        finally
+        {
+            viewport.GuiDisableInput = inputWasDisabled;
+            turnResolution.Hide();
+        }
+
+        if (advanced && OS.IsDebugBuild())
+            GD.Print(FormattableString.Invariant($"SOVEREIGN turn resolved in {elapsed:F2} ms."));
+        EmitSignal(SignalName.TurnFinished, advanced, elapsed);
+    }
+
+    private bool CommitMonth(CampaignDecision pending)
+    {
+        bool campaignWasOpen = campaign.CanCampaign;
         bool beforeSaved;
         WorldSnapshot next;
         try
@@ -237,7 +274,7 @@ public partial class Dashboard : Control
         catch (ArgumentException)
         {
             ShowCheckpointNotice(UnavailableDecision);
-            return;
+            return false;
         }
         queuedEvent = null;
         programPicker.Select(0);
@@ -258,11 +295,7 @@ public partial class Dashboard : Control
             _ => "",
         });
         tutorial.RefreshIfOpen(campaign, nextDecision);
-        if (logPerformance)
-        {
-            double elapsed = (Time.GetTicksUsec() - started) / 1000.0;
-            GD.Print(FormattableString.Invariant($"SOVEREIGN turn resolved in {elapsed:F2} ms."));
-        }
+        return true;
     }
 
     private void CompleteGovernment(int partner)
@@ -687,6 +720,11 @@ public partial class Dashboard : Control
         if (input is not InputEventKey { Keycode: Key.Escape, Pressed: true })
             return;
 
+        if (turnResolution.Visible)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (savePanel.Visible)
             savePanel.Hide();
         else if (tutorial.Visible)
