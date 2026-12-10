@@ -21,16 +21,16 @@ The `sovereign-device-matrix` artifact contains an opening screenshot per profil
 
 The same workflow publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the signature, ARM64 packaging, and offline manifest, and records its size alongside the universal debug APK.
 
-The baseline matrix passed all four profiles on API 35. Every profile restored the completed campaign after a process restart and produced a 6,294-byte save. Its screenshots captured the startup window before the dashboard rendered. [Baseline matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48549056973) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48549056191)
+The ANGLE matrix passed all four profiles on API 35. Every profile restored the completed campaign after a process restart and produced a 6,294-byte save. The rendered screenshots exposed a clipped save dialog on launch. The follow-up fixes the overlay anchors and adds bounds checks for the save dialog, tutorial, and Guide. [Rendered matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48552482253) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48552277489)
 
 | Profile | Cold launch | Slowest turn |
 |---|---:|---:|
-| Small phone | 2,058 ms | 21.04 ms |
-| Standard phone | 1,436 ms | 34.57 ms |
-| Tall phone | 1,057 ms | 23.18 ms |
-| Tablet | 1,743 ms | 35.33 ms |
+| Small phone | 4,529 ms | 90.58 ms |
+| Standard phone | 6,727 ms | 77.94 ms |
+| Tall phone | 4,051 ms | 76.45 ms |
+| Tablet | 3,620 ms | 75.79 ms |
 
-The baseline APKs measured 207,158,669 bytes for both architectures and 104,712,123 bytes for ARM64. The 60 MB target is tracked as a reference. APK size can exceed that target for playtesting. [Signed baseline ARM64 APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48549056973/artifacts/16407136691)
+The rendered-matrix build APKs measured 207,109,517 bytes for both architectures and 104,667,067 bytes for ARM64. The 60 MB target is tracked as a reference. APK size can exceed that target for playtesting. [Signed ARM64 APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48552482253/artifacts/16409695403)
 
 ## Build locally
 
