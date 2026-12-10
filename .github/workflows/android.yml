@@ -149,6 +149,7 @@ jobs:
           api-level: 35
           arch: x86_64
           disable-animations: true
+          disk-size: ${{ inputs.device_matrix && !inputs.offline_session && '4096M' || '' }}
           emulator-options: >-
             -no-window -no-snapshot -noaudio -no-boot-anim
             -gpu ${{ inputs.device_matrix && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
