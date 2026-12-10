@@ -54,12 +54,12 @@ For each issue, record the build, participant codes, screen, observed behavior, 
 
 The Android workflow accepts `offline_session=true`. It runs a separate fixture under airplane mode with Wi-Fi and cellular data disabled. The fixture holds the session open for 45 minutes, plays twelve paced turns, exercises a delayed event, settles West Ridge, restores a checkpoint, and confirms the elected government. Its artifact records elapsed time and turn timing. The standard build and smoke paths still run independently.
 
-The technical checks below use build `d0fd95e`.
+The desktop and standard Android checks use build `d0fd95e`. The paced Android run uses build `c4113ce`.
 
 | Check | Evidence |
 |---|---|
 | Desktop | 63 core tests, dashboard smoke test, and accelerated twelve-turn rehearsal passed. [Verify run](https://github.com/hassanraza-ai/country_sim/actions/runs/48536866109) |
 | Standard Android | The API 35 emulator passed launch, recovery, and election checks. Use the signed `sovereign-android-debug` APK from this run for the physical session. [Android run and APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48537186881) |
-| Paced offline Android | The API 35 emulator passed the 45-minute twelve-turn session. The initial artifact contains the device and connectivity settings. A follow-up run uses the fixed timing capture. [First offline run](https://github.com/hassanraza-ai/country_sim/actions/runs/48536868789) · [Timing capture rerun](https://github.com/hassanraza-ai/country_sim/actions/runs/48545474128) |
+| Paced offline Android | The API 35 emulator ran offline for 2,700.10 seconds and recorded all twelve turns. The slowest turn took 238.67 ms. West Ridge settled and the elected government took office. [Paced run](https://github.com/hassanraza-ai/country_sim/actions/runs/48545474128) · [Turn timings](https://github.com/hassanraza-ai/country_sim/actions/runs/48545474128/artifacts/16409053608) |
 
 The emulator run supplies technical evidence. The physical session, observations, and participant responses are collected through the protocol above.
