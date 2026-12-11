@@ -152,7 +152,7 @@ run_device_matrix() {
     local directory="$RUNNER_TEMP/sovereign-device-matrix"
     local evidence="$directory/results.txt"
     local profile_details profile size density metrics
-    local completed=0
+    local completed=0 slow_profiles=0
     local profiles=(
         'small-phone 720x1280 320'
         'standard-phone 1080x1920 420'
@@ -188,14 +188,21 @@ run_device_matrix() {
         tap_matrix_control guide "$evidence"
         tap_matrix_control close-guide "$evidence"
         tap_matrix_control province "$evidence"
-        wait_for_message "Dashboard smoke test passed."
+        # Software rendering can take several minutes to draw the 144 benchmark frames.
+        wait_for_message "Dashboard smoke test passed." 300
         metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
         printf '%s\n' "$metrics" | tee -a "$evidence"
         adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:' | tee -a "$evidence"
         verify_replay_digest | tee -a "$evidence"
-        if ! [[ "$metrics" =~ slowest\ ([0-9]+)\.[0-9]+\ ms\; ]] || (( BASH_REMATCH[1] >= 500 )); then
-            printf 'The %s run did not meet the 500 ms turn target.\n' "$profile" >&2
+        adb -e logcat -d -s godot Godot | grep -F 'Playable view performance: province map;' | tee -a "$evidence"
+        adb -e logcat -d -s godot Godot | grep -F 'Playable view performance: metric chart;' | tee -a "$evidence"
+        if ! [[ "$metrics" =~ slowest\ ([0-9]+)\.[0-9]+\ ms\; ]]; then
+            printf 'The %s run did not report a valid turn time.\n' "$profile" >&2
             return 1
+        fi
+        if (( BASH_REMATCH[1] >= 500 )); then
+            printf 'The %s run exceeded the 500 ms turn target.\n' "$profile" | tee -a "$evidence"
+            ((slow_profiles += 1))
         fi
         adb -e shell am force-stop "$test_package"
         launch "$test_package"
@@ -206,6 +213,8 @@ run_device_matrix() {
         ((completed += 1))
     done
     printf '\nCompleted emulator profiles: %d/%d\n' "$completed" "${#profiles[@]}" | tee -a "$evidence"
+    printf 'Profiles exceeding the 500 ms turn target: %d\n' "$slow_profiles" | tee -a "$evidence"
+    (( slow_profiles == 0 ))
 }
 
 adb -e shell settings put secure immersive_mode_confirmations confirmed

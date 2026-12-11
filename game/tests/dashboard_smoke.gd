@@ -616,6 +616,9 @@ func _run() -> void:
         fail("The country dossier did not reflect the confirmed coalition.")
         return
 
+    if use_android_taps:
+        await measure_playable_views(dashboard, screens, metrics, month_picker)
+
     restart.pressed.emit()
     if end_month.disabled or policy.disabled or overview.text != opening_overview:
         fail("Restart did not restore the opening campaign.")
@@ -975,6 +978,44 @@ func check_map_navigation(dashboard: Control, province_map: Control, provinces: 
         fail("Fit map did not restore the opening view.")
         return false
     return true
+
+
+func measure_playable_views(dashboard: Control, screens: TabContainer, metrics: Control, month_picker: OptionButton) -> void:
+    var fit: Button = dashboard.get_node("%FitMap")
+    var zoom: Button = dashboard.get_node("%ZoomMapIn")
+    screens.current_tab = 0
+    await measure_view("province map", func(frame: int) -> void:
+        if frame % 3 == 0:
+            fit.pressed.emit()
+        else:
+            zoom.pressed.emit()
+    )
+    fit.pressed.emit()
+    screens.current_tab = screens.get_tab_idx_from_control(metrics)
+    await measure_view("metric chart", func(frame: int) -> void:
+        var index := frame % month_picker.item_count
+        month_picker.select(index)
+        month_picker.item_selected.emit(index)
+    )
+
+
+func measure_view(view_name: String, update_view: Callable) -> void:
+    const WARMUP_FRAMES := 12
+    const SAMPLES := 60
+    var intervals: Array[float] = []
+    await RenderingServer.frame_post_draw
+    var previous := Time.get_ticks_usec()
+    for frame in range(WARMUP_FRAMES + SAMPLES):
+        update_view.call(frame)
+        await RenderingServer.frame_post_draw
+        var current := Time.get_ticks_usec()
+        if frame >= WARMUP_FRAMES:
+            intervals.append((current - previous) / 1000.0)
+        previous = current
+    intervals.sort()
+    var p95 := ceili(SAMPLES * 0.95) - 1
+    print("Playable view performance: %s; p95 %.2f ms; max %.2f ms; engine static memory %d bytes." %
+        [view_name, intervals[p95], intervals[-1], int(Performance.get_monitor(Performance.MEMORY_STATIC))])
 
 
 func click_at(position: Vector2, target: String, completed: Callable) -> bool:

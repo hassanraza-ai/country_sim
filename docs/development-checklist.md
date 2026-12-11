@@ -48,6 +48,7 @@ Sources [Vision](00-vision-and-scope.md) · [Roadmap, team and budget](13-roadma
 - [ ] **V01** Install and run the offline APK on an ADB-authorized mid-range ARM64 phone. Record launch, responsiveness, persistence across process restart, thermal behavior, and compatibility.
 - [x] **V02** Benchmark a synthetic 3,500-province map and a 120-point chart on the Linux runner. [Technical spikes](technical-spikes.md)
 - [ ] **V03** Repeat map and chart tests with real simplified province geometry on Android. Measure p95 frame time, pan and zoom, tap selection, memory, and degraded-device behavior.
+  - [x] Record map and chart p95 with the playable province geometry on four Android emulator layouts. Verify touch selection, replay, and restart recovery. All profiles missed the 500 ms turn target under software graphics. [Measurements](android-validation.md#playable-map-and-chart-measurements)
 - [x] **V04** Measure 200 independent headless campaigns and encode, flush, read, and verify a synthetic 8 MiB save payload on Linux. [Technical spikes](technical-spikes.md)
 - [ ] **V05** Benchmark an integrated 200-country monthly tick with shared market clearing, AI, and subsystem timings. Aim below 2 seconds on the mid-range tier.
 - [ ] **V06** Benchmark snapshot save and load with a populated world. Measure Android durability, corruption recovery, size, and the 8 MB / 500 ms spike target.

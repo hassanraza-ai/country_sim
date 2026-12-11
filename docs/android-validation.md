@@ -19,9 +19,11 @@ Dispatch the Android workflow with `device_matrix=true` to test three phone layo
 | Tall phone | 1080 × 2400 | 440 dpi |
 | Tablet | 1600 × 2560 | 320 dpi |
 
-The `sovereign-device-matrix` artifact contains an opening screenshot per profile and a results file with startup timings, APK sizes, completed save size, and the slowest measured turn. The capture waits for the first rendered dashboard frame and checks the screenshot dimensions and color variation. The turn measurement covers synchronous month resolution, dashboard updates, and checkpoint writes. The fixture checks that the opening controls fit, uses screen-coordinate clicks on the Guide and map, exercises recovery, and loads the completed handover from a fresh Android process. The emulator enforces a maximum turn time below 500 ms.
+The `sovereign-device-matrix` artifact contains an opening screenshot per profile and a results file with startup timings, APK sizes, completed save size, and the slowest measured turn. The capture waits for the first rendered dashboard frame and checks the screenshot dimensions and color variation. The turn measurement covers month resolution, dashboard updates, and checkpoint writes. The fixture checks that the opening controls fit, uses screen-coordinate clicks on the Guide and map, exercises recovery, and loads the completed handover from a fresh Android process. The matrix collects all four profiles before reporting whether each met the 500 ms turn target.
 
 The matrix workflow compresses the native libraries and publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the APK signature, confirms it contains only ARM64 native code, and checks that the manifest omits the Internet permission. The x86-64 emulator exercises the universal and fixture APKs from the same workflow.
+
+The matrix fixture records 60 rendered frame intervals each for the playable province map and metric chart after 12 warm-up frames. It changes the map zoom and selects dated chart readings throughout the samples. The artifact reports p95, maximum interval, and Godot's static memory counter alongside touch and save results.
 
 Build `90da8f9` passed all four emulator profiles on API 35. Android touchscreen input opened and closed the Guide, selected Cedar Basin, and restored the completed campaign after a process restart. Each profile produced a 6,323-byte save. The four screenshots show the centered recovery dialog with its actions visible. [Android matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48603323074) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48603313043)
 
@@ -33,6 +35,19 @@ Build `90da8f9` passed all four emulator profiles on API 35. Android touchscreen
 | Tablet | 3,331 ms | 73.62 ms |
 
 The universal APK measured 92,024,582 bytes. The ARM64 APK measured 45,696,865 bytes. The 60 MB target is tracked as a reference, and larger APKs are acceptable for playtesting. [Signed ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48603323074/artifacts/16431248964)
+
+### Playable map and chart measurements
+
+The API 35 matrix for build `652b6af` completed all four layouts in airplane mode. Each accepted touchscreen taps, produced the same 6,417-byte ending save as Linux, and recovered the government handover after restarting the Android process. Its software renderer exceeded the 500 ms turn target in every profile. The memory figures come from Godot's static allocator during the chart sample. [Matrix evidence](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941/artifacts/16490119336)
+
+| Profile | Slowest turn | Map p95 | Chart p95 | Static engine memory |
+|---|---:|---:|---:|---:|
+| Small phone | 1,245.52 ms | 267.55 ms | 261.42 ms | 44.4 MB |
+| Standard phone | 1,194.20 ms | 369.71 ms | 359.17 ms | 47.7 MB |
+| Tall phone | 1,727.59 ms | 416.49 ms | 389.50 ms | 47.7 MB |
+| Tablet | 1,744.24 ms | 577.20 ms | 535.83 ms | 56.6 MB |
+
+The signed ARM64 playtest APK measured 45,859,913 bytes. Physical-device performance and memory checks remain open. [ARM64 APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941/artifacts/16489767736)
 
 ## Build locally
 
