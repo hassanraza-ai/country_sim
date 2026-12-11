@@ -75,7 +75,7 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-The signed ARM64 build for commit `6fa03b7` includes The Debt Trap’s primary balance in its budget. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48772016142/artifacts/16516509269)
+The signed ARM64 build for commit `2f0d2ff` includes The Debt Trap’s risk premium and monthly interest-rate history. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48774738981/artifacts/16519030356)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 
