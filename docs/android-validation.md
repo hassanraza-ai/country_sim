@@ -42,6 +42,10 @@ The worker starts when the player ends the month. The dashboard publishes the se
 
 Build `3124ba0` completed all four layouts, matched the Linux save digest, and restored the confirmed government after each restart. All four layouts missed the 500 ms turn target. The slowest turns ranged from 1,067.76 ms to 2,299.10 ms. The highest reported simulation time across the four profiles was 105.07 ms. [Matrix results](https://github.com/hassanraza-ai/country_sim/actions/runs/48757181593/artifacts/16510025945)
 
+Build `6fa03b7` also matched the Linux save and recovered the handover on every layout. Its four slowest turns ranged from 1,199.90 ms to 1,569.15 ms, with simulation at or below 57.89 ms across the profiles. Every layout exceeded the 500 ms turn target. [Matrix results](https://github.com/hassanraza-ai/country_sim/actions/runs/48772016142/artifacts/16517726134)
+
+The fixture reports simulation, other worker time, and elapsed time outside the worker for the same slowest turn. It also reports the highest worker and simulation times across the run. [Desktop fixture](https://github.com/hassanraza-ai/country_sim/actions/runs/48772999330) · [Android fixture](https://github.com/hassanraza-ai/country_sim/actions/runs/48772999047)
+
 ### Playable map and chart measurements
 
 The API 35 matrix for build `652b6af` completed all four layouts in airplane mode. Each accepted touchscreen taps, produced the same 6,417-byte ending save as Linux, and recovered the government handover after restarting the Android process. Its software renderer exceeded the 500 ms turn target in every profile. The memory figures come from Godot's static allocator during the chart sample. [Matrix evidence](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941/artifacts/16490119336)

@@ -37,3 +37,5 @@ Version 23 assigns a versioned economic priority to each foreign government. The
 Version 24 adds The Green Transition to the existing scenario ID field. The reader selects the scenario before applying the saved world and the campaign calendar. Earlier saves retain their original scenario rules.
 
 Version 25 charges monthly debt service in The Debt Trap. The report stores a nonzero interest charge, and the reader checks it against the opening debt reconstructed from decisions. The Debt Trap saves from versions 22–24 retain their earlier fiscal rules.
+
+Version 26 applies a debt risk premium in The Debt Trap. The monthly report stores the opening debt ratio, premium threshold, base rate, and premium. The reader reconstructs the opening fiscal position, then verifies the quote and interest charge. Version 25 continues to charge a fixed annual rate of 4.8%.

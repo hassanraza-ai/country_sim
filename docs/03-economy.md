@@ -302,6 +302,8 @@ spread = base + β1 * max(0, debt/GDP - threshold)
 - **IMF-style bailout:** loans with conditionality (austerity, reforms), unpopular.
 - **Restructuring:** haircuts, maturity extension, reputation cost.
 
+The Debt Trap uses a 4.8% base annual rate. Each month it divides opening public debt by twelve times the opening monthly output. The annual premium rises by 0.5 percentage points for every percentage point above a 14% debt ratio, up to a 6-point premium. The budget forecast and monthly accounts both show the opening ratio, base rate, and premium. [Balance values](../data/balance/debt-pricing-v1.json)
+
 ### 6.6 Fiscal rules
 Optional policy: balanced-budget rule, debt brake, expenditure ceiling. Provides credibility but reduces countercyclical space.
 
