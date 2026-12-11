@@ -20,14 +20,14 @@ internal sealed record PowerRules(
     public PowerGeneration Dispatch(PowerGeneration? previous, int month, double planned, double gridCapacity,
         TradeMonth? trade, decimal importShare)
     {
-        double windCapacity = WindCapacity * WindAvailability[month - 1];
-        decimal wind = Floor((decimal)Math.Min(windCapacity, planned));
+        decimal windCapacity = Floor((decimal)WindCapacity * (decimal)WindAvailability[month - 1]);
+        decimal wind = Floor(Math.Min(windCapacity, (decimal)planned));
         decimal thermalTarget = Floor(Math.Min((decimal)ThermalCapacity, (decimal)planned - wind));
         decimal opening = previous?.ClosingFuel ?? OpeningFuel;
         decimal imported = trade?.ImportIndustrialStock(GreenTransitionRules.Extraction,
             thermalTarget * FuelPerThermalUnit - opening, importShare, forFuel: true) ?? 0;
         decimal thermal = Floor(Math.Min(thermalTarget, (opening + imported) / FuelPerThermalUnit));
-        return new((double)wind, (double)thermal, gridCapacity, windCapacity, ThermalCapacity,
+        return new((double)wind, (double)thermal, gridCapacity, (double)windCapacity, ThermalCapacity,
             opening, imported, thermal * FuelPerThermalUnit, 0, thermal < thermalTarget);
     }
 
