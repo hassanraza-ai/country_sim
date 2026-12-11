@@ -65,3 +65,7 @@ Version 37 stores qualified workers and the amount of output they can support. R
 Version 38 saves extraction reserves with the opening reserve, amount mined, and whether reserves constrained output. Replay checks exhaustion and settled extraction. Earlier versions retain their original extraction rules.
 
 Version 39 stores wind and thermal generation, the grid limit, and the opening and closing fuel balance for The Green Transition. Replay also checks reserved extraction and fuel imports against settled trade and production. Earlier versions continue to use their original utility model.
+
+Version 40 records emissions from dispatched thermal generation and settled manufacturing and agricultural output. Replay checks the three sources and reconstructs emissions history. Earlier versions continue without emissions readings.
+
+Version 41 records the agricultural reservoir’s opening stock, recharge, spill, water use, and output limit. Replay reconciles the closing stock with farm production and the funded conservation policy. Earlier versions continue without the reservoir constraint.

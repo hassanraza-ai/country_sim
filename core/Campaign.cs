@@ -142,7 +142,8 @@ public sealed class Campaign
     internal const byte ResourceReservesRulesVersion = 38;
     internal const byte PowerGenerationRulesVersion = 39;
     internal const byte EmissionsRulesVersion = 40;
-    internal const byte CurrentRulesVersion = EmissionsRulesVersion;
+    internal const byte AgriculturalWaterRulesVersion = 41;
+    internal const byte CurrentRulesVersion = AgriculturalWaterRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -259,6 +260,10 @@ public sealed class Campaign
     public ImmutableArray<HouseholdWageIncome> DescribeHouseholdWages() =>
         EconomySnapshot is { Wages: not null } economy ? HouseholdWageRules.V1.Describe(scenario, economy) : [];
     private bool UsesIndustrialImports => RulesVersion >= IndustrialImportsRulesVersion && UsesIndustrialInputs;
+    private AgriculturalWaterRules? WaterModel =>
+        RulesVersion >= AgriculturalWaterRulesVersion && UsesIndustrialInputs ? AgriculturalWaterRules.V1 : null;
+
+    public decimal PreviewWaterConservation(int policyId) => WaterModel?.Gain(policyId) ?? 0;
 
     public double PreviewCapacityInvestment(PolicyDefinition program)
     {
@@ -775,7 +780,7 @@ public sealed class Campaign
                 RulesVersion >= SectorSkillsRulesVersion && UsesIndustrialInputs ? SkillRules.V1 : null,
                 RulesVersion >= ResourceReservesRulesVersion && UsesIndustrialInputs ? ResourceRules.V1 : null,
                 RulesVersion >= PowerGenerationRulesVersion && UsesIndustrialInputs ? PowerRules.V1 : null,
-                calendar.Month.Month)
+                calendar.Month.Month, WaterModel)
             : null;
         if (RulesVersion >= EmissionsRulesVersion && economy?.Power is not null)
             economy = economy with { Emissions = EmissionsRules.V1.Account(economy) };
@@ -963,7 +968,7 @@ public sealed class Campaign
             if (!savedEconomy.Sectors.SequenceEqual(reconstructed.Sectors) || savedEconomy.Wages != reconstructed.Wages ||
                 savedEconomy.CorePrices != reconstructed.CorePrices ||
                 savedEconomy.Labor != reconstructed.Labor || savedEconomy.Power != reconstructed.Power ||
-                savedEconomy.Emissions != reconstructed.Emissions ||
+                savedEconomy.Emissions != reconstructed.Emissions || savedEconomy.Water != reconstructed.Water ||
                 savedEconomy.UnemploymentRate != reconstructed.UnemploymentRate ||
                 lastReport.WageDemandEffect != (WageModel?.DemandFromWages(opening.Economy?.Wages) ?? 0))
                 throw new InvalidDataException("The saved industrial production does not match the settled inputs.");
@@ -980,7 +985,7 @@ public sealed class Campaign
         if (savedEconomy.Sectors.Any(sector =>
                 sector.Inventory is not null || sector.NominalWageIndex is not null || sector.NextCapacityBonus != 0 ||
                 sector.Skills is not null || sector.Reserve is not null || sector.FuelReserved != 0) ||
-            savedEconomy.Power is not null || savedEconomy.Emissions is not null ||
+            savedEconomy.Power is not null || savedEconomy.Emissions is not null || savedEconomy.Water is not null ||
             savedEconomy.Wages is not null || savedEconomy.CorePrices is not null || savedEconomy.Labor is not null ||
             lastReport.WageDemandEffect != 0)
             throw new InvalidDataException("The saved campaign does not support these production and wage rules.");

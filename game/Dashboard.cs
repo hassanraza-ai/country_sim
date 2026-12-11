@@ -683,6 +683,8 @@ public partial class Dashboard : Control
                 economyDetails.Text += "\n\n" + DescribePower(power);
             if (economy.Emissions is { } emissions)
                 economyDetails.Text += $"\nModeled emissions {emissions.Total:F2} units";
+            if (economy.Water is { } water)
+                economyDetails.Text += "\n\n" + DescribeWater(water);
             if (economy.Wages is { } pay)
                 economyDetails.Text += $"\n\nNominal wage index {pay.NominalIndex:F2} · Real wage index {pay.RealIndex:F2}" +
                     $"\nPurchasing power this month {pay.RealGrowth:+0.00%;-0.00%;0.00%}";
@@ -898,6 +900,8 @@ public partial class Dashboard : Control
                 $"Unmet domestic demand {trade.UnmetDomesticDemand:F2} units\n\n" + string.Join("\n", supply);
             if (forecast.Economy.Power is { } power)
                 tradePreview.Text += "\n\n" + DescribePower(power);
+            if (forecast.Economy.Water is { } water)
+                tradePreview.Text += "\n\n" + DescribeWater(water);
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
@@ -1000,6 +1004,9 @@ public partial class Dashboard : Control
         double training = campaign.PreviewTraining(program);
         if (training > 0)
             changes.Add($"{training:F1} thousand additional qualified workers from next month");
+        decimal waterSavings = campaign.PreviewWaterConservation(program.Id);
+        if (waterSavings > 0)
+            changes.Add($"{waterSavings:0%} less water per unit of agricultural output");
         if (program.ImportSupplyChange != 0)
             changes.Add($"{program.ImportSupplyChange:+0.0%;-0.0%} import availability");
         programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";
@@ -1484,6 +1491,13 @@ public partial class Dashboard : Control
             $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2} · Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
             $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}";
+    }
+
+    private static string DescribeWater(AgriculturalWater water)
+    {
+        string shortage = water.ConstrainsOutput ? $"\nWater limits agricultural output to {water.OutputLimit:F2} units." : "";
+        return $"Agricultural water · Reservoir {water.ClosingStock:F2} units · Recharged {water.Recharge:F2}" +
+            $" · Used {water.Used:F2}{shortage}";
     }
 
     private string DescribeInventory(IndustrialInventory? inventory)

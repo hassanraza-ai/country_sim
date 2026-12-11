@@ -137,6 +137,8 @@ foodSecurity = f(domesticProduction, imports, stocks, affordability, distributio
 - Desalination: energy-intensive, expensive.
 - Water pricing and rights.
 
+The Green Transition tracks a shared agricultural reservoir. Seasonal rainfall recharges it, surplus water spills when it reaches capacity, and farming draws water according to actual output. When available water is low, farm production falls and food imports can fill part of the shortfall. Water meter replacement reduces the water required per unit of agricultural output for the month. [Water balance values](../data/balance/agricultural-water-v1.json)
+
 ## 6. Climate
 
 ### 6.1 Emissions

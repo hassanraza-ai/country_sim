@@ -199,7 +199,10 @@ Sources [Diplomacy and intelligence](07-diplomacy-and-intelligence.md) · [War](
 
 - [ ] **R01** Implement energy sources, generation and grid capacity, fuel trade and shortages, resource reserves, extraction, depletion, and price feedback.
   - [x] Track finite extraction reserves in The Green Transition. Reconcile depletion with actual production, show when reserves cap extraction, and restore remaining reserves from saves. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48786369900) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48786371262)
+  - [x] Dispatch wind and fuel-fired generation in The Green Transition. Reconcile grid limits, fuel inventories and imports, and supply shortages through replay. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48790632274) · [Android integration verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48790712658)
 - [ ] **R02** Implement agricultural yields, food supply, water use and stress, pollution, emissions, sector exposure, land constraints, and resource conflicts through the economic model.
+  - [x] Reconcile and chart monthly emissions from thermal power, manufacturing, and agriculture. Preserve source attribution across save and replay. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48790707032) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48790712658)
+  - [x] Add seasonal reservoir recharge, conservation and shortages that limit farm output. Verify forecasts, the food response and save recovery. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48790829487) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48790830647)
 - [ ] **R03** Implement climate indicators, model uncertainty, mitigation, adaptation, disasters, warnings, temporary shocks, recovery, and cascading effects.
 - [ ] **R04** Implement environmental policies, carbon and energy levers, resource and risk maps, historical charts, events, and balance and attribution checks.
 
