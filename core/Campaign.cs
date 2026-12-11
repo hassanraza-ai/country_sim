@@ -79,7 +79,9 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     MonetaryReport? Monetary = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    BankingReport? Banking = null)
+    BankingReport? Banking = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double WageDemandEffect = 0)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double PrimaryBalance => Math.Round(BudgetBalance + DebtService, 6, MidpointRounding.ToEven);
@@ -131,7 +133,8 @@ public sealed class Campaign
     internal const byte MonetaryPolicyRulesVersion = 29;
     internal const byte BankingRulesVersion = 30;
     internal const byte IndustrialInputsRulesVersion = 31;
-    internal const byte CurrentRulesVersion = IndustrialInputsRulesVersion;
+    internal const byte WageRulesVersion = 32;
+    internal const byte CurrentRulesVersion = WageRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -241,6 +244,7 @@ public sealed class Campaign
         RulesVersion >= MonetaryPolicyRulesVersion && Options.Scenario == CampaignScenario.GreenTransition;
     private bool UsesIndustrialInputs =>
         RulesVersion >= IndustrialInputsRulesVersion && Options.Scenario == CampaignScenario.GreenTransition;
+    private WageRules? WageModel => RulesVersion >= WageRulesVersion && UsesIndustrialInputs ? WageRules.V1 : null;
 
     public MonetaryReport? PreviewMonetaryPolicy(MonetaryStance stance)
     {
@@ -708,8 +712,10 @@ public sealed class Campaign
         double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
         var monetary = ForecastMonetaryPolicy(systems, decision.Monetary);
         var banking = SettleBanking(systems, monetary);
+        var wageRules = WageModel;
+        double wageDemand = wageRules?.DemandFromWages(systems.Economy?.Wages) ?? 0;
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand +
-            (monetary?.DemandEffect ?? 0) + (banking?.DemandEffect ?? 0);
+            (monetary?.DemandEffect ?? 0) + (banking?.DemandEffect ?? 0) + wageDemand;
         var tradeMonth = SupportsTrade
             ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program, diplomaticTurn)
             : null;
@@ -717,7 +723,8 @@ public sealed class Campaign
             ? [] : GetSeasonalAdjustments(calendar.Month.AddMonths(-1));
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
-                GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null)
+                GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null,
+                wageRules)
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
@@ -731,7 +738,7 @@ public sealed class Campaign
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
             spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial,
-            spending.DebtService, spending.DebtPricing, collection, financing, monetary, banking);
+            spending.DebtService, spending.DebtPricing, collection, financing, monetary, banking, wageDemand);
         return (output, economy, trade, report);
     }
 
@@ -887,24 +894,26 @@ public sealed class Campaign
         if (lastReport.Banking != SettleBanking(opening, monetary))
             throw new InvalidDataException("The saved banking results do not match the opening rate and balances.");
 
-        var savedSectors = restored.PlayerCountry.Systems.Economy!.Sectors;
+        var savedEconomy = restored.PlayerCountry.Systems.Economy!;
         if (UsesIndustrialInputs)
         {
-            ImmutableArray<SectorSnapshot> reconstructed;
+            EconomySnapshot reconstructed;
             try
             {
-                reconstructed = replay.AdvanceMonth(resolvedDecisions[^1]).PlayerCountry.Systems!.Economy!.Sectors;
+                reconstructed = replay.AdvanceMonth(resolvedDecisions[^1]).PlayerCountry.Systems!.Economy!;
             }
             catch (ArgumentException error)
             {
                 throw new InvalidDataException("The saved industrial production has an invalid decision.", error);
             }
-            if (!savedSectors.SequenceEqual(reconstructed))
+            if (!savedEconomy.Sectors.SequenceEqual(reconstructed.Sectors) || savedEconomy.Wages != reconstructed.Wages ||
+                lastReport.WageDemandEffect != (WageModel?.DemandFromWages(opening.Economy?.Wages) ?? 0))
                 throw new InvalidDataException("The saved industrial production does not match the settled inputs.");
             return replay.MetricHistory;
         }
-        if (savedSectors.Any(sector => sector.Inventory is not null))
-            throw new InvalidDataException("The saved campaign does not support industrial inventories.");
+        if (savedEconomy.Sectors.Any(sector => sector.Inventory is not null || sector.NominalWageIndex is not null) ||
+            savedEconomy.Wages is not null || lastReport.WageDemandEffect != 0)
+            throw new InvalidDataException("The saved campaign does not support these production and wage rules.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));

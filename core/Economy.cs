@@ -32,7 +32,8 @@ public sealed record SectorSnapshot(
     double JobsThousands,
     double PriceIndex,
     double DomesticPriceIndex = 100,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IndustrialInventory? Inventory = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IndustrialInventory? Inventory = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? NominalWageIndex = null)
 {
     [JsonIgnore]
     public double MarketOutput => Output - (double)(Inventory?.Added ?? 0);
@@ -45,7 +46,8 @@ public sealed record EconomySnapshot(
     double EmploymentThousands,
     double UnemploymentRate,
     double ConsumerPriceIndex,
-    double MonthlyInflation);
+    double MonthlyInflation,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WageReport? Wages = null);
 
 public sealed record SeasonalAdjustment(int Month, string SectorId, double CapacityChange = 0, double DemandChange = 0);
 
@@ -61,7 +63,7 @@ internal static class Economy
     public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth,
         TradeMonth? trade, PolicyDefinition? program,
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
-        ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null)
+        ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -136,10 +138,20 @@ internal static class Economy
                 PriceIndex = consumerPriceIndex,
                 DomesticPriceIndex = nextDomesticPriceIndex,
                 Inventory = inventory,
+                NominalWageIndex = wageRules?.SettleNominalWage(sector, old, previous.MonthlyInflation),
             };
         }
 
-        return Summarize(definition, sectors, previous.ConsumerPriceIndex);
+        var economy = Summarize(definition, sectors, previous.ConsumerPriceIndex);
+        if (wageRules is null)
+            return economy;
+
+        // Hold the sector weights fixed so a shift in jobs cannot masquerade as a pay rise.
+        double openingJobs = definition.Sectors.Sum(sector => sector.OpeningJobsThousands);
+        double nominal = Round(sectors.Select((sector, index) =>
+            sector.NominalWageIndex!.Value * definition.Sectors[index].OpeningJobsThousands).Sum() / openingJobs);
+        double real = Round(nominal / economy.ConsumerPriceIndex * 100);
+        return economy with { Wages = new(nominal, real, Round(real / (previous.Wages?.RealIndex ?? 100) - 1)) };
     }
 
     private static EconomySnapshot Summarize(

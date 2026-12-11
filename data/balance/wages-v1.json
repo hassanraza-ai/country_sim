@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "inflationPassThrough": 0.45,
+    "hiringResponse": 0.025,
+    "maximumIncrease": 0.015,
+    "maximumCut": 0.003,
+    "householdDemandResponse": 0.25
+}

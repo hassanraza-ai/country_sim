@@ -62,6 +62,8 @@ internal static class CampaignMetrics
             demandDrivers = demandDrivers.Add(new("Central bank policy", monetary.DemandEffect * 100));
         if (report?.Banking is { DemandEffect: not 0 } banking)
             demandDrivers = demandDrivers.Add(new("Bank lending restrictions", banking.DemandEffect * 100));
+        if (report is { WageDemandEffect: not 0 } income)
+            demandDrivers = demandDrivers.Add(new("Household purchasing power", income.WageDemandEffect * 100));
 
         var readings = ImmutableArray.CreateBuilder<MetricReading>(10);
         if (current.Economy is { } economy)
