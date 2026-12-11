@@ -31,3 +31,5 @@ Version 20 inserts a campaign settings pair after the seed in the MessagePack pa
 Version 21 adds a challenge setting to the campaign settings tuple. The objective report is derived from the opening position, settled metric history, and confirmed government transition. Earlier campaigns retain their original settings and reports.
 
 Version 22 recognizes The Debt Trap's scenario ID in the existing scenario field. It loads that scenario's opening budget and objectives before validating the world or replaying decisions. Earlier versions continue to accept Harbor Recovery.
+
+Version 23 assigns a versioned economic priority to each foreign government. The priority changes when the country chooses deficit reduction or inflation control. It is derived from country ID and rules version when loading. The existing world and decision fields retain their layout. Versions 1–22 use the original shared thresholds.

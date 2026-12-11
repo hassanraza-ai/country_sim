@@ -13,18 +13,19 @@ public sealed record AiEconomySnapshot(
 
 public sealed record ForeignEconomicPolicy(
     AiEconomicPolicy Policy, double InflationTarget, double DebtToMonthlyOutputTarget,
-    double Growth, double BalanceRate, double PricePressure);
+    double Growth, double BalanceRate, double PricePressure, AiPolicyPriority Priority);
 
 internal static class AiEconomy
 {
-    public static CountrySnapshot Advance(CountrySnapshot country, double shock, AiBalance rules)
+    public static CountrySnapshot Advance(CountrySnapshot country, double shock, AiBalance rules, AiPolicyProfile profile)
     {
         if (country.AiEconomy is not { } previous)
             return country;
 
-        var policy = previous.MonthlyInflation >= rules.InflationTarget
+        var (inflationTarget, debtRatioTarget) = profile.Thresholds(rules);
+        var policy = previous.MonthlyInflation >= inflationTarget
             ? AiEconomicPolicy.LowerInflation
-            : previous.PublicDebt >= previous.MonthlyOutput * rules.DebtRatioTarget
+            : previous.PublicDebt >= previous.MonthlyOutput * debtRatioTarget
                 ? AiEconomicPolicy.ReduceDeficit
                 : AiEconomicPolicy.Invest;
 
@@ -37,10 +38,11 @@ internal static class AiEconomy
         return country with { AiEconomy = new AiEconomySnapshot(output, debt, inflation, policy) };
     }
 
-    public static ForeignEconomicPolicy Explain(AiEconomySnapshot economy, AiBalance rules)
+    public static ForeignEconomicPolicy Explain(AiEconomySnapshot economy, AiBalance rules, AiPolicyProfile profile)
     {
         var (growth, balanceRate, pricePressure) = Effect(economy.Policy, rules);
-        return new(economy.Policy, rules.InflationTarget, rules.DebtRatioTarget, growth, balanceRate, pricePressure);
+        var (inflation, debtRatio) = profile.Thresholds(rules);
+        return new(economy.Policy, inflation, debtRatio, growth, balanceRate, pricePressure, profile.Priority);
     }
 
     private static AiPolicyBalance Effect(AiEconomicPolicy policy, AiBalance rules) => policy switch

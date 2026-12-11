@@ -31,7 +31,7 @@ public sealed class GovernanceTests
         var affordable = decision with { Diplomacy = null };
         var checkpoint = CampaignSave.Write(campaign, affordable);
         var loaded = CampaignSave.Read(checkpoint);
-        Assert.Equal(22, checkpoint[4]);
+        Assert.Equal(Campaign.CurrentRulesVersion, checkpoint[4]);
         Assert.Equal(affordable, loaded.PendingDecision);
         Assert.Equal(checkpoint, CampaignSave.Write(loaded.Campaign, loaded.PendingDecision));
         campaign.EndMonth(affordable);
