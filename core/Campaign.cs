@@ -130,7 +130,8 @@ public sealed class Campaign
     internal const byte DebtRestructuringRulesVersion = 28;
     internal const byte MonetaryPolicyRulesVersion = 29;
     internal const byte BankingRulesVersion = 30;
-    internal const byte CurrentRulesVersion = BankingRulesVersion;
+    internal const byte IndustrialInputsRulesVersion = 31;
+    internal const byte CurrentRulesVersion = IndustrialInputsRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -238,6 +239,8 @@ public sealed class Campaign
     public CampaignOptions Options { get; }
     public bool SupportsMonetaryPolicy =>
         RulesVersion >= MonetaryPolicyRulesVersion && Options.Scenario == CampaignScenario.GreenTransition;
+    private bool UsesIndustrialInputs =>
+        RulesVersion >= IndustrialInputsRulesVersion && Options.Scenario == CampaignScenario.GreenTransition;
 
     public MonetaryReport? PreviewMonetaryPolicy(MonetaryStance stance)
     {
@@ -714,7 +717,7 @@ public sealed class Campaign
             ? [] : GetSeasonalAdjustments(calendar.Month.AddMonths(-1));
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
-                GetSeasonalAdjustments(calendar.Month), previousSeason, tasks)
+                GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null)
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
@@ -883,6 +886,25 @@ public sealed class Campaign
             throw new InvalidDataException("The saved monetary policy does not match the resolved decision.");
         if (lastReport.Banking != SettleBanking(opening, monetary))
             throw new InvalidDataException("The saved banking results do not match the opening rate and balances.");
+
+        var savedSectors = restored.PlayerCountry.Systems.Economy!.Sectors;
+        if (UsesIndustrialInputs)
+        {
+            ImmutableArray<SectorSnapshot> reconstructed;
+            try
+            {
+                reconstructed = replay.AdvanceMonth(resolvedDecisions[^1]).PlayerCountry.Systems!.Economy!.Sectors;
+            }
+            catch (ArgumentException error)
+            {
+                throw new InvalidDataException("The saved industrial production has an invalid decision.", error);
+            }
+            if (!savedSectors.SequenceEqual(reconstructed))
+                throw new InvalidDataException("The saved industrial production does not match the settled inputs.");
+            return replay.MetricHistory;
+        }
+        if (savedSectors.Any(sector => sector.Inventory is not null))
+            throw new InvalidDataException("The saved campaign does not support industrial inventories.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));

@@ -285,6 +285,42 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionCarriesIndustrialStockAndAccountsForReservedOutput()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var prior = new Campaign(2025, Campaign.BankingRulesVersion, options: options);
+        var draft = new CampaignDecision(TaxPolicy.Baseline);
+        bool bottleneck = false;
+        for (int month = 0; month < 6; month++)
+        {
+            var opening = campaign.EconomySnapshot!.Sectors;
+            var after = campaign.AdvanceMonth(draft).PlayerCountry.Systems!;
+            var sectors = after.Economy!.Sectors;
+            for (int index = 0; index < sectors.Length; index++)
+            {
+                var sector = sectors[index];
+                var stock = sector.Inventory!;
+                if (opening[index].Inventory is { } previous)
+                    Assert.Equal(previous.ClosingStock, stock.OpeningStock);
+                Assert.InRange(stock.Used, 0, stock.OpeningStock);
+                Assert.InRange(stock.Added, 0, (decimal)sector.Output);
+                Assert.True(stock.ClosingStock >= 0);
+                double exports = after.Trade!.Flows.Where(flow => flow.SectorId == sector.Id).Sum(flow => flow.ExportQuantity);
+                Assert.InRange(exports, 0, Math.Max(0, sector.MarketOutput - sector.Demand) + 0.000002);
+                bottleneck |= stock.Bottleneck is not null;
+            }
+        }
+        Assert.True(bottleneck);
+        prior.EndMonth(draft);
+        Assert.All(prior.EconomySnapshot!.Sectors, sector => Assert.Null(sector.Inventory));
+        var checkpoint = CampaignSave.Write(campaign, draft);
+        var restored = CampaignSave.Read(checkpoint);
+        Assert.Equal(checkpoint, CampaignSave.Write(restored.Campaign, restored.PendingDecision));
+        Assert.Equal(campaign.EndMonth(draft), restored.Campaign.EndMonth(restored.PendingDecision));
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

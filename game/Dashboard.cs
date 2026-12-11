@@ -651,7 +651,7 @@ public partial class Dashboard : Control
                 {
                     var adjustment = season.FirstOrDefault(effect => effect.SectorId == sector.Id);
                     string effect = adjustment is null ? "" : $" · seasonal {DescribeSeasonalAdjustment(adjustment)}";
-                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}";
+                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{DescribeInventory(sector.Inventory)}";
                 }));
             economyDetails.Text = $"""
                 Employment  {economy.EmploymentThousands:F1} thousand
@@ -1397,7 +1397,7 @@ public partial class Dashboard : Control
     {
         double imports = flows.Sum(flow => flow.ImportQuantity);
         double demandShare = sector.Demand > 0 ? Math.Clamp(imports / sector.Demand, 0, 1) : 0;
-        double unmet = Math.Max(0, sector.Demand - sector.Output - imports);
+        double unmet = Math.Max(0, sector.Demand - sector.MarketOutput - imports);
         var supplier = flows.Where(flow => flow.ImportQuantity > 0)
             .OrderByDescending(flow => flow.ImportQuantity)
             .ThenBy(flow => flow.PartnerId.Value)
@@ -1405,6 +1405,21 @@ public partial class Dashboard : Control
         string concentration = supplier is null ? "" :
             $" · Main supplier {supplier.Partner} ({supplier.ImportQuantity / imports:P0} of imports)";
         return $"{sector.Name}  Imports {demandShare:P0} of demand · Unmet {unmet:F2} units{concentration}";
+    }
+
+    private string DescribeInventory(IndustrialInventory? inventory)
+    {
+        if (inventory is null)
+            return "";
+
+        string details = inventory.Used > 0 || inventory.Added > 0
+            ? $"\nStock {inventory.ClosingStock:F2} · Used {inventory.Used:F2} · Reserved from output {inventory.Added:F2}" : "";
+        if (inventory.Bottleneck is { } id)
+        {
+            string source = campaign.EconomySnapshot!.Sectors.Single(sector => sector.Id == id).Name;
+            details += $"\nProduction limited by {source.ToLowerInvariant()} inputs";
+        }
+        return details;
     }
 
     private void RefreshPolitics(PoliticsSnapshot? politics)

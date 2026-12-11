@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
@@ -30,7 +31,12 @@ public sealed record SectorSnapshot(
     double Capacity,
     double JobsThousands,
     double PriceIndex,
-    double DomesticPriceIndex = 100);
+    double DomesticPriceIndex = 100,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IndustrialInventory? Inventory = null)
+{
+    [JsonIgnore]
+    public double MarketOutput => Output - (double)(Inventory?.Added ?? 0);
+}
 
 public sealed record EconomySnapshot(
     ImmutableArray<SectorSnapshot> Sectors,
@@ -55,7 +61,7 @@ internal static class Economy
     public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth,
         TradeMonth? trade, PolicyDefinition? program,
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
-        ImmutableArray<MinisterialTaskResult> ministerialTasks)
+        ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -90,20 +96,23 @@ internal static class Economy
 
         double availableLabor = definition.LaborForceThousands * (1 - definition.StructuralUnemployment);
         double employmentShare = laborNeeded <= availableLabor ? 1 : availableLabor / laborNeeded;
+        var industrial = industrialInputs?.Settle(previous, capacityLimitedOutput, employmentShare);
         var sectors = new SectorSnapshot[demand.Length];
         for (int index = 0; index < sectors.Length; index++)
         {
             SectorDefinition sector = definition.Sectors[index];
             SectorSnapshot old = previous.Sectors[index];
-            double output = Round(capacityLimitedOutput[index] * employmentShare);
+            double output = industrial is null ? Round(capacityLimitedOutput[index] * employmentShare) : (double)industrial[index].Output;
+            var inventory = industrial is null ? null : industrial[index].Inventory;
+            double marketOutput = output - (double)(inventory?.Added ?? 0);
             double demandChange = demand[index] / old.Demand - 1;
-            double shortage = demand[index] - output;
+            double shortage = demand[index] - marketOutput;
             double domesticPriceIndex = old.PriceIndex;
             var imports = (Imports: 0.0, ImportCostWithTariffs: 0.0);
             if (trade is not null)
             {
                 domesticPriceIndex = old.DomesticPriceIndex;
-                imports = trade.ClearSector(sector.Id, demand[index], output, domesticPriceIndex);
+                imports = trade.ClearSector(sector.Id, demand[index], marketOutput, domesticPriceIndex);
                 shortage = Math.Max(0, shortage - imports.Imports);
             }
 
@@ -113,9 +122,9 @@ internal static class Economy
                     + unmetDemand * definition.ScarcityPriceResponse);
 
             double nextDomesticPriceIndex = Round(domesticPriceIndex * (1 + priceChange));
-            double served = Math.Min(output, demand[index]) + imports.Imports;
+            double served = Math.Min(marketOutput, demand[index]) + imports.Imports;
             double consumerPriceIndex = imports.Imports > 0
-                ? Round((nextDomesticPriceIndex * Math.Min(output, demand[index]) + imports.ImportCostWithTariffs) / served)
+                ? Round((nextDomesticPriceIndex * Math.Min(marketOutput, demand[index]) + imports.ImportCostWithTariffs) / served)
                 : nextDomesticPriceIndex;
 
             sectors[index] = old with
@@ -126,6 +135,7 @@ internal static class Economy
                 JobsThousands = Round(output * sector.JobsPerUnit),
                 PriceIndex = consumerPriceIndex,
                 DomesticPriceIndex = nextDomesticPriceIndex,
+                Inventory = inventory,
             };
         }
 
