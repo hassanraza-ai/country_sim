@@ -8,6 +8,12 @@ public enum AgreementKind { None, Trade, Cultural, NonAggression, PortsForum }
 
 public readonly record struct DiplomaticOrder(CountryId Target, DiplomaticAction Action, AgreementKind Agreement = AgreementKind.None);
 
+public sealed record ScheduledDiplomaticOrder(DateOnly Month, DiplomaticOrder Order);
+
+public sealed class ScheduledDiplomacyException(string message) : ArgumentException(message)
+{
+}
+
 public sealed record DiplomaticActionDefinition(
     DiplomaticAction Id, string Name, string Description, double Cost, int Relation, int Trust, double DemandGrowth = 0);
 
@@ -68,6 +74,10 @@ internal sealed record DiplomacyRules(
     }
 
     public DiplomacySnapshot Open() => new(Partners, [], []);
+
+    // Future bookings check permanent restrictions. Relations, agreements, and sanctions are evaluated on the due date.
+    public string? BookingBlockedReason(DateOnly month, int monthsRemaining, DiplomaticOrder order) =>
+        Preview(Open(), month, monthsRemaining, order).BlockedReason;
 
     public DiplomaticPreview Preview(DiplomacySnapshot state, DateOnly month, int monthsRemaining, DiplomaticOrder order)
     {

@@ -303,7 +303,7 @@ public partial class Dashboard : Control
             beforeSaved = TryCheckpoint(CheckpointPhase.BeforeTurn, pending);
             next = campaign.AdvanceMonth(pending);
         }
-        catch (GovernanceBudgetException error)
+        catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
             ShowCheckpointNotice(error.Message);
             return false;
@@ -357,7 +357,7 @@ public partial class Dashboard : Control
             GD.PushWarning(error.Message);
             return "Could not write the save file.";
         }
-        catch (GovernanceBudgetException error)
+        catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
             return error.Message;
         }
@@ -591,7 +591,8 @@ public partial class Dashboard : Control
     private void RefreshGovernancePreview()
     {
         spendingPreview.Hide();
-        var governance = campaign.PreviewGovernance(SelectedDecision());
+        var decision = SelectedDecision();
+        var governance = campaign.PreviewGovernance(decision);
         policyGovernance.Visible = budgetGovernance.Visible = governance is not null;
         if (governance is null)
             return;
@@ -601,6 +602,9 @@ public partial class Dashboard : Control
             $"Administrative capacity · {total.AdministrativeCapacity} of {governance.AdministrativeCapacity} committed this month";
         if (governance.BlockedReason is { } reason)
             summary += $"\n{reason}";
+        if (decision.Diplomacy is null && campaign.DiplomaticOrderDue is { } booked &&
+            campaign.PreviewDiplomacy(booked).BlockedReason is { } blocked)
+            summary += $"\nScheduled diplomatic order blocked. {blocked}";
         policyGovernance.Text = budgetGovernance.Text = summary;
         cabinetPanel.ShowBudget(summary);
     }
@@ -624,7 +628,7 @@ public partial class Dashboard : Control
                 Total spending  {spending.Total:F2}
                 """;
         }
-        catch (GovernanceBudgetException error)
+        catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
             spendingPreview.Text = error.Message;
         }

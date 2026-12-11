@@ -167,7 +167,10 @@ public sealed class DiplomacyTests
     public void VersionTenRetainsItsElectionAndCannotQueueDiplomaticOrders()
     {
         var campaign = new Campaign(2025);
-        var v10World = campaign.World with { Diplomacy = null, Governance = null, ProgramSchedule = default };
+        var v10World = campaign.World with
+        {
+            Diplomacy = null, Governance = null, ProgramSchedule = default, DiplomaticSchedule = default,
+        };
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
         writer.WriteArrayHeader(5);

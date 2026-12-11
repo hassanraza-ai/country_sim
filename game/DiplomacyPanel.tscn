@@ -91,6 +91,36 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
+[node name="DiplomaticSchedule" type="VBoxContainer" parent="Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DiplomaticMonth" type="OptionButton" parent="Padding/Content/DiplomaticSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="ScheduleDiplomacy" type="Button" parent="Padding/Content/DiplomaticSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Schedule order"
+
+[node name="CancelScheduledDiplomacy" type="Button" parent="Padding/Content/DiplomaticSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Cancel booking"
+
+[node name="DiplomaticBookingStatus" type="Label" parent="Padding/Content/DiplomaticSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="AgreementHeading" type="Label" parent="Padding/Content"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20

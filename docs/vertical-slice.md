@@ -28,6 +28,8 @@ The Policies screen lets players schedule one program for each future month. Boo
 
 Cabinet opens from Policies. The Finance, Industry, and Public Services ministers each offer two tasks, and each minister can take one task per month. Assignments can be replaced or cleared before resolution. Tasks share political capital and administrative capacity with the rest of the plan. Competence determines how much of the forecast savings, sector demand growth, or temporary capacity the task delivers. The monthly report records completed tasks, and Budget shows their net spending.
 
+The Foreign screen can book one diplomatic order for each future month. A booking uses government resources when it comes due. The game then checks relations, sanctions, and treaties in force. If a booking is blocked, the Foreign screen explains why. Players can cancel it or queue a different order for that month, and saves preserve outstanding bookings.
+
 Ending a month displays the month being resolved and locks controls until the results are ready. The report shortcut opens the settled accounts. If a queued decision becomes unavailable, the dashboard keeps the current month open and asks the player to review their choices.
 
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).

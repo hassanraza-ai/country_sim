@@ -30,6 +30,8 @@ func _run() -> void:
         return
     if not await verify_cabinet(dashboard):
         return
+    if not await verify_diplomatic_booking(dashboard):
+        return
 
     var overview: Label = dashboard.get_node("%Overview")
     var report: Label = dashboard.get_node("%Report")
@@ -645,6 +647,46 @@ func verify_cabinet(dashboard: Control) -> bool:
     if not ("Audit procurement · 0.30 net savings" in report.text and "+6% capacity this month" in report.text
             and "Ministerial actions  0.08" in accounts.text and "0 of 7 committed" in cabinet_budget.text):
         fail("The ministerial results did not appear in the report and accounts or reset for the next month.")
+        return false
+    (dashboard.get_node("%Restart") as Button).pressed.emit()
+    return true
+
+
+func verify_diplomatic_booking(dashboard: Control) -> bool:
+    var screens: TabContainer = dashboard.get_node("%Screens")
+    var foreign: Control = dashboard.get_node("%Foreign")
+    var month: OptionButton = foreign.get_node("%DiplomaticMonth")
+    var book: Button = foreign.get_node("%ScheduleDiplomacy")
+    var queued: Label = foreign.get_node("%DiplomacyQueue")
+    var dispatch: Label = foreign.get_node("%DiplomaticDispatch")
+    var budget: Label = dashboard.get_node("%BudgetGovernance")
+    screens.current_tab = screens.get_tab_idx_from_control(foreign)
+    await get_tree().process_frame
+    if not month.is_visible_in_tree() or not "February 2025" in month.text or book.disabled:
+        fail("Diplomacy did not offer the next month for a booking.")
+        return false
+    book.pressed.emit()
+    if not ("Northshore · State visit" in month.text and "0 of 7 committed" in budget.text):
+        fail("Booking a visit did not leave this month's budget free.")
+        return false
+
+    (dashboard.get_node("%Save") as Button).pressed.emit()
+    (dashboard.get_node("%Restart") as Button).pressed.emit()
+    (dashboard.get_node("%Load") as Button).pressed.emit()
+    if not "Northshore · State visit" in month.text:
+        fail("Loading did not restore the booked visit.")
+        return false
+
+    var end_month: Button = dashboard.get_node("%EndMonth")
+    await resolve_turn(end_month)
+    if not ("Due this month · Northshore · State visit" in queued.text and "1 of 7 committed" in budget.text):
+        fail("The visit did not enter February's decision or reserve its capacity.")
+        return false
+
+    await resolve_turn(end_month)
+    if not ("February · Northshore · State visit" in dispatch.text and "State visit concluded" in dispatch.text
+            and "0 of 7 committed" in budget.text):
+        fail("The booked visit did not settle in February or clear its commitment for March.")
         return false
     (dashboard.get_node("%Restart") as Button).pressed.emit()
     return true

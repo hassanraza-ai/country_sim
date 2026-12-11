@@ -16,6 +16,11 @@ public partial class DiplomacyPanel : ScrollContainer
     private Label dispatch = null!;
     private Button queue = null!;
     private Button clear = null!;
+    private Control schedule = null!;
+    private OptionButton scheduleMonth = null!;
+    private Button book = null!;
+    private Button cancelBooking = null!;
+    private Label bookingStatus = null!;
 
     public DiplomaticOrder? PendingOrder { get; private set; }
     public event Action? PendingOrderChanged;
@@ -32,9 +37,17 @@ public partial class DiplomacyPanel : ScrollContainer
         dispatch = GetNode<Label>("%DiplomaticDispatch");
         queue = GetNode<Button>("%QueueDiplomacy");
         clear = GetNode<Button>("%ClearDiplomacy");
+        schedule = GetNode<Control>("%DiplomaticSchedule");
+        scheduleMonth = GetNode<OptionButton>("%DiplomaticMonth");
+        book = GetNode<Button>("%ScheduleDiplomacy");
+        cancelBooking = GetNode<Button>("%CancelScheduledDiplomacy");
+        bookingStatus = GetNode<Label>("%DiplomaticBookingStatus");
         partner.ItemSelected += _ => ShowSelection();
         action.ItemSelected += _ => ShowSelection();
         agreement.ItemSelected += _ => ShowSelection();
+        scheduleMonth.ItemSelected += _ => ShowBookingControls();
+        book.Pressed += BookSelectedOrder;
+        cancelBooking.Pressed += CancelBooking;
         queue.Pressed += () =>
         {
             var selected = SelectedOrder();
@@ -60,7 +73,8 @@ public partial class DiplomacyPanel : ScrollContainer
         if (campaign.World.Diplomacy is not { } state)
             return;
 
-        int target = pending?.Target.Value ?? partner.GetSelectedId();
+        var choice = pending ?? campaign.DiplomaticOrderDue;
+        int target = choice?.Target.Value ?? partner.GetSelectedId();
         partner.Clear();
         foreach (var bilateral in state.Relations)
             partner.AddItem(PartnerName(bilateral.Partner), bilateral.Partner.Value);
@@ -69,13 +83,14 @@ public partial class DiplomacyPanel : ScrollContainer
         action.Clear();
         foreach (var item in campaign.DiplomaticActions)
             action.AddItem(item.Name, (int)item.Id);
-        action.Select(pending is { } saved ? action.GetItemIndex((int)saved.Action) : 0);
+        action.Select(choice is { } saved ? action.GetItemIndex((int)saved.Action) : 0);
 
         agreement.Clear();
         agreement.AddItem("Talks only", (int)AgreementKind.None);
         foreach (var item in campaign.DiplomaticAgreements)
             agreement.AddItem(item.Name, (int)item.Id);
-        agreement.Select(agreement.GetItemIndex((int)(pending?.Agreement ?? AgreementKind.None)));
+        agreement.Select(agreement.GetItemIndex((int)(choice?.Agreement ?? AgreementKind.None)));
+        RefreshSchedule();
         ShowSelection();
     }
 
@@ -124,7 +139,14 @@ public partial class DiplomacyPanel : ScrollContainer
             preview.Text += $"\n{governance.Diplomacy.PoliticalCapital} political capital · {governance.Diplomacy.AdministrativeCapacity} administrative capacity";
 
         queue.Disabled = forecast.BlockedReason is not null;
-        queueStatus.Text = PendingOrder is { } pending ? $"Queued · {DescribeOrder(pending)}" : "One diplomatic order may be queued each turn.";
+        var due = campaign.DiplomaticOrderDue;
+        queue.Text = due is null ? "Queue order" : "Use this order this month";
+        clear.Text = due is null ? "Clear order" : "Use booked order";
+        queueStatus.Text = PendingOrder is { } pending ? $"Queued · {DescribeOrder(pending)}" :
+            due is { } scheduled ? $"Due this month · {DescribeOrder(scheduled)}" : "One diplomatic order may be queued each turn.";
+        if (PendingOrder is null && due is { } booked && campaign.PreviewDiplomacy(booked).BlockedReason is { } blocked)
+            queueStatus.Text += $"\n{blocked} Replace or cancel the booking.";
+        ShowBookingControls();
         var termsList = state.Agreements.Where(item => item.Partner is null || item.Partner == selected.Target).Select(item =>
         {
             string name = campaign.DiplomaticAgreements.Single(terms => terms.Id == item.Kind).Name;
@@ -137,6 +159,61 @@ public partial class DiplomacyPanel : ScrollContainer
         dispatch.Visible = state.LastDispatch is not null;
         if (state.LastDispatch is { } last)
             dispatch.Text = $"{last.Month:MMMM} · {DescribeOrder(last.Order)}\n{last.Result}";
+    }
+
+    private void RefreshSchedule(DateOnly? selected = null)
+    {
+        var calendar = campaign.World.Calendar;
+        bool due = campaign.DiplomaticOrderDue is not null;
+        schedule.Visible = campaign.SupportsDiplomaticSchedule && !calendar.IsComplete && (due || calendar.MonthsRemaining > 1);
+        if (!schedule.Visible)
+            return;
+
+        scheduleMonth.Clear();
+        for (int offset = due ? 0 : 1; offset < calendar.MonthsRemaining; offset++)
+        {
+            var month = calendar.Month.AddMonths(offset);
+            var booking = campaign.GetScheduledDiplomacy(month);
+            string label = booking is null ? $"{month:MMMM yyyy}" : $"{month:MMMM yyyy} · {DescribeOrder(booking.Order)}";
+            scheduleMonth.AddItem(label, month.DayNumber);
+        }
+        scheduleMonth.Select(selected is { } date ? Math.Max(0, scheduleMonth.GetItemIndex(date.DayNumber)) : 0);
+    }
+
+    private DateOnly SelectedBookingMonth => DateOnly.FromDayNumber(scheduleMonth.GetSelectedId());
+
+    private void ShowBookingControls()
+    {
+        if (!schedule.Visible)
+            return;
+
+        var month = SelectedBookingMonth;
+        var booking = campaign.GetScheduledDiplomacy(month);
+        bool due = month == campaign.World.Calendar.Month;
+        string? blocked = due ? null : campaign.DiplomacyBookingBlockedReason(month, SelectedOrder());
+        book.Visible = !due;
+        book.Disabled = blocked is not null;
+        book.Text = booking is null ? "Schedule order" : "Replace booking";
+        cancelBooking.Visible = booking is not null;
+        bookingStatus.Text = blocked ?? "";
+        bookingStatus.Visible = blocked is not null;
+    }
+
+    private void BookSelectedOrder()
+    {
+        var month = SelectedBookingMonth;
+        campaign.ScheduleDiplomacy(month, SelectedOrder());
+        RefreshSchedule(month);
+        ShowSelection();
+    }
+
+    private void CancelBooking()
+    {
+        var month = SelectedBookingMonth;
+        campaign.CancelScheduledDiplomacy(month);
+        RefreshSchedule(month);
+        ShowSelection();
+        PendingOrderChanged?.Invoke();
     }
 
     private string PartnerName(CountryId id) => campaign.World.GetCountry(id).Name;

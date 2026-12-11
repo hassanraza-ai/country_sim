@@ -81,7 +81,8 @@ public sealed class Campaign
     internal const byte GovernanceRulesVersion = 15;
     internal const byte ProgramScheduleRulesVersion = 16;
     internal const byte CabinetRulesVersion = 17;
-    internal const byte CurrentRulesVersion = CabinetRulesVersion;
+    internal const byte DiplomaticScheduleRulesVersion = 18;
+    internal const byte CurrentRulesVersion = DiplomaticScheduleRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
@@ -94,7 +95,7 @@ public sealed class Campaign
     private readonly List<CampaignDecision> resolvedDecisions = [];
 
     private sealed record PreparedDecisions(
-        PolicyDefinition? Program, EventTurn? Events, DiplomacyTurn? Diplomacy,
+        CampaignDecision Decision, PolicyDefinition? Program, EventTurn? Events, DiplomacyTurn? Diplomacy,
         ConflictSnapshot? Conflict, CampaignSpending Spending, GovernancePreview? Governance,
         ImmutableArray<MinisterialTaskResult> MinisterialTasks);
 
@@ -133,6 +134,8 @@ public sealed class Campaign
             openingWorld = openingWorld with { Governance = governanceRules.Open() };
         if (SupportsProgramSchedule)
             openingWorld = openingWorld with { ProgramSchedule = [] };
+        if (SupportsDiplomaticSchedule)
+            openingWorld = openingWorld with { DiplomaticSchedule = [] };
         if (restored is not null)
         {
             WorldSaveValidation.Validate(restored, openingWorld, balanceRules.Ai);
@@ -144,6 +147,7 @@ public sealed class Campaign
             if (restored.Events is { } events)
                 eventCatalog.ValidateState(events, restored.Calendar);
             ValidateProgramSchedule(restored);
+            ValidateDiplomaticSchedule(restored);
             if (restored.PlayerCountry.Systems?.LastReport is { } report &&
                 (report.PolicyId != 0 && !Policies.Any(item => item.Id == report.PolicyId && item.Spending == report.PolicySpending) ||
                  report.PolicyId == 0 && report.PolicySpending != 0))
@@ -193,6 +197,8 @@ public sealed class Campaign
     public bool HasElectionCampaign => electionRules is not null;
     public ImmutableArray<DiplomaticActionDefinition> DiplomaticActions => diplomacyRules?.Actions ?? [];
     public ImmutableArray<AgreementDefinition> DiplomaticAgreements => diplomacyRules?.Agreements ?? [];
+    public bool SupportsDiplomaticSchedule => RulesVersion >= DiplomaticScheduleRulesVersion;
+    public DiplomaticOrder? DiplomaticOrderDue => GetScheduledDiplomacy(World.Calendar.Month)?.Order;
     public bool CanCampaign => CampaignOpen(World.Calendar.MonthsResolved);
     public ImmutableArray<CampaignActionDefinition> CampaignActions => electionRules?.Actions ?? [];
     public int CampaignCredits => (electionRules?.Credits ?? 0) - resolvedDecisions.Sum(decision => OutreachCost(decision.Outreach));
@@ -238,11 +244,58 @@ public sealed class Campaign
             throw new InvalidDataException("The saved program schedule is invalid.");
     }
 
+    public ScheduledDiplomaticOrder? GetScheduledDiplomacy(DateOnly month) => SupportsDiplomaticSchedule
+        ? World.DiplomaticSchedule.FirstOrDefault(booking => booking.Month == month)
+        : null;
+
+    public string? DiplomacyBookingBlockedReason(DateOnly month, DiplomaticOrder order)
+    {
+        var calendar = World.Calendar;
+        if (!SupportsDiplomaticSchedule || diplomacyRules is null)
+            return "Diplomatic scheduling is unavailable in this campaign.";
+        if (month.Day != 1 || month <= calendar.Month || month >= calendar.MonthAfterCampaign)
+            return "Choose a future month within this campaign.";
+
+        return diplomacyRules.BookingBlockedReason(month, MonthsUntil(month, calendar.MonthAfterCampaign), order);
+    }
+
+    public void ScheduleDiplomacy(DateOnly month, DiplomaticOrder order)
+    {
+        if (DiplomacyBookingBlockedReason(month, order) is { } blocked)
+            throw new ArgumentException(blocked, nameof(order));
+
+        var schedule = World.DiplomaticSchedule.RemoveAll(booking => booking.Month == month).Add(new(month, order));
+        Publish(World with { DiplomaticSchedule = schedule.Sort((left, right) => left.Month.CompareTo(right.Month)) });
+    }
+
+    public void CancelScheduledDiplomacy(DateOnly month)
+    {
+        var scheduled = GetScheduledDiplomacy(month) ??
+            throw new ArgumentOutOfRangeException(nameof(month), "There is no diplomatic order scheduled for this month.");
+        Publish(World with { DiplomaticSchedule = World.DiplomaticSchedule.Remove(scheduled) });
+    }
+
+    private void ValidateDiplomaticSchedule(WorldSnapshot world)
+    {
+        var schedule = world.DiplomaticSchedule;
+        var calendar = world.Calendar;
+        DateOnly end = calendar.MonthAfterCampaign;
+        if (schedule.IsDefault == SupportsDiplomaticSchedule || !schedule.IsDefault &&
+            (schedule.Any(booking => booking is null || booking.Month.Day != 1 || booking.Month < calendar.Month ||
+                booking.Month >= end || diplomacyRules!.BookingBlockedReason(booking.Month,
+                    MonthsUntil(booking.Month, end), booking.Order) is not null) ||
+             !schedule.Select(booking => booking.Month).SequenceEqual(schedule.Select(booking => booking.Month).Distinct().Order())))
+            throw new InvalidDataException("The saved diplomatic schedule is invalid.");
+    }
+
+    private static int MonthsUntil(DateOnly month, DateOnly end) => (end.Year - month.Year) * 12 + end.Month - month.Month;
+
     internal void ValidatePendingDecision(CampaignDecision decision) =>
-        ValidateDecision(decision, includeBooking: decision.Diplomacy is not null ||
+        ValidateDecision(decision, includeBooking: decision.PolicyId != 0 || decision.Diplomacy is not null ||
             decision.Conflict != ConflictOrder.Hold || decision.Ministers != default);
 
-    private (PolicyDefinition? Program, GovernancePreview? Governance, ImmutableArray<MinisterialTaskResult> MinisterialTasks) ValidateDecision(
+    private (CampaignDecision Decision, PolicyDefinition? Program, GovernancePreview? Governance,
+        ImmutableArray<MinisterialTaskResult> MinisterialTasks) ValidateDecision(
         CampaignDecision decision, bool includeBooking = true)
     {
         if (!Enum.IsDefined(decision.Tax) || !Enum.IsDefined(decision.Tariff) ||
@@ -252,20 +305,23 @@ public sealed class Campaign
 
         eventCatalog.ValidateResponse(World.Events, decision.Event);
         ValidateOutreach(decision.Outreach);
-        ValidateDiplomacy(decision.Diplomacy);
+        var diplomacy = decision.Diplomacy ?? (includeBooking ? DiplomaticOrderDue : null);
+        ValidateDiplomacy(diplomacy, fromBooking: decision.Diplomacy is null);
         if (World.Calendar.IsComplete && decision.Ministers != default)
             throw new ArgumentException("The campaign is complete.", nameof(decision));
         var tasks = PreviewMinisterialTasks(decision.Ministers);
         var program = decision.PolicyId == 0 ? (includeBooking ? ProgramDue : null) : FindProgram(decision.PolicyId)
             ?? throw new ArgumentOutOfRangeException(nameof(decision), "Unknown policy.");
+        decision = decision with { PolicyId = program?.Id ?? 0, Diplomacy = diplomacy };
         var governance = PreviewGovernance(decision, program, tasks);
         if (governance?.BlockedReason is { } reason)
             throw new GovernanceBudgetException(reason);
-        return (program, governance, tasks);
+        return (decision, program, governance, tasks);
     }
 
     public GovernancePreview? PreviewGovernance(CampaignDecision decision) =>
-        PreviewGovernance(decision, decision.PolicyId == 0 ? ProgramDue : FindProgram(decision.PolicyId),
+        PreviewGovernance(decision with { Diplomacy = decision.Diplomacy ?? DiplomaticOrderDue },
+            decision.PolicyId == 0 ? ProgramDue : FindProgram(decision.PolicyId),
             PreviewMinisterialTasks(decision.Ministers));
 
     public ImmutableArray<MinisterialTaskResult> PreviewMinisterialTasks(MinisterialOrders orders)
@@ -311,10 +367,13 @@ public sealed class Campaign
             : [.. adjustments.Where(effect => effect.CapacityChange != 0).Select(effect => effect with { DemandChange = 0 })];
     }
 
-    private void ValidateDiplomacy(DiplomaticOrder? order)
+    private void ValidateDiplomacy(DiplomaticOrder? order, bool fromBooking)
     {
-        if (order is { } selected && PreviewDiplomacy(selected).BlockedReason is { } reason)
-            throw new ArgumentException(reason, nameof(order));
+        if (order is not { } selected || PreviewDiplomacy(selected).BlockedReason is not { } reason)
+            return;
+        if (fromBooking)
+            throw new ScheduledDiplomacyException($"Scheduled diplomatic order blocked. {reason}");
+        throw new ArgumentException(reason, nameof(order));
     }
 
     public WorldSnapshot CompleteGovernment(int chosenPartner)
@@ -357,10 +416,10 @@ public sealed class Campaign
         if (calendar.IsComplete)
             throw new InvalidOperationException("This campaign is complete.");
 
-        var (program, governance, tasks) = ValidateDecision(decision);
+        var (effective, program, governance, tasks) = ValidateDecision(decision);
         var eventTurn = before.Events is { } events ? eventCatalog.Begin(events, calendar, decision.Event) : null;
         var diplomaticTurn = diplomacyRules?.Resolve(before.Diplomacy!, calendar.Month,
-            calendar.MonthsRemaining, decision.Diplomacy);
+            calendar.MonthsRemaining, effective.Diplomacy);
         var conflict = before.PlayerCountry.Systems!.Conflict is { } theater
             ? Conflict.Advance(scenario.Conflict, theater, calendar, decision.Conflict, balanceRules.Conflict,
                 diplomaticTurn?.HasPact(theater.RivalId) == true)
@@ -368,7 +427,7 @@ public sealed class Campaign
         double supplies = conflict?.LastReport is { } conflictReport && conflictReport.Month == calendar.Month
             ? conflictReport.Cost
             : 0;
-        return new(program, eventTurn, diplomaticTurn, conflict, new CampaignSpending(scenario.MonthlySpending,
+        return new(effective, program, eventTurn, diplomaticTurn, conflict, new CampaignSpending(scenario.MonthlySpending,
             program?.Spending ?? 0, diplomaticTurn?.Spending ?? 0, eventTurn?.Spending ?? 0, supplies,
             MinisterialSpending(tasks)), governance, tasks);
     }
@@ -378,8 +437,8 @@ public sealed class Campaign
         var before = World;
         var calendar = before.Calendar;
         var nextCalendar = calendar.Advance();
-        var (program, eventTurn, diplomaticTurn, conflict, spending, governance, tasks) = PrepareDecisions(before, decision);
-        decision = decision with { PolicyId = program?.Id ?? 0 };
+        var (effective, program, eventTurn, diplomaticTurn, conflict, spending, governance, tasks) = PrepareDecisions(before, decision);
+        decision = effective;
         double taxRate = IncomeTaxRate(decision.Tax);
         var country = before.PlayerCountry;
         var systems = country.Systems!;
@@ -441,6 +500,9 @@ public sealed class Campaign
             Governance = governanceRules?.Settle(governance!, politics!.NationalApproval),
             ProgramSchedule = SupportsProgramSchedule
                 ? before.ProgramSchedule.Remove(ScheduledProgramFor(calendar.Month))
+                : default,
+            DiplomaticSchedule = SupportsDiplomaticSchedule
+                ? before.DiplomaticSchedule.RemoveAll(booking => booking.Month == calendar.Month)
                 : default,
         };
         var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld);

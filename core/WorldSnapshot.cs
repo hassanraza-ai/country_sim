@@ -57,7 +57,8 @@ public sealed record WorldSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GovernmentTransition? Government = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DiplomacySnapshot? Diplomacy = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GovernanceSnapshot? Governance = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ScheduledProgram> ProgramSchedule = default)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ScheduledProgram> ProgramSchedule = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ScheduledDiplomaticOrder> DiplomaticSchedule = default)
 {
     [JsonIgnore]
     public CountrySnapshot PlayerCountry => Countries.Single(country => country.Id == PlayerCountryId);
