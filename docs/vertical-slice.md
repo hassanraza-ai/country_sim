@@ -50,4 +50,6 @@ The three numbered manual slots can be renamed from Saves. Names persist separat
 
 Turn refreshes reuse the province map and world pickers while their lists are unchanged. The selected country's dossier updates with the new economy or government. Loading an older campaign with a smaller roster rebuilds the controls.
 
+Use the map's zoom buttons, the mouse wheel, or a two-finger pinch to change the view. Drag a zoomed map to inspect another province, and use Fit map to return to the full view. Province taps and the province picker use the same selection in every map mode.
+
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).

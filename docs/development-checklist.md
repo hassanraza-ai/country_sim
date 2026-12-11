@@ -184,6 +184,7 @@ Sources [Content, data and events](10-content-data-and-events.md) · [Data schem
 - [ ] **U01** Implement responsive navigation, home map, nation and world dashboards, readable chart system, metric explanations, and the phased resolution presentation.
 - [ ] **U02** Implement the economy, politics, military, diplomacy, society, environment, decisions and inbox screens, including comparison and detail views.
 - [ ] **U03** Implement scalable map geometry and LOD, map modes, camera input, labels, province selection, synthetic and real map comparisons, and tablet layouts.
+  - [x] Zoom, pan, and reset the existing province map. Keep province selection and hit testing aligned after moving the camera. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718369343) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718373201)
 - [ ] **U04** Implement tutorial, first-session scenarios and progressive onboarding, help, in-game glossary, news, accessibility onboarding, and advisor.
 - [ ] **U05** Implement and test typography, scaled text, contrast, color-independent encodings, touch targets, screen-reader semantics, motion and audio options, localization expansion, gestures, notches, and back navigation.
 - [ ] **U06** Deliver the art and audio system, ambient tracks and cues, assets and attribution, and device-appropriate memory and performance.

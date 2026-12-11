@@ -142,6 +142,9 @@ public partial class Dashboard : Control
             electionPanel.ShowSaveStatus(saveStatus.Text);
         };
         provinceMap = GetNode<ProvinceMap>("%ProvinceMap");
+        GetNode<Button>("%ZoomMapIn").Pressed += () => provinceMap.ZoomBy(1.25f);
+        GetNode<Button>("%ZoomMapOut").Pressed += () => provinceMap.ZoomBy(0.8f);
+        GetNode<Button>("%FitMap").Pressed += provinceMap.ResetView;
         mapLegend = GetNode<Label>("%MapLegend");
         budgetSummary = GetNode<Label>("%BudgetSummary");
         previewSpending = GetNode<Button>("%PreviewSpending");

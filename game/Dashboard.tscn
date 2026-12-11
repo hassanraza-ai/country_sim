@@ -131,10 +131,43 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
-[node name="ProvinceMap" type="Control" parent="Margin/Shell/Screens/Map/Padding/Content"]
+[node name="MapZoom" type="HBoxContainer" parent="Margin/Shell/Screens/Map/Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ZoomMapOut" type="Button" parent="Margin/Shell/Screens/Map/Padding/Content/MapZoom"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 264)
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
+text = "Zoom out"
+
+[node name="FitMap" type="Button" parent="Margin/Shell/Screens/Map/Padding/Content/MapZoom"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
+text = "Fit map"
+
+[node name="ZoomMapIn" type="Button" parent="Margin/Shell/Screens/Map/Padding/Content/MapZoom"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
+text = "Zoom in"
+
+[node name="MapViewport" type="Control" parent="Margin/Shell/Screens/Map/Padding/Content"]
+clip_contents = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 232)
+mouse_filter = 2
+
+[node name="ProvinceMap" type="Control" parent="Margin/Shell/Screens/Map/Padding/Content/MapViewport"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 0
 script = ExtResource("2")
 
