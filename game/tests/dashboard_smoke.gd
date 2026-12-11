@@ -996,6 +996,14 @@ func verify_autosaves(dashboard: Control, post_overview: String, pre_overview: S
     if not "March 2025" in picker.get_item_text(2) or not "February 2025" in picker.get_item_text(3):
         fail("Manual save slots did not retain independent campaigns.")
         return false
+    var slot_name: LineEdit = panel.get_node("%SlotName")
+    slot_name.text = "Budget review"
+    (panel.get_node("%ApplySlotName") as Button).pressed.emit()
+    (panel.get_node("%CloseSaves") as Button).pressed.emit()
+    open_saves.pressed.emit()
+    if not "Budget review · February 2025" in picker.get_item_text(3):
+        fail("Reopening Saves did not restore the renamed slot and its saved date.")
+        return false
     (panel.get_node("%CloseSaves") as Button).pressed.emit()
     (dashboard.get_node("%EndMonth") as Button).pressed.emit()
     await Signal(dashboard, &"TurnFinished")
