@@ -137,7 +137,8 @@ public sealed class Campaign
     internal const byte CapacityInvestmentRulesVersion = 33;
     internal const byte LaborParticipationRulesVersion = 34;
     internal const byte IndustrialImportsRulesVersion = 35;
-    internal const byte CurrentRulesVersion = IndustrialImportsRulesVersion;
+    internal const byte BankCapitalRulesVersion = 36;
+    internal const byte CurrentRulesVersion = BankCapitalRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -284,7 +285,8 @@ public sealed class Campaign
 
     private BankingReport? SettleBanking(CountrySystems opening, MonetaryReport? monetary) =>
         RulesVersion >= BankingRulesVersion && monetary is not null
-            ? BankingRules.V1.Settle(opening.LastReport?.Banking, monetary.OpeningRate, MonetaryRules.V1.NeutralRate)
+            ? BankingRules.V1.Settle(opening.LastReport?.Banking, monetary.OpeningRate, MonetaryRules.V1.NeutralRate,
+                RulesVersion >= BankCapitalRulesVersion ? BankCapitalRules.V1 : null, opening.Economy!.UnemploymentRate)
             : null;
 
     public ForeignEconomicPolicy? GetForeignEconomicPolicy(CountryId countryId) =>

@@ -1,0 +1,9 @@
+{
+    "version": 1,
+    "openingEquity": 4.4,
+    "minimumRatio": 0.1,
+    "retainedEarningsRate": 0.0015,
+    "unemploymentThreshold": 0.08,
+    "unemploymentLossSensitivity": 0.09,
+    "rateLossSensitivity": 0.06
+}

@@ -184,9 +184,13 @@ internal static class CampaignMetrics
 
         readings.Add(new(MetricId.BankDeposits, current.Deposits, openingDeposits,
             [new("Net deposit inflow", current.DepositChange)]));
-        readings.Add(new(MetricId.BankLoans, current.Loans, openingLoans,
-            [new("Desired net lending", current.LoanChange + current.CreditRestricted),
-                new("Lending limit", -current.CreditRestricted)]));
+        double losses = current.Capital?.LoanLosses ?? 0;
+        ImmutableArray<MetricContributor> lending =
+            [new("Desired net lending", current.LoanChange + current.CreditRestricted + losses),
+                new("Lending limit", -current.CreditRestricted)];
+        if (losses > 0)
+            lending = lending.Add(new("Loan write-offs", -losses));
+        readings.Add(new(MetricId.BankLoans, current.Loans, openingLoans, lending));
         double ratioAfterLending = current.Loans / openingDeposits * 100;
         double closingRatio = current.LoanToDepositRatio * 100;
         readings.Add(new(MetricId.LoanToDepositRatio, closingRatio, openingRatio,

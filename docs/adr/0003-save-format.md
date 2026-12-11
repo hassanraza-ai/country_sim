@@ -57,3 +57,5 @@ Version 33 stores restored capacity in The Green Transition’s sector snapshots
 Version 34 stores The Green Transition’s labor-force participation, working-age population, and labor-force size. The replay checks participation against the previous month, the selected program, and settled unemployment. Earlier versions keep the fixed labor force.
 
 Version 35 records how much of each trade flow and industrial inventory came from imported inputs. The reader verifies the saved trade and production records against replay. Earlier versions retain their original import markets.
+
+Version 36 records bank equity, retained earnings, loan losses, and the regulatory lending constraint. The reader reconstructs them from opening balances, unemployment, and the policy rate. Earlier campaigns keep their original banking rules.
