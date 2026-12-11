@@ -56,7 +56,7 @@ internal sealed class ReadingSize
             if (percent == 100 && !hasOverride)
                 label.RemoveThemeFontSizeOverride("font_size");
             else
-                label.AddThemeFontSizeOverride("font_size", (int)Math.Round(originalSize * percent / 100.0));
+                label.AddThemeFontSizeOverride("font_size", (int)Math.Round(originalSize * percent / 100.0, MidpointRounding.AwayFromZero));
         }
     }
 }
