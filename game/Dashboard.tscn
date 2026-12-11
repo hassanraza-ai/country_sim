@@ -535,6 +535,18 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 14
 text = "Lower tariffs ease domestic shortages. Higher tariffs collect more duty on each import."
 
+[node name="PreviewTrade" type="Button" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+text = "Preview trade"
+
+[node name="TradePreview" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="ConflictHeading" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
 layout_mode = 2
 autowrap_mode = 2

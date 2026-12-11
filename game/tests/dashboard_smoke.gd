@@ -296,6 +296,16 @@ func _run() -> void:
     if screens.current_tab != 3 or not policy.is_visible_in_tree():
         fail("The budget screen could not navigate to the policy list.")
         return
+    (dashboard.get_node("%PreviewTrade") as Button).pressed.emit()
+    var trade_preview: Label = dashboard.get_node("%TradePreview")
+    if not trade_preview.visible or not ("February trade forecast" in trade_preview.text
+            and "Unmet domestic demand" in trade_preview.text and "Imports" in trade_preview.text):
+        fail("The trade forecast omitted projected flows and shortages for the current month.")
+        return
+    tariff.item_selected.emit(tariff.selected)
+    if trade_preview.visible:
+        fail("Selecting a tariff left a stale trade forecast visible.")
+        return
     var programs: OptionButton = dashboard.get_node("%ProgramPicker")
     var program_details: Label = dashboard.get_node("%ProgramDetails")
     var selectable_programs := 0
