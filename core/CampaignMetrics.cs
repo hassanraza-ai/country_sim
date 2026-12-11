@@ -64,7 +64,7 @@ internal static class CampaignMetrics
             readings.Add(new(MetricId.MonthlyOutput, current.MonthlyOutput, previous?.MonthlyOutput, contributions));
         }
 
-        if (current.Economy is { } transitionEconomy && scenario.Id == GreenTransitionRules.V1.Id)
+        if (current.Economy is { } transitionEconomy && scenario.Id == GreenTransitionRules.ScenarioId)
             AddTransitionMetrics(readings, scenario.Economy, transitionEconomy, previous?.Economy);
 
         if (current.Politics is { } politics)

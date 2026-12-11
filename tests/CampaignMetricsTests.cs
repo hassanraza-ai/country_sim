@@ -29,7 +29,9 @@ public sealed class CampaignMetricsTests
             var metrics = campaign.MetricHistory[^1];
             Assert.Equal(new DateOnly(2025, turn + 1, 1), metrics.Month);
             Assert.False(metrics.IsOpening);
-            Assert.Equal(Enum.GetValues<MetricId>(), metrics.Readings.Select(reading => reading.Id));
+            Assert.Equal(10, metrics.Readings.Length);
+            Assert.Null(metrics.Find(MetricId.DomesticUtilityCoverage));
+            Assert.Null(metrics.Find(MetricId.NonExtractionOutputGrowth));
             Assert.Equal(after.MonthlyOutput, metrics.Find(MetricId.MonthlyOutput)!.Value);
             Assert.Equal(after.Economy!.EmploymentThousands, metrics.Find(MetricId.Employment)!.Value);
             Assert.Equal(after.Economy.UnemploymentRate * 100, metrics.Find(MetricId.Unemployment)!.Value);
