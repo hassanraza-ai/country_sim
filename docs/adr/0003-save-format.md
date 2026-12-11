@@ -61,3 +61,5 @@ Version 35 records how much of each trade flow and industrial inventory came fro
 Version 36 records bank equity, retained earnings, loan losses, and the regulatory lending constraint. The reader reconstructs them from opening balances, unemployment, and the policy rate. Earlier campaigns keep their original banking rules.
 
 Version 37 stores qualified workers and the amount of output they can support. Replay checks the next month’s skills pool against settled training and attrition. Earlier versions keep the original labor allocation.
+
+Version 38 saves extraction reserves with the opening reserve, amount mined, and whether reserves constrained output. Replay checks exhaustion and settled extraction. Earlier versions retain their original extraction rules.

@@ -198,6 +198,7 @@ Sources [Diplomacy and intelligence](07-diplomacy-and-intelligence.md) · [War](
 ## R. Environment and resources
 
 - [ ] **R01** Implement energy sources, generation and grid capacity, fuel trade and shortages, resource reserves, extraction, depletion, and price feedback.
+  - [x] Track finite extraction reserves in The Green Transition. Reconcile depletion with actual production, show when reserves cap extraction, and restore remaining reserves from saves. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48786369900) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48786371262)
 - [ ] **R02** Implement agricultural yields, food supply, water use and stress, pollution, emissions, sector exposure, land constraints, and resource conflicts through the economic model.
 - [ ] **R03** Implement climate indicators, model uncertainty, mitigation, adaptation, disasters, warnings, temporary shocks, recovery, and cascading effects.
 - [ ] **R04** Implement environmental policies, carbon and energy levers, resource and risk maps, historical charts, events, and balance and attribution checks.

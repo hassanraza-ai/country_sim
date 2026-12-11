@@ -111,6 +111,8 @@ The Green Transition clears industrial inputs from stock carried over from the p
 
 When local stock falls short, factories can import materials using up to 25% of foreign supply available on each route. The normal tariff and diplomatic restrictions apply. Stock imported for industry goes into production or inventory, and any unused share of foreign supply stays available to the consumer market. [Industrial import balance values](../data/balance/industrial-imports-v1.json)
 
+Extraction in The Green Transition starts with 68 modeled units underground. Each unit produced uses one unit of reserves. The Nation screen shows what remains and whether depletion is limiting output. Material already extracted and placed in industrial stock remains available. [Extraction balance values](../data/balance/extraction-reserves-v1.json)
+
 ### 3.3 Capacity and utilization
 ```
 capacity = capitalStock * capacityPerUnitCapital * infrastructureQuality

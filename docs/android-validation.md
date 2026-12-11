@@ -90,7 +90,7 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-The signed ARM64 build for commit `77b2fd4` includes the trade forecast, industrial stocks, credit, wages, and core inflation. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48783443448/artifacts/16522198951)
+The signed ARM64 build for commit `5c4ad5f` includes industrial imports, capacity investment, labor participation, bank capital, and the earlier banking and trade improvements. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48786224329/artifacts/16523197265)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 
