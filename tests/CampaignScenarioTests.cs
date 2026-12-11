@@ -82,13 +82,13 @@ public sealed class CampaignScenarioTests
         Assert.Equal(opening.PublicDebt * quote.AnnualRate / 12, forecast.Spending.DebtService, 6);
         var report = current.EndMonth(draft).LastReport!;
         Assert.Equal(quote, report.DebtPricing);
-        var month = current.MetricHistory[^1];
-        var rate = month.Find(MetricId.AnnualDebtInterestRate)!;
+        var metrics = current.MetricHistory[^1];
+        var rate = metrics.Find(MetricId.AnnualDebtInterestRate)!;
         Assert.Equal(quote.AnnualRate * 100, rate.Value);
         Assert.Equal(MetricConfidence.Reconciled, rate.Provenance.Confidence);
         Assert.Contains(rate.Contributors, contributor =>
             contributor.Name == "Debt risk premium" && contributor.Amount == quote.AnnualRiskPremium * 100);
-        var balance = month.Find(MetricId.PrimaryBalance)!;
+        var balance = metrics.Find(MetricId.PrimaryBalance)!;
         Assert.Equal(report.PrimaryBalance, balance.Value);
         Assert.Equal(MetricConfidence.Reconciled, balance.Provenance.Confidence);
         Assert.DoesNotContain(balance.Contributors, contributor => contributor.Name == "Debt service");
