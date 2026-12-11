@@ -14,8 +14,7 @@ func _run() -> void:
     use_android_taps = ProjectSettings.get_setting("application/config/android_touch_check", false)
     var dashboard: Control = load("res://Dashboard.tscn").instantiate()
     add_child(dashboard)
-    await get_tree().process_frame
-    await get_tree().process_frame
+    await wait_for_layout()
 
     if OS.get_name() == "Android" and FileAccess.file_exists(ANDROID_RELAUNCH_MARKER):
         var panel: Control = dashboard.get_node("%SavePanel")
@@ -66,8 +65,7 @@ func _run() -> void:
     var metric_value: Label = metrics.get_node("%MetricValue")
     var metric_contributors: Label = metrics.get_node("%ContributorNames")
     var opening_output := metric_value.text
-    await get_tree().process_frame
-    await get_tree().process_frame
+    await wait_for_layout()
     if not await verify_opening_controls(dashboard):
         return
     policy.add_item("Unavailable tax policy", 99)
@@ -168,7 +166,7 @@ func _run() -> void:
     var diplomatic_preview: Label = foreign.get_node("%DiplomaticPreview")
     var queue_order: Button = foreign.get_node("%QueueDiplomacy")
     screens.current_tab = screens.get_tab_idx_from_control(foreign)
-    await get_tree().process_frame
+    await wait_for_layout()
     if not foreign.is_visible_in_tree() or diplomatic_action.item_count != 5 or treaty.item_count != 5:
         fail("Diplomacy did not list the five actions and four agreements.")
         return
@@ -196,7 +194,7 @@ func _run() -> void:
         fail("Settling January did not expose a link to its outcomes.")
         return
     latest_report.pressed.emit()
-    await get_tree().process_frame
+    await wait_for_layout()
     if not report.is_visible_in_tree():
         fail("The January report link did not open the monthly report.")
         return
@@ -215,7 +213,7 @@ func _run() -> void:
         return
 
     screens.current_tab = 2
-    await get_tree().process_frame
+    await wait_for_layout()
     var budget: Label = dashboard.get_node("%BudgetSummary")
     if not budget.is_visible_in_tree() or not ("Total revenue" in budget.text and "Budget balance" in budget.text):
         fail("The budget screen did not show the January accounts.")
@@ -226,7 +224,7 @@ func _run() -> void:
         fail("The budget did not preview spending for the upcoming month.")
         return
     (dashboard.get_node("%BudgetMetrics") as Button).pressed.emit()
-    await get_tree().process_frame
+    await wait_for_layout()
     if not metrics.is_visible_in_tree() or metric_picker.item_count != 10 or metric_picker.text != "Budget balance":
         fail("The budget screen did not open the ten-metric explanation panel at budget balance.")
         return
@@ -247,9 +245,9 @@ func _run() -> void:
     var january_output := metric_value.text
 
     screens.current_tab = 2
-    await get_tree().process_frame
+    await wait_for_layout()
     (dashboard.get_node("%BudgetPolicies") as Button).pressed.emit()
-    await get_tree().process_frame
+    await wait_for_layout()
     if screens.current_tab != 3 or not policy.is_visible_in_tree():
         fail("The budget screen could not navigate to the policy list.")
         return
@@ -286,7 +284,7 @@ func _run() -> void:
     programs.item_selected.emit(repair_index)
 
     screens.current_tab = 4
-    await get_tree().process_frame
+    await wait_for_layout()
     var event_choice: OptionButton = dashboard.get_node("%EventChoice")
     var event_picker: OptionButton = dashboard.get_node("%EventPicker")
     var event_impact: Label = dashboard.get_node("%EventImpact")
@@ -491,7 +489,7 @@ func _run() -> void:
 
     for month in range(4):
         await resolve_turn(end_month)
-    await get_tree().process_frame
+    await wait_for_layout()
     var vote: Control = dashboard.get_node("%Vote")
     var outreach: OptionButton = vote.get_node("%CampaignAction")
     var vote_briefing: Label = vote.get_node("%VoteBriefing")
@@ -518,7 +516,7 @@ func _run() -> void:
         return
     for month in range(2):
         await resolve_turn(end_month)
-    await get_tree().process_frame
+    await wait_for_layout()
     if not (end_month.disabled and not end_month.visible and policy.disabled and tariff.disabled and "Handover pending" in overview.text):
         fail("The campaign did not stop after twelve months.")
         return
@@ -574,7 +572,7 @@ func _run() -> void:
     final_save.close()
     restart.pressed.emit()
     load_save.pressed.emit()
-    await get_tree().process_frame
+    await wait_for_layout()
     if not vote.is_visible_in_tree() or not handover.is_visible_in_tree() or not "Harbor Civic Party and Reform Alliance" in handover.text:
         fail("Loading did not restore the government that took office.")
         return
@@ -636,11 +634,10 @@ func verify_cabinet(dashboard: Control) -> bool:
     var queued: Label = cabinet.get_node("%MinisterialQueue")
     var forecast: Label = cabinet.get_node("%MinisterialForecast")
     var cabinet_budget: Label = cabinet.get_node("%CabinetBudget")
-    await get_tree().process_frame
+    await wait_for_layout()
     screens.current_tab = 3
     (dashboard.get_node("%OpenCabinet") as Button).pressed.emit()
-    await get_tree().process_frame
-    await get_tree().process_frame
+    await wait_for_layout()
     if not cabinet.is_visible_in_tree() or portfolio.item_count != 3 or not "0.30 net savings" in forecast.text:
         fail("The Cabinet forecast was unavailable. Tab %d, visible %s, portfolios %d, forecast %s." %
             [screens.current_tab, cabinet.is_visible_in_tree(), portfolio.item_count, forecast.text])
@@ -689,8 +686,7 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     var objectives: Label = dashboard.get_node("%ScenarioObjectives")
     (dashboard.get_node("%OpenSaves") as Button).pressed.emit()
     (dashboard.get_node("%SavePanel").get_node("%CreateFromSaves") as Button).pressed.emit()
-    await get_tree().process_frame
-    await get_tree().process_frame
+    await wait_for_layout()
     if not verify_overlay_layout(setup, "%StartCampaign"):
         return false
     length.select(length.get_item_index(1))
@@ -751,7 +747,7 @@ func verify_diplomatic_booking(dashboard: Control) -> bool:
     var dispatch: Label = foreign.get_node("%DiplomaticDispatch")
     var budget: Label = dashboard.get_node("%BudgetGovernance")
     screens.current_tab = screens.get_tab_idx_from_control(foreign)
-    await get_tree().process_frame
+    await wait_for_layout()
     if not month.is_visible_in_tree() or not "February 2025" in month.text or book.disabled:
         fail("Diplomacy did not offer the next month for a booking.")
         return false
@@ -780,6 +776,11 @@ func verify_diplomatic_booking(dashboard: Control) -> bool:
         return false
     (dashboard.get_node("%Restart") as Button).pressed.emit()
     return true
+
+
+func wait_for_layout() -> void:
+    await get_tree().process_frame
+    await get_tree().process_frame
 
 
 func verify_opening_controls(dashboard: Control) -> bool:

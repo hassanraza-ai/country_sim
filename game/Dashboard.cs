@@ -325,7 +325,11 @@ public partial class Dashboard : Control
             return;
         if (advanced && OS.IsDebugBuild())
             GD.Print(FormattableString.Invariant($"SOVEREIGN turn resolved in {elapsed:F2} ms."));
-        EmitSignal(SignalName.TurnFinished, advanced, elapsed);
+        Callable.From(() =>
+        {
+            if (IsInstanceValid(this) && IsInsideTree())
+                EmitSignal(SignalName.TurnFinished, advanced, elapsed);
+        }).CallDeferred();
     }
 
     private async Task<bool> CommitMonth(Campaign activeCampaign, CampaignDecision pending)
