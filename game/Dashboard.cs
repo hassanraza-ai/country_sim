@@ -685,6 +685,8 @@ public partial class Dashboard : Control
                 economyDetails.Text += $"\nModeled emissions {emissions.Total:F2} units";
             if (economy.Air is { } air)
                 economyDetails.Text += "\n\n" + DescribeAirPollution(air);
+            if (economy.Land is { } land)
+                economyDetails.Text += "\n\n" + DescribeLand(land);
             if (economy.Water is { } water)
             {
                 economyDetails.Text += "\n\n" + DescribeWater(water);
@@ -908,6 +910,8 @@ public partial class Dashboard : Control
                 tradePreview.Text += "\n\n" + DescribePower(power);
             if (forecast.Economy.Air is { } air)
                 tradePreview.Text += "\n\n" + DescribeAirPollution(air);
+            if (forecast.Economy.Land is { } land)
+                tradePreview.Text += "\n\n" + DescribeLand(land);
             if (forecast.Economy.Water is { } water)
                 tradePreview.Text += "\n\n" + DescribeWater(water) + "\n\n" + DescribeFood(FoodSupply.Account(forecast.Economy, trade));
         }
@@ -1505,6 +1509,11 @@ public partial class Dashboard : Control
         $"Air pollution · Closing stock {air.ClosingStock:F2} units · Dispersed {air.Dispersed:F2}" +
         $"\nAdded by thermal power {air.Power:F2} · Manufacturing {air.Manufacturing:F2}" +
         $"\nOutput penalty from opening pollution · Farms {air.AgricultureOutputLoss:P1} · Factories {air.ManufacturingOutputLoss:P1}";
+
+    private static string DescribeLand(CultivableLand land) =>
+        $"Cultivable land · {land.AvailableArea:F2} area units · Converted for construction {land.ConvertedArea:F3}" +
+        $"\nMarketable yield {land.YieldPerArea:F2} per area unit · Land can support {land.OutputLimit:F2} output" +
+        (land.ConstrainsOutput ? "\nAvailable land limits planned farm output." : "");
 
     private static string DescribeFood(FoodSupply food) =>
         $"Food supply · {food.Coverage:P1} of demand met · {food.Unmet:F2} units unmet" +

@@ -917,8 +917,9 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Modeled emissions" in economy.text and "Agricultural water" in economy.text and "Air pollution" in economy.text):
         fail("The Green Transition did not show generation, fuel, emissions, water, and air pollution.")
         return false
-    if not ("Food supply" in economy.text and "Food price index" in economy.text and "What wages buy" in economy.text):
-        fail("The Green Transition did not show food coverage and affordability.")
+    if not ("Food supply" in economy.text and "Food price index" in economy.text
+            and "What wages buy" in economy.text and "Cultivable land" in economy.text):
+        fail("The Green Transition did not show available land, food coverage, and affordability.")
         return false
     if not ("Nominal wage index 100.00" in economy.text and "Real wage index" in economy.text and "Core inflation" in economy.text
             and "Participation 65.0%" in economy.text and "Qualified workers" in economy.text):

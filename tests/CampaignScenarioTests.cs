@@ -610,6 +610,38 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionLandLimitsYieldsAndTracksConversionByConstruction()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var opening = campaign.ForecastTrade(baseline).Economy;
+        Assert.Equal(9.8m, opening.Land!.AvailableArea);
+        Assert.Equal(0m, opening.Land.ConvertedArea);
+        Assert.Equal(19.6, opening.Land.OutputLimit, 6);
+
+        var preservation = campaign.ForecastTrade(baseline with { PolicyId = 1 }).Economy.Land!;
+        Assert.Equal(opening.Land.AvailableArea, preservation.AvailableArea);
+        Assert.True(preservation.OutputLimit > opening.Land.OutputLimit);
+        campaign.EndMonth(baseline);
+        var january = campaign.EconomySnapshot!;
+        var february = campaign.ForecastTrade(baseline).Economy;
+        Assert.Equal(january.Land!.AvailableArea, february.Land!.OpeningArea);
+        double construction = january.Sectors.Single(sector => sector.Id == "CON").Output;
+        Assert.True(construction > 0);
+        Assert.Equal(Math.Round((decimal)construction * 0.003m, 6), february.Land.ConvertedArea);
+        Assert.InRange(february.Sectors.Single(sector => sector.Id == "AGR").Output, 0, february.Land.OutputLimit);
+        Assert.True(CultivableLandRules.V1.Allocate(january, null, -0.06, plannedOutput: 20).ConstrainsOutput);
+
+        campaign.EndMonth(baseline);
+        var restored = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
+        Assert.Equal(campaign.EconomySnapshot!.Land, restored.Campaign.EconomySnapshot!.Land);
+        var older = new Campaign(2025, Campaign.AirPollutionRulesVersion, options: options);
+        older.EndMonth(baseline);
+        Assert.Null(older.EconomySnapshot!.Land);
+    }
+
+    [Fact]
     public void GreenTransitionFoodCoverageCountsOnlyFoodOnTheDomesticMarket()
     {
         var campaign = new Campaign(2025, new CampaignOptions(Scenario: CampaignScenario.GreenTransition));
