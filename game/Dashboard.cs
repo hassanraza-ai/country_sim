@@ -669,7 +669,7 @@ public partial class Dashboard : Control
         programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";
     }
 
-    private void RefreshProgramSchedule()
+    private void RefreshProgramSchedule(bool preserveSelection = false)
     {
         var calendar = campaign.World.Calendar;
         var due = campaign.ProgramDue;
@@ -680,7 +680,7 @@ public partial class Dashboard : Control
         if (!programSchedule.Visible)
             return;
 
-        int selectedDate = scheduleMonth.GetSelectedId();
+        int selectedDate = preserveSelection ? scheduleMonth.GetSelectedId() : -1;
         scheduleMonth.Clear();
         var schedule = campaign.World.ProgramSchedule;
         for (int offset = due is null ? 1 : 0; offset < calendar.MonthsRemaining; offset++)
@@ -712,7 +712,7 @@ public partial class Dashboard : Control
         int id = programPicker.GetSelectedId();
         campaign.ScheduleProgram(month, id);
         programPicker.Select(0);
-        RefreshProgramSchedule();
+        RefreshProgramSchedule(preserveSelection: true);
         RefreshGovernancePreview();
         scheduleStatus.Text = $"{campaign.Policies.Single(policy => policy.Id == id).Title} scheduled for {month:MMMM}.";
     }
@@ -721,7 +721,7 @@ public partial class Dashboard : Control
     {
         var month = DateOnly.FromDayNumber(scheduleMonth.GetSelectedId());
         campaign.CancelScheduledProgram(month);
-        RefreshProgramSchedule();
+        RefreshProgramSchedule(preserveSelection: true);
         RefreshGovernancePreview();
         scheduleStatus.Text = $"Program cancelled for {month:MMMM}.";
     }
