@@ -53,6 +53,12 @@ unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
+[node name="NoBorrowingChallenge" type="CheckButton" parent="Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+text = "No Borrowing challenge"
+
 [node name="Actions" type="HBoxContainer" parent="Center/Card/Content"]
 layout_mode = 2
 theme_override_constants/separation = 8

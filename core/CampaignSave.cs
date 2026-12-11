@@ -38,9 +38,12 @@ public static class CampaignSave
         writer.Write(campaign.Seed);
         if (containsOptions)
         {
-            writer.WriteArrayHeader(2);
+            bool containsChallenge = campaign.RulesVersion >= Campaign.CampaignObjectiveRulesVersion;
+            writer.WriteArrayHeader(containsChallenge ? 3 : 2);
             writer.Write((int)campaign.Options.Length);
             writer.Write((int)campaign.Options.Difficulty);
+            if (containsChallenge)
+                writer.Write((int)campaign.Options.Challenge);
         }
         WriteDecision(ref writer, pendingDecision, campaign.RulesVersion);
         writer.WriteArrayHeader(campaign.ResolvedDecisions.Count);
@@ -104,9 +107,11 @@ public static class CampaignSave
             CampaignOptions options = default;
             if (containsOptions)
             {
-                if (reader.ReadArrayHeader() != 2)
+                bool containsChallenge = rulesVersion >= Campaign.CampaignObjectiveRulesVersion;
+                if (reader.ReadArrayHeader() != (containsChallenge ? 3 : 2))
                     throw new InvalidDataException("The save contains invalid campaign settings.");
-                options = new((CampaignLength)reader.ReadInt32(), (CampaignDifficulty)reader.ReadInt32());
+                options = new((CampaignLength)reader.ReadInt32(), (CampaignDifficulty)reader.ReadInt32(),
+                    containsChallenge ? (CampaignChallenge)reader.ReadInt32() : CampaignChallenge.None);
                 if (!options.IsValid)
                     throw new InvalidDataException("The saved campaign settings are unsupported.");
             }

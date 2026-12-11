@@ -1,4 +1,5 @@
 using Godot;
+using Sovereign.Core;
 
 namespace Sovereign.Game;
 
@@ -84,9 +85,10 @@ public partial class SavePanel : ColorRect
                     _ => $"{currentMonth:MMMM yyyy}",
                 };
                 string recovery = result.RecoveredBackup ? "\nThe current file is unavailable. Loading will use its previous copy." : "";
+                string challenge = campaign.Options.Challenge == CampaignChallenge.NoBorrowing ? " · No Borrowing" : "";
                 tag = result.RecoveredBackup ? "Recovery available" : date;
                 descriptions[index] = $"{campaign.Snapshot.Scenario} · {campaign.Snapshot.Country}\n" +
-                    $"{campaign.Snapshot.DurationMonths} months · {campaign.Options.Difficulty}\n{date}{recovery}";
+                    $"{campaign.Snapshot.DurationMonths} months · {campaign.Options.Difficulty}{challenge}\n{date}{recovery}";
             }
             catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
             {

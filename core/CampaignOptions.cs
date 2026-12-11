@@ -4,11 +4,14 @@ public enum CampaignLength { Full, Short }
 
 public enum CampaignDifficulty { Normal, Easy, Hard }
 
+public enum CampaignChallenge { None, NoBorrowing }
+
 public readonly record struct CampaignOptions(
     CampaignLength Length = CampaignLength.Full,
-    CampaignDifficulty Difficulty = CampaignDifficulty.Normal)
+    CampaignDifficulty Difficulty = CampaignDifficulty.Normal,
+    CampaignChallenge Challenge = CampaignChallenge.None)
 {
-    internal bool IsValid => Enum.IsDefined(Length) && Enum.IsDefined(Difficulty);
+    internal bool IsValid => Enum.IsDefined(Length) && Enum.IsDefined(Difficulty) && Enum.IsDefined(Challenge);
 
     internal int ResolveDuration(int fullDuration) => Length == CampaignLength.Short ? 6 : fullDuration;
 

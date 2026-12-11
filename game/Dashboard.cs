@@ -14,6 +14,7 @@ public partial class Dashboard : Control
     private Label heading = null!;
     private Label overview = null!;
     private Label report = null!;
+    private Label objectives = null!;
     private Label economyDetails = null!;
     private Label politicsDetails = null!;
     private Label tradeDetails = null!;
@@ -86,6 +87,7 @@ public partial class Dashboard : Control
         heading = GetNode<Label>("%Heading");
         overview = GetNode<Label>("%Overview");
         report = GetNode<Label>("%Report");
+        objectives = GetNode<Label>("%ScenarioObjectives");
         economyDetails = GetNode<Label>("%EconomyDetails");
         politicsDetails = GetNode<Label>("%PoliticsDetails");
         tradeDetails = GetNode<Label>("%TradeDetails");
@@ -497,6 +499,10 @@ public partial class Dashboard : Control
             $"Resolve {calendar.Month:MMMM d}–{calendar.LastDayOfMonth.Day}.";
         latestReport.Visible = systems.LastReport is not null;
         latestReport.Text = systems.LastReport is { } latest ? $"{latest.Month:MMMM} report" : "";
+        var targets = campaign.Objectives;
+        objectives.Visible = !targets.IsEmpty;
+        if (objectives.Visible)
+            objectives.Text = $"Harbor Recovery objectives\n{ElectionPanel.DescribeObjectives(targets, campaign.Outcome is not null)}";
 
         report.Text = systems.LastReport is { } month
             ? $"""

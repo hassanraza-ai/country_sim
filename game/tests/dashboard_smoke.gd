@@ -555,7 +555,8 @@ func _run() -> void:
         fail("The coalition proposal did not identify its commitment.")
         return
     confirm_government.pressed.emit()
-    if confirm_government.visible or not ("Campaign complete" in overview.text and "January 2026" in handover.text):
+    if confirm_government.visible or not ("Campaign complete" in overview.text and "January 2026" in handover.text
+            and "Objectives reached" in handover.text and "Form the next government as the incumbent party · Reached" in handover.text):
         fail("Confirming the coalition did not complete the handover.")
         return
     save_election.pressed.emit()
@@ -668,9 +669,11 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     var length: OptionButton = setup.get_node("%CampaignLength")
     var difficulty: OptionButton = setup.get_node("%CampaignDifficulty")
     var details: Label = setup.get_node("%CampaignSetupDetails")
+    var challenge: CheckButton = setup.get_node("%NoBorrowingChallenge")
     var start: Button = setup.get_node("%StartCampaign")
     var overview: Label = dashboard.get_node("%Overview")
     var budget: Label = dashboard.get_node("%BudgetGovernance")
+    var objectives: Label = dashboard.get_node("%ScenarioObjectives")
     (dashboard.get_node("%OpenSaves") as Button).pressed.emit()
     (dashboard.get_node("%SavePanel").get_node("%CreateFromSaves") as Button).pressed.emit()
     await get_tree().process_frame
@@ -681,25 +684,30 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     length.item_selected.emit(length.selected)
     difficulty.select(difficulty.get_item_index(2))
     difficulty.item_selected.emit(difficulty.selected)
+    challenge.button_pressed = true
     if not ("vote is in June" in details.text and "30% larger demand shocks" in details.text):
         fail("Campaign setup did not explain its duration and difficulty settings.")
         return false
     start.pressed.emit()
-    if setup.visible or not ("Month 1 of 6 · Hard" in overview.text and "5 of 30 available" in budget.text):
+    if setup.visible or not ("Month 1 of 6 · Hard" in overview.text and "5 of 30 available" in budget.text
+            and "No Borrowing · Debt 120.00 / 120.00" in objectives.text):
         fail("The new campaign did not use the selected settings.")
         return false
     (dashboard.get_node("%Save") as Button).pressed.emit()
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     length.select(length.get_item_index(0))
     difficulty.select(difficulty.get_item_index(0))
+    challenge.button_pressed = false
     start.pressed.emit()
     (dashboard.get_node("%Load") as Button).pressed.emit()
-    if not ("Month 1 of 6 · Hard" in overview.text and "5 of 30 available" in budget.text):
+    if not ("Month 1 of 6 · Hard" in overview.text and "5 of 30 available" in budget.text
+            and "No Borrowing" in objectives.text):
         fail("Loading did not restore the selected campaign settings.")
         return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     length.select(length.get_item_index(0))
     difficulty.select(difficulty.get_item_index(0))
+    challenge.button_pressed = false
     start.pressed.emit()
     return true
 
