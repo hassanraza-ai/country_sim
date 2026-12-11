@@ -459,6 +459,37 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionTrainingRaisesTheFollowingMonthsSkillLimit()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var trained = new Campaign(2025, options);
+        var control = new Campaign(2025, options);
+        var program = trained.Policies.Single(item => item.Id == 13);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var added = trained.PreviewTraining(program);
+        Assert.Equal(1.5, added);
+        trained.EndMonth(baseline with { PolicyId = program.Id });
+        control.EndMonth(baseline);
+        Assert.Equal(Utilities(trained).Skills!.QualifiedThousands, Utilities(control).Skills!.QualifiedThousands);
+        Assert.Equal(added, Utilities(trained).Skills!.NextMonthQualifiedThousands -
+            Utilities(control).Skills!.NextMonthQualifiedThousands, 6);
+
+        var reopened = CampaignSave.Read(CampaignSave.Write(trained, baseline));
+        trained.EndMonth(baseline);
+        control.EndMonth(baseline);
+        reopened.Campaign.EndMonth(reopened.PendingDecision);
+        var skills = Utilities(trained).Skills!;
+        Assert.True(skills.OutputLimit > Utilities(control).Skills!.OutputLimit);
+        Assert.True(skills.NextMonthQualifiedThousands < skills.QualifiedThousands);
+        Assert.Equal(Utilities(trained), Utilities(reopened.Campaign));
+        var earlier = new Campaign(2025, Campaign.BankCapitalRulesVersion, options: options);
+        earlier.EndMonth(baseline);
+        Assert.Null(Utilities(earlier).Skills);
+
+        static SectorSnapshot Utilities(Campaign candidate) => candidate.EconomySnapshot!.Sectors.Single(sector => sector.Id == "UTL");
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

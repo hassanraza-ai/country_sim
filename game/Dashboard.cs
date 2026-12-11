@@ -660,7 +660,10 @@ public partial class Dashboard : Control
                     string effect = adjustment is null ? "" : $" · seasonal {DescribeSeasonalAdjustment(adjustment)}";
                     string wages = sector.NominalWageIndex is { } index ? $" · Wage index {index:F2}" : "";
                     string investment = sector.NextCapacityBonus > 0 ? $" · Restored capacity next month {sector.NextCapacityBonus:+0.0%}" : "";
-                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{wages}{investment}{DescribeInventory(sector.Inventory)}";
+                    string skills = sector.Skills is { } pool
+                        ? $"\nQualified workers {pool.QualifiedThousands:F1} thousand" +
+                            (pool.ConstrainsOutput ? $" · Skills limit output to {pool.OutputLimit:F2}" : "") : "";
+                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{wages}{investment}{skills}{DescribeInventory(sector.Inventory)}";
                 }));
             economyDetails.Text = $"""
                 Employment  {economy.EmploymentThousands:F1} thousand
@@ -980,6 +983,9 @@ public partial class Dashboard : Control
         double investment = campaign.PreviewCapacityInvestment(program);
         if (investment > 0)
             changes.Add($"{investment:+0.0%} restored capacity from next month");
+        double training = campaign.PreviewTraining(program);
+        if (training > 0)
+            changes.Add($"{training:F1} thousand additional qualified workers from next month");
         if (program.ImportSupplyChange != 0)
             changes.Add($"{program.ImportSupplyChange:+0.0%;-0.0%} import availability");
         programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";
