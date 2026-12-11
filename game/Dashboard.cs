@@ -1028,6 +1028,8 @@ public partial class Dashboard : Control
         decimal waterSavings = campaign.PreviewWaterConservation(program.Id);
         if (waterSavings > 0)
             changes.Add($"{waterSavings:0%} less water per unit of agricultural output");
+        if (campaign.PreviewFuelImportPriority(program.Id) is { } fuelPriority)
+            changes.Add($"{fuelPriority:P0} of shared extraction import allowance reserved for power plant fuel");
         if (program.ImportSupplyChange != 0)
             changes.Add($"{program.ImportSupplyChange:+0.0%;-0.0%} import availability");
         programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";

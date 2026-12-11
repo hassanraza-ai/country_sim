@@ -610,6 +610,42 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionFuelPriorityReallocatesSharedImportSupply()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var priority = baseline with { PolicyId = 20 };
+        Assert.Equal(0.6m, campaign.PreviewFuelImportPriority(20));
+        Assert.Null(campaign.PreviewFuelImportPriority(0));
+        var older = new Campaign(2025, Campaign.WaterEfficiencyRulesVersion, options: options);
+        Assert.Null(older.PreviewFuelImportPriority(20));
+
+        bool reallocated = false;
+        while (!campaign.Snapshot.IsComplete)
+        {
+            var usual = campaign.ForecastTrade(baseline).Economy;
+            var urgent = campaign.ForecastTrade(priority).Economy;
+            var ordinaryInputs = usual.Sectors.Single(sector => sector.Id == "EXT").Inventory!;
+            var priorityInputs = urgent.Sectors.Single(sector => sector.Id == "EXT").Inventory!;
+            if (usual.Power!.FuelLimited && urgent.Power!.ImportedFuel > usual.Power.ImportedFuel)
+            {
+                Assert.True(urgent.Power.ThermalOutput > usual.Power.ThermalOutput);
+                Assert.True(priorityInputs.Imported < ordinaryInputs.Imported);
+                Assert.InRange(urgent.Power.ImportedFuel + priorityInputs.Imported, 0,
+                    usual.Power.ImportedFuel + ordinaryInputs.Imported + 0.000002m);
+                campaign.EndMonth(priority);
+                var replay = CampaignSave.Read(CampaignSave.Write(campaign, baseline)).Campaign;
+                Assert.Equal(campaign.EconomySnapshot!.Power, replay.EconomySnapshot!.Power);
+                reallocated = true;
+                break;
+            }
+            campaign.EndMonth(baseline);
+        }
+        Assert.True(reallocated);
+    }
+
+    [Fact]
     public void GreenTransitionWaterMeterInvestmentConservesWaterInLaterMonths()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

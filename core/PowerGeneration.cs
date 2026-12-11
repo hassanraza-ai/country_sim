@@ -49,3 +49,19 @@ internal sealed record PowerRules(
         return rules;
     }
 }
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record FuelPriorityRules(int Version, int ProgramId, decimal ImportReserveShare)
+{
+    public static FuelPriorityRules V1 { get; } = Load();
+
+    private static FuelPriorityRules Load()
+    {
+        var rules = ScenarioData.Load("Sovereign.FuelPriority.V1.json", ScenarioJsonContext.Default.FuelPriorityRules);
+        if (rules.Version != 1 || rules.ImportReserveShare <= PowerRules.V1.FuelImportReserveShare ||
+            rules.ImportReserveShare >= 1 ||
+            !SliceContent.V1.Policies.Any(policy => policy.Id == rules.ProgramId && policy.SectorId == GreenTransitionRules.Utilities))
+            throw new InvalidDataException("The grid fuel priority values are invalid.");
+        return rules;
+    }
+}
