@@ -86,6 +86,51 @@ public sealed class CampaignSaveTests
         Assert.Equal(0, loaded.Campaign.Snapshot.LastReport!.TariffRevenue);
     }
 
+    public static TheoryData<byte> SupportedRules()
+    {
+        var versions = new TheoryData<byte>();
+        for (byte version = Campaign.LegacyRulesVersion; version <= Campaign.CurrentRulesVersion; version++)
+            versions.Add(version);
+        return versions;
+    }
+
+    [Theory]
+    [MemberData(nameof(SupportedRules))]
+    public void EverySupportedSaveVersionCanResumeAndReplay(byte rules)
+    {
+        var options = rules switch
+        {
+            >= Campaign.ScenarioSelectionRulesVersion =>
+                new CampaignOptions(CampaignLength.Short, CampaignDifficulty.Easy, Scenario: CampaignScenario.DebtTrap),
+            >= Campaign.CampaignObjectiveRulesVersion =>
+                new CampaignOptions(CampaignLength.Short, CampaignDifficulty.Hard, CampaignChallenge.NoBorrowing),
+            >= Campaign.CampaignSetupRulesVersion =>
+                new CampaignOptions(CampaignLength.Short, CampaignDifficulty.Hard),
+            _ => default,
+        };
+        var uninterrupted = new Campaign(3025, rules, options: options);
+        for (int month = 0; month < 4; month++)
+            uninterrupted.EndMonth((TaxPolicy)(month % 3));
+
+        var pending = new CampaignDecision(TaxPolicy.Increase);
+        byte[] checkpoint = CampaignSave.Write(uninterrupted, pending);
+        var restored = CampaignSave.Read(checkpoint);
+        Assert.Equal(rules, restored.Campaign.RulesVersion);
+        Assert.Equal(options, restored.Campaign.Options);
+        Assert.Equal(pending, restored.PendingDecision);
+        Assert.Equal(checkpoint, CampaignSave.Write(restored.Campaign, restored.PendingDecision));
+
+        uninterrupted.AdvanceMonth(pending);
+        restored.Campaign.AdvanceMonth(restored.PendingDecision);
+        while (!uninterrupted.Snapshot.IsComplete)
+        {
+            uninterrupted.EndMonth(TaxPolicy.Baseline);
+            restored.Campaign.EndMonth(TaxPolicy.Baseline);
+        }
+        Assert.Equal(CampaignSave.Write(uninterrupted, TaxPolicy.Baseline),
+            CampaignSave.Write(restored.Campaign, TaxPolicy.Baseline));
+    }
+
     [Fact]
     public void RejectsCorruptAndTruncatedSaves()
     {
