@@ -453,8 +453,8 @@ public sealed class Campaign
         GovernanceCost taskCost = default;
         foreach (var result in tasks)
             taskCost += result.Task.Cost;
-        var conflictCost = datedTheater?.LastReport?.ScheduledOrder is { Applied: true } result
-            ? result.Booking.Order : decision.Conflict;
+        var conflictCost = datedTheater?.LastReport?.ScheduledOrder is { Applied: true } scheduled
+            ? scheduled.Booking.Order : decision.Conflict;
         return governanceRules.Preview(state, program, decision.Diplomacy,
             CanIssueSupplyOrder ? conflictCost : ConflictOrder.Hold, taskCost);
     }
