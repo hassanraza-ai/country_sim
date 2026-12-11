@@ -577,6 +577,38 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionWaterStressConstrainsFoodAndConservationHelps()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        decimal opening = 1.2m;
+        while (!campaign.ForecastTrade(baseline).Economy.Water!.ConstrainsOutput)
+        {
+            Assert.False(campaign.Snapshot.IsComplete);
+            campaign.EndMonth(baseline);
+            var settled = campaign.EconomySnapshot!.Water!;
+            Assert.Equal(opening, settled.OpeningStock);
+            Assert.InRange(settled.ClosingStock, 0, 1.5m);
+            opening = settled.ClosingStock;
+            Assert.False(campaign.Snapshot.IsComplete);
+        }
+
+        var conserve = baseline with { PolicyId = 37 };
+        var dry = campaign.ForecastTrade(baseline).Economy;
+        var efficient = campaign.ForecastTrade(conserve).Economy;
+        Assert.Equal(0.1m, campaign.PreviewWaterConservation(37));
+        Assert.Equal(dry.Water!.WaterPerUnit * 0.9m, efficient.Water!.WaterPerUnit);
+        Assert.True(efficient.Sectors.Single(sector => sector.Id == "AGR").Output >
+            dry.Sectors.Single(sector => sector.Id == "AGR").Output);
+        campaign.EndMonth(conserve);
+        var saved = CampaignSave.Write(campaign, baseline);
+        var reopened = CampaignSave.Read(saved);
+        Assert.Equal(campaign.EconomySnapshot!.Water, reopened.Campaign.EconomySnapshot!.Water);
+        Assert.Equal(saved, CampaignSave.Write(reopened.Campaign, reopened.PendingDecision));
+    }
+
+    [Fact]
     public void GreenTransitionExtractionDepletesReservesAndLimitsLaterOutput()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
