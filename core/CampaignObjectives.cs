@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
-public enum CampaignObjectiveId { OutputGrowth, BalancedMonths, FormGovernment, NoBorrowing }
+public enum CampaignObjectiveId { OutputGrowth, BalancedMonths, FormGovernment, NoBorrowing, UtilityCoverage, Diversification }
 
 public enum CampaignObjectiveStatus { InProgress, Met, Missed }
 
@@ -20,6 +20,9 @@ internal sealed record CampaignObjectiveRules(int Version, double OutputGrowthTa
     public ImmutableArray<CampaignObjective> Evaluate(Campaign campaign)
     {
         var debtTrap = campaign.Options.Scenario == CampaignScenario.DebtTrap ? DebtTrapRules.V1 : null;
+        if (campaign.Options.Scenario == CampaignScenario.GreenTransition)
+            return EvaluateGreenTransition(campaign);
+
         var opening = campaign.MetricHistory[0];
         var current = campaign.MetricHistory[^1];
         double growth = (current.Find(MetricId.MonthlyOutput)!.Value / opening.Find(MetricId.MonthlyOutput)!.Value - 1) * 100;
@@ -40,6 +43,27 @@ internal sealed record CampaignObjectiveRules(int Version, double OutputGrowthTa
             results = results.Add(new(CampaignObjectiveId.NoBorrowing, debt, ceiling, status));
         }
         return results;
+    }
+
+    private static ImmutableArray<CampaignObjective> EvaluateGreenTransition(Campaign campaign)
+    {
+        var rules = GreenTransitionRules.V1;
+        var economy = campaign.EconomySnapshot!;
+        var utilities = economy.Sectors.Single(sector => sector.Id == GreenTransitionRules.Utilities);
+        double domesticCoverage = Math.Min(1, utilities.Output / utilities.Demand);
+        var extraction = economy.Sectors.Single(sector => sector.Id == GreenTransitionRules.Extraction);
+        double startingOutput = Scenario.HarborRecovery.Economy.Sectors.Where(sector => sector.Id != GreenTransitionRules.Extraction)
+            .Sum(sector => sector.OpeningOutput);
+        double diversifiedGrowth = ((economy.Output - extraction.Output) / startingOutput - 1) * 100;
+        bool governs = campaign.World.Government?.Outcome is GovernmentOutcome.Majority or GovernmentOutcome.Coalition;
+        return
+        [
+            Progress(CampaignObjectiveId.UtilityCoverage, Math.Round(domesticCoverage * 100, 6),
+                rules.MinimumUtilityCoverage * 100, campaign.Snapshot.IsComplete),
+            Progress(CampaignObjectiveId.Diversification, Math.Round(diversifiedGrowth, 6),
+                rules.NonExtractionGrowthTarget, campaign.Snapshot.IsComplete),
+            Progress(CampaignObjectiveId.FormGovernment, governs ? 1 : 0, 1, campaign.World.Government is not null),
+        ];
     }
 
     private static CampaignObjective Progress(CampaignObjectiveId id, double value, double target, bool closed) =>

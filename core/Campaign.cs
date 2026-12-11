@@ -101,7 +101,8 @@ public sealed class Campaign
     internal const byte CampaignObjectiveRulesVersion = 21;
     internal const byte ScenarioSelectionRulesVersion = 22;
     internal const byte ForeignPriorityRulesVersion = 23;
-    internal const byte CurrentRulesVersion = ForeignPriorityRulesVersion;
+    internal const byte GreenTransitionRulesVersion = 24;
+    internal const byte CurrentRulesVersion = GreenTransitionRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -134,7 +135,7 @@ public sealed class Campaign
     {
         if (!options.IsValid || rulesVersion < CampaignSetupRulesVersion && options != default ||
             rulesVersion < CampaignObjectiveRulesVersion && options.Challenge != CampaignChallenge.None ||
-            rulesVersion < ScenarioSelectionRulesVersion && options.Scenario != CampaignScenario.HarborRecovery)
+            !Scenario.IsSupported(options.Scenario, rulesVersion))
             throw new ArgumentException("Choose supported campaign settings.", nameof(options));
         Seed = seed;
         RulesVersion = rulesVersion;
@@ -213,6 +214,13 @@ public sealed class Campaign
     private AiPolicyProfile ForeignProfile(CountryId country) => foreignPolicies?.Get(country) ?? AiPolicyProfile.Balanced;
 
     public static string ScenarioName(CampaignScenario selected) => Scenario.Select(selected).Name;
+
+    public static string? ScenarioBriefing(CampaignScenario selected) => selected switch
+    {
+        CampaignScenario.GreenTransition => GreenTransitionRules.V1.Description,
+        CampaignScenario.DebtTrap => "Lydora opens with higher public debt and operating costs. Stabilize the budget before the vote.",
+        _ => null,
+    };
     public ImmutableArray<CampaignObjective> Objectives => RulesVersion >= CampaignObjectiveRulesVersion
         ? CampaignObjectiveRules.V1.Evaluate(this) : [];
     public CampaignOutcome? Outcome => RulesVersion >= CampaignObjectiveRulesVersion && World.Government is { } government

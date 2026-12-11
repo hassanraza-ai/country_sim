@@ -68,8 +68,8 @@ public partial class CampaignSetupPanel : ColorRect
         };
         description.Text = $"{election}\n{challenge}";
         noBorrowing.Visible = options.Scenario == CampaignScenario.HarborRecovery;
-        if (options.Scenario == CampaignScenario.DebtTrap)
-            description.Text += "\nLydora opens with higher public debt and operating costs. Stabilize the budget before the vote.";
+        if (Campaign.ScenarioBriefing(options.Scenario) is { } briefing)
+            description.Text += $"\n{briefing}";
         if (options.Challenge == CampaignChallenge.NoBorrowing)
             description.Text += "\nFinish with public debt at or below its opening level.";
     }
