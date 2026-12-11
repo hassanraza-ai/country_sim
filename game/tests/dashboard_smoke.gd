@@ -26,6 +26,8 @@ func _run() -> void:
 
     if not verify_overlay_layout(dashboard.get_node("%Tutorial"), "%TutorialContinue"):
         return
+    if not await verify_reading_size(dashboard):
+        return
     if not await verify_tutorial(dashboard):
         return
     if not await verify_cabinet(dashboard):
@@ -800,6 +802,50 @@ func verify_diplomatic_booking(dashboard: Control) -> bool:
         fail("The booked visit did not settle in February or clear its commitment for March.")
         return false
     (dashboard.get_node("%Restart") as Button).pressed.emit()
+    return true
+
+
+func verify_reading_size(dashboard: Control) -> bool:
+    var guide: Control = dashboard.get_node("%GuidePanel")
+    var picker: OptionButton = guide.get_node("%ReadingSizePicker")
+    var term: Label = guide.get_node("%GlossaryDefinition")
+    var details: Label = dashboard.get_node("%ProvinceDetails")
+    var regular_term := term.get_theme_font_size("font_size")
+    var regular_details := details.get_theme_font_size("font_size")
+    if picker.item_count != 3 or picker.get_selected_id() != 100:
+        fail("The reading-size picker did not start at 100%.")
+        return false
+
+    (dashboard.get_node("%OpenGuide") as Button).pressed.emit()
+    for percent in [125, 150]:
+        picker.select(picker.get_item_index(percent))
+        picker.item_selected.emit(picker.selected)
+        if term.get_theme_font_size("font_size") != roundi(regular_term * percent / 100.0) or details.get_theme_font_size("font_size") != roundi(regular_details * percent / 100.0):
+            fail("Changing reading size did not resize the Guide and dashboard details.")
+            return false
+    await get_tree().process_frame
+    if not verify_overlay_layout(guide, "%ReadingSizePicker"):
+        return false
+
+    var reopened: Control = load("res://Dashboard.tscn").instantiate()
+    reopened.hide()
+    add_child(reopened)
+    var reopened_guide: Control = reopened.get_node("%GuidePanel")
+    var restored_size: OptionButton = reopened_guide.get_node("%ReadingSizePicker")
+    var restored_details: Label = reopened.get_node("%ProvinceDetails")
+    var restored_ok := restored_size.get_selected_id() == 150 and restored_details.get_theme_font_size("font_size") == roundi(regular_details * 1.5)
+    reopened.queue_free()
+    if not restored_ok:
+        fail("Reopening the dashboard did not restore the saved reading size.")
+        return false
+
+    picker.select(picker.get_item_index(100))
+    picker.item_selected.emit(picker.selected)
+    guide.hide()
+    if term.get_theme_font_size("font_size") != regular_term or details.get_theme_font_size("font_size") != regular_details:
+        fail("Restoring 100% did not recover the original text sizes.")
+        return false
+    await get_tree().process_frame
     return true
 
 

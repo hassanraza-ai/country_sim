@@ -132,6 +132,8 @@ public partial class Dashboard : Control
         openCabinet = GetNode<Button>("%OpenCabinet");
         openCabinet.Pressed += () => screens.CurrentTab = cabinetTab;
         guidePanel = GetNode<GuidePanel>("%GuidePanel");
+        _ = new ReadingSize(guidePanel.GetNode<OptionButton>("%ReadingSizePicker"),
+            guidePanel.GetNode<Label>("%ReadingSizeStatus"), screens, guidePanel);
         tutorial = GetNode<FirstSessionTutorial>("%Tutorial");
         GetNode<Button>("%OpenGuide").Pressed += () => guidePanel.Open(campaign);
         GetNode<Button>("%OpenHerald").Pressed += () => guidePanel.Open(campaign, herald: true);
