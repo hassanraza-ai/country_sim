@@ -24,6 +24,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="MetricPicker" type="OptionButton" parent="Padding/Content/Selectors"]
+accessibility_name = "Metric"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
@@ -32,6 +33,7 @@ fit_to_longest_item = false
 text_overrun_behavior = 3
 
 [node name="MonthPicker" type="OptionButton" parent="Padding/Content/Selectors"]
+accessibility_name = "Metric report month"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
