@@ -630,6 +630,7 @@ func click_at(position: Vector2, target: String, completed: Callable) -> bool:
         var deadline := Time.get_ticks_msec() + 30000
         while Time.get_ticks_msec() < deadline:
             if completed.call():
+                print("Android tap accepted %s" % target)
                 return true
             await get_tree().process_frame
         fail("The Android tap did not activate %s." % target)

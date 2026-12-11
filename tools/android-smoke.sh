@@ -93,13 +93,29 @@ PY
 
 tap_matrix_control() {
     local target=$1 evidence=$2
-    local coordinates
+    local coordinates acknowledgment="Android tap accepted $1"
     wait_for_message "Android tap $target " 60 1
     coordinates=$(adb -e logcat -d -s godot Godot | grep -oE "Android tap $target [0-9]+ [0-9]+$" | tail -1)
     local x y
     read -r _ _ _ x y <<< "$coordinates"
-    printf 'Android touchscreen tap: %s at %s,%s\n' "$target" "$x" "$y" | tee -a "$evidence"
-    adb -e shell input touchscreen tap "$x" "$y"
+    local attempt deadline logs
+    for attempt in 1 2 3; do
+        logs=$(adb -e logcat -d -s godot Godot)
+        if [[ "$logs" == *"$acknowledgment"* ]]; then
+            return 0
+        fi
+        printf 'Android touchscreen tap: %s at %s,%s (attempt %s)\n' "$target" "$x" "$y" "$attempt" | tee -a "$evidence"
+        adb -e shell input touchscreen tap "$x" "$y"
+        deadline=$((SECONDS + 3))
+        while (( SECONDS < deadline )); do
+            logs=$(adb -e logcat -d -s godot Godot)
+            if [[ "$logs" == *"$acknowledgment"* ]]; then
+                return 0
+            fi
+            sleep 1
+        done
+    done
+    wait_for_message "$acknowledgment" 8 1
 }
 
 run_device_matrix() {
