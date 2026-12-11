@@ -128,6 +128,7 @@ Sources [Core loop](01-core-loop-and-time.md) · [Simulation architecture](02-si
 - [ ] **E07** Implement trade agreements and blocs, rules of origin, tariffs and quotas, subsidies, dispute mechanisms, embargoes and sanctions as abstract game mechanics, and their effects on partner relations.
 - [ ] **E08** Implement balance of payments, exchange rates and regimes, reserves, capital flows, FDI, external debt, and currency crises.
 - [ ] **E09** Build budget and banking controls, trade partners and flow maps, exposure and shortage reports, forecasts, economic indicators, and their explanations.
+  - [x] Forecast income tax, import duties, spending, budget balance, and public debt for the queued plan. Show the estimate before the next demand shock is drawn. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718520804) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718521764)
 - [ ] **E10** Calibrate economy and trade against audited benchmarks. Validate identities, trade conservation, cross-system feedback, plausible ranges, and strategic trade-offs.
 
 Sources [Economy](03-economy.md) · [Trade and finance](04-trade-and-finance.md) · [Formulas](appendix-a-formulas.md)
