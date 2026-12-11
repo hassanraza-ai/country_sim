@@ -679,6 +679,8 @@ public partial class Dashboard : Control
                 Sector output / capacity
                 {sectorOutput}
                 """;
+            if (economy.Power is { } power)
+                economyDetails.Text += "\n\n" + DescribePower(power);
             if (economy.Wages is { } pay)
                 economyDetails.Text += $"\n\nNominal wage index {pay.NominalIndex:F2} · Real wage index {pay.RealIndex:F2}" +
                     $"\nPurchasing power this month {pay.RealGrowth:+0.00%;-0.00%;0.00%}";
@@ -892,6 +894,8 @@ public partial class Dashboard : Control
             tradePreview.Text = $"{campaign.World.Calendar.Month:MMMM} trade forecast before the demand shock\n" +
                 $"Exports {trade.Exports:F2} · Imports {trade.Imports:F2} · Duties {trade.TariffRevenue:F2}\n" +
                 $"Unmet domestic demand {trade.UnmetDomesticDemand:F2} units\n\n" + string.Join("\n", supply);
+            if (forecast.Economy.Power is { } power)
+                tradePreview.Text += "\n\n" + DescribePower(power);
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
@@ -1469,6 +1473,15 @@ public partial class Dashboard : Control
         string concentration = supplier is null ? "" :
             $" · Main supplier {supplier.Partner} ({supplier.MarketImportQuantity / imports:P0} of imports)";
         return $"{sector.Name}  Imports {demandShare:P0} of demand · Unmet {unmet:F2} units{concentration}";
+    }
+
+    private static string DescribePower(PowerGeneration power)
+    {
+        string shortage = power.FuelLimited ? "\nFuel shortage limited thermal generation." : "";
+        return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
+            $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2} · Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
+            $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
+            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}";
     }
 
     private string DescribeInventory(IndustrialInventory? inventory)

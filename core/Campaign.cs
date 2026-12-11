@@ -140,7 +140,8 @@ public sealed class Campaign
     internal const byte BankCapitalRulesVersion = 36;
     internal const byte SectorSkillsRulesVersion = 37;
     internal const byte ResourceReservesRulesVersion = 38;
-    internal const byte CurrentRulesVersion = ResourceReservesRulesVersion;
+    internal const byte PowerGenerationRulesVersion = 39;
+    internal const byte CurrentRulesVersion = PowerGenerationRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -771,7 +772,9 @@ public sealed class Campaign
                 GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null,
                 wageRules, InvestmentModel, LaborModel, UsesIndustrialImports ? IndustrialImportRules.V1.MaximumShare : 0,
                 RulesVersion >= SectorSkillsRulesVersion && UsesIndustrialInputs ? SkillRules.V1 : null,
-                RulesVersion >= ResourceReservesRulesVersion && UsesIndustrialInputs ? ResourceRules.V1 : null)
+                RulesVersion >= ResourceReservesRulesVersion && UsesIndustrialInputs ? ResourceRules.V1 : null,
+                RulesVersion >= PowerGenerationRulesVersion && UsesIndustrialInputs ? PowerRules.V1 : null,
+                calendar.Month.Month)
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
@@ -956,7 +959,8 @@ public sealed class Campaign
             var reconstructed = reconstructedSystems.Economy!;
             if (!savedEconomy.Sectors.SequenceEqual(reconstructed.Sectors) || savedEconomy.Wages != reconstructed.Wages ||
                 savedEconomy.CorePrices != reconstructed.CorePrices ||
-                savedEconomy.Labor != reconstructed.Labor || savedEconomy.UnemploymentRate != reconstructed.UnemploymentRate ||
+                savedEconomy.Labor != reconstructed.Labor || savedEconomy.Power != reconstructed.Power ||
+                savedEconomy.UnemploymentRate != reconstructed.UnemploymentRate ||
                 lastReport.WageDemandEffect != (WageModel?.DemandFromWages(opening.Economy?.Wages) ?? 0))
                 throw new InvalidDataException("The saved industrial production does not match the settled inputs.");
             if (UsesIndustrialImports)
@@ -971,7 +975,8 @@ public sealed class Campaign
         }
         if (savedEconomy.Sectors.Any(sector =>
                 sector.Inventory is not null || sector.NominalWageIndex is not null || sector.NextCapacityBonus != 0 ||
-                sector.Skills is not null || sector.Reserve is not null) ||
+                sector.Skills is not null || sector.Reserve is not null || sector.FuelReserved != 0) ||
+            savedEconomy.Power is not null ||
             savedEconomy.Wages is not null || savedEconomy.CorePrices is not null || savedEconomy.Labor is not null ||
             lastReport.WageDemandEffect != 0)
             throw new InvalidDataException("The saved campaign does not support these production and wage rules.");
