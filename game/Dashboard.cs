@@ -1440,15 +1440,15 @@ public partial class Dashboard : Control
 
     private static string SectorSupplyLine(SectorSnapshot sector, IEnumerable<TradeFlow> flows)
     {
-        double imports = flows.Sum(flow => flow.ImportQuantity);
+        double imports = flows.Sum(flow => flow.MarketImportQuantity);
         double demandShare = sector.Demand > 0 ? Math.Clamp(imports / sector.Demand, 0, 1) : 0;
         double unmet = Math.Max(0, sector.Demand - sector.MarketOutput - imports);
-        var supplier = flows.Where(flow => flow.ImportQuantity > 0)
-            .OrderByDescending(flow => flow.ImportQuantity)
+        var supplier = flows.Where(flow => flow.MarketImportQuantity > 0)
+            .OrderByDescending(flow => flow.MarketImportQuantity)
             .ThenBy(flow => flow.PartnerId.Value)
             .FirstOrDefault();
         string concentration = supplier is null ? "" :
-            $" · Main supplier {supplier.Partner} ({supplier.ImportQuantity / imports:P0} of imports)";
+            $" · Main supplier {supplier.Partner} ({supplier.MarketImportQuantity / imports:P0} of imports)";
         return $"{sector.Name}  Imports {demandShare:P0} of demand · Unmet {unmet:F2} units{concentration}";
     }
 
@@ -1459,6 +1459,8 @@ public partial class Dashboard : Control
 
         string details = inventory.Used > 0 || inventory.Added > 0
             ? $"\nStock {inventory.ClosingStock:F2} · Used {inventory.Used:F2} · Reserved from output {inventory.Added:F2}" : "";
+        if (inventory.Imported > 0)
+            details += $" · Industrial imports {inventory.Imported:F2}";
         if (inventory.Bottleneck is { } id)
         {
             string source = campaign.EconomySnapshot!.Sectors.Single(sector => sector.Id == id).Name;

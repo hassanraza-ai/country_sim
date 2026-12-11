@@ -30,7 +30,12 @@ internal sealed record TradeRouteDefinition(string SectorId, double ExportOrders
 
 public sealed record TradeFlow(
     string Partner, string SectorId, double ExportQuantity, double ImportQuantity,
-    double ExportValue, double ImportValue, double TariffRevenue, CountryId PartnerId);
+    double ExportValue, double ImportValue, double TariffRevenue, CountryId PartnerId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double IntermediateImportQuantity = 0)
+{
+    [JsonIgnore]
+    public double MarketImportQuantity => ImportQuantity - IntermediateImportQuantity;
+}
 
 public sealed record TradeSnapshot(
     double TariffRate, ImmutableArray<TradeFlow> Flows, double Exports, double Imports,
@@ -49,6 +54,7 @@ internal sealed class TradeMonth
 
     private readonly Offer[] offers;
     private readonly List<TradeFlow> flows = [];
+    private readonly Dictionary<Offer, double> industrialImports = [];
     private readonly double tariffRate;
     private double unmetDomesticDemand;
 
@@ -75,6 +81,30 @@ internal sealed class TradeMonth
 
     public double ExportOrders(string sectorId) => offers.Where(offer => offer.SectorId == sectorId).Sum(offer => offer.ExportOrders);
 
+    public decimal ImportIndustrialStock(string sectorId, decimal shortage, decimal maximumShare)
+    {
+        var suppliers = offers.Where(offer => offer.SectorId == sectorId && offer.ImportSupply > 0).ToArray();
+        decimal available = suppliers.Sum(offer => (decimal)offer.ImportSupply * maximumShare);
+        if (shortage <= 0 || available == 0)
+            return 0;
+        decimal share = Math.Min(1, shortage / available);
+        decimal imported = 0;
+        foreach (var offer in suppliers)
+        {
+            decimal quantity = decimal.Round((decimal)offer.ImportSupply * maximumShare * share, 6, MidpointRounding.ToZero);
+            if (quantity == 0)
+                continue;
+            double units = (double)quantity;
+            double value = Round(units * offer.ImportPriceIndex / 100);
+            flows.Add(new(offer.Partner.Name, sectorId, 0, units, 0, value, Round(value * offer.Tariff), offer.Partner.Id, units));
+            industrialImports.Add(offer, units);
+            imported += quantity;
+        }
+        return imported;
+    }
+
+    private double AvailableImportSupply(Offer offer) => offer.ImportSupply - industrialImports.GetValueOrDefault(offer);
+
     public (double Imports, double ImportCostWithTariffs) ClearSector(
         string sectorId, double demand, double output, double previousPriceIndex)
     {
@@ -88,7 +118,7 @@ internal sealed class TradeMonth
                 continue;
 
             totalExportOrders += offer.ExportOrders;
-            totalImportSupply += offer.ImportSupply;
+            totalImportSupply += AvailableImportSupply(offer);
         }
 
         double exportShare = totalExportOrders > 0 ? Math.Min(1, surplus / totalExportOrders) : 0;
@@ -101,7 +131,7 @@ internal sealed class TradeMonth
                 continue;
 
             double exports = offer.ExportOrders * exportShare;
-            double imports = offer.ImportSupply * importShare;
+            double imports = AvailableImportSupply(offer) * importShare;
             if (exports == 0 && imports == 0)
                 continue;
 
