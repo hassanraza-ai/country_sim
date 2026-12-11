@@ -3,6 +3,8 @@ extends Node
 const ANDROID_RELAUNCH_MARKER := "user://dashboard-smoke-reopen"
 
 var turn_times: Array[float] = []
+var worker_times: Array[float] = []
+var simulation_times: Array[float] = []
 var use_android_taps := false
 
 
@@ -643,6 +645,8 @@ func _run() -> void:
         marker.close()
     print("Dashboard performance: %d turns; slowest %.2f ms; completed save %d bytes." %
         [turn_times.size(), turn_times.max(), save_bytes])
+    print("Dashboard turn worker: slowest %.2f ms; simulation %.2f ms." %
+        [worker_times.max(), simulation_times.max()])
     print("Campaign snapshot performance: manual save %.2f ms; manual load %.2f ms; %d bytes." %
         [save_ms, load_ms, save_bytes])
     print("Campaign replay SHA-256: " + replay_hash)
@@ -664,7 +668,12 @@ func resolve_turn(end_month: Button, check_feedback := false) -> void:
     if not outcome[0] or resolution.visible:
         fail("The requested turn did not finish and return control to the dashboard.")
         return
+    if not (outcome[1] >= outcome[2] and outcome[2] >= outcome[3] and outcome[3] > 0.0):
+        fail("The dashboard did not report valid turn, worker, and simulation timings.")
+        return
     turn_times.append(outcome[1])
+    worker_times.append(outcome[2])
+    simulation_times.append(outcome[3])
 
 
 func verify_cabinet(dashboard: Control) -> bool:

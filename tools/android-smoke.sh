@@ -192,6 +192,7 @@ run_device_matrix() {
         wait_for_message "Dashboard smoke test passed." 300
         metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
         printf '%s\n' "$metrics" | tee -a "$evidence"
+        adb -e logcat -d -s godot Godot | grep -F 'Dashboard turn worker:' | tee -a "$evidence"
         adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:' | tee -a "$evidence"
         verify_replay_digest | tee -a "$evidence"
         adb -e logcat -d -s godot Godot | grep -F 'Playable view performance: province map;' | tee -a "$evidence"
@@ -246,7 +247,7 @@ else
     launch "$test_package"
     verify_android_back
     wait_for_message "Dashboard smoke test passed."
-    adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:'
+    adb -e logcat -d -s godot Godot | grep -E 'Dashboard (performance|turn worker):|Campaign snapshot performance:'
     verify_replay_digest
     printf '%s\n' "Android dashboard, bilateral trade, save/load recovery, and election passed."
 fi
