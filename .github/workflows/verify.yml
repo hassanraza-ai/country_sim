@@ -20,6 +20,13 @@ jobs:
         run: |
           dotnet build tools/benchmarks/Sovereign.Benchmarks.csproj -c Release -m:1 --disable-build-servers
           dotnet tools/benchmarks/bin/Release/net8.0/Sovereign.Benchmarks.dll
+      - name: Sweep the Harbor Recovery balance
+        run: |
+          dotnet build tools/balance-check/Sovereign.BalanceCheck.csproj -c Release -m:1 --disable-build-servers
+          check=tools/balance-check/bin/Release/net8.0/Sovereign.BalanceCheck.dll
+          dotnet "$check" | tee "$RUNNER_TEMP/harbor-balance.txt"
+          dotnet "$check" > "$RUNNER_TEMP/harbor-balance-repeat.txt"
+          cmp "$RUNNER_TEMP/harbor-balance.txt" "$RUNNER_TEMP/harbor-balance-repeat.txt"
       - name: Test the dashboard in Godot
         timeout-minutes: 5
         run: |
