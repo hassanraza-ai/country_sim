@@ -39,23 +39,49 @@ custom_minimum_size = Vector2(72, 44)
 layout_mode = 2
 text = "Close"
 
+[node name="ReadingSize" type="HBoxContainer" parent="Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ReadingSizeLabel" type="Label" parent="Panel/Content/ReadingSize"]
+layout_mode = 2
+text = "Reading text size"
+
+[node name="ReadingSizePicker" type="OptionButton" parent="Panel/Content/ReadingSize"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Scale text in dashboard details and guide pages"
+
+[node name="ReadingSizeStatus" type="Label" parent="Panel/Content"]
+visible = false
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="GuidePages" type="TabContainer" parent="Panel/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Advisor" type="VBoxContainer" parent="Panel/Content/GuidePages"]
+[node name="Advisor" type="ScrollContainer" parent="Panel/Content/GuidePages"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Panel/Content/GuidePages/Advisor"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="HintPicker" type="OptionButton" parent="Panel/Content/GuidePages/Advisor"]
+[node name="HintPicker" type="OptionButton" parent="Panel/Content/GuidePages/Advisor/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 fit_to_longest_item = false
 text_overrun_behavior = 3
 
-[node name="AdvisorPortrait" type="TextureRect" parent="Panel/Content/GuidePages/Advisor"]
+[node name="AdvisorPortrait" type="TextureRect" parent="Panel/Content/GuidePages/Advisor/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(124, 124)
 layout_mode = 2
@@ -63,23 +89,28 @@ size_flags_horizontal = 0
 expand_mode = 1
 stretch_mode = 5
 
-[node name="AdvisorText" type="Label" parent="Panel/Content/GuidePages/Advisor"]
+[node name="AdvisorText" type="Label" parent="Panel/Content/GuidePages/Advisor/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 theme_override_font_sizes/font_size = 18
 
-[node name="People" type="VBoxContainer" parent="Panel/Content/GuidePages"]
+[node name="People" type="ScrollContainer" parent="Panel/Content/GuidePages"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Panel/Content/GuidePages/People"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="PersonPicker" type="OptionButton" parent="Panel/Content/GuidePages/People"]
+[node name="PersonPicker" type="OptionButton" parent="Panel/Content/GuidePages/People/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 fit_to_longest_item = false
 
-[node name="CharacterPortrait" type="TextureRect" parent="Panel/Content/GuidePages/People"]
+[node name="CharacterPortrait" type="TextureRect" parent="Panel/Content/GuidePages/People/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(168, 168)
 layout_mode = 2
@@ -87,30 +118,35 @@ size_flags_horizontal = 0
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CharacterBio" type="Label" parent="Panel/Content/GuidePages/People"]
+[node name="CharacterBio" type="Label" parent="Panel/Content/GuidePages/People/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 theme_override_font_sizes/font_size = 18
 
-[node name="Glossary" type="VBoxContainer" parent="Panel/Content/GuidePages"]
+[node name="Glossary" type="ScrollContainer" parent="Panel/Content/GuidePages"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Panel/Content/GuidePages/Glossary"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="GlossaryQuery" type="LineEdit" parent="Panel/Content/GuidePages/Glossary"]
+[node name="GlossaryQuery" type="LineEdit" parent="Panel/Content/GuidePages/Glossary/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 placeholder_text = "Search 50 terms"
 clear_button_enabled = true
 
-[node name="TermPicker" type="OptionButton" parent="Panel/Content/GuidePages/Glossary"]
+[node name="TermPicker" type="OptionButton" parent="Panel/Content/GuidePages/Glossary/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 fit_to_longest_item = false
 
-[node name="GlossaryDefinition" type="Label" parent="Panel/Content/GuidePages/Glossary"]
+[node name="GlossaryDefinition" type="Label" parent="Panel/Content/GuidePages/Glossary/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
