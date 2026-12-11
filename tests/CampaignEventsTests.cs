@@ -80,4 +80,24 @@ public sealed class CampaignEventsTests
         Assert.Equal(CampaignSave.Write(campaign, TaxPolicy.Baseline), CampaignSave.Write(repeat, TaxPolicy.Baseline));
         Assert.Contains(campaign.World.Events!.Inbox, item => item.DefinitionId == 3);
     }
+
+    [Fact]
+    public void FollowUpValidationAccountsForTimeSpentInEarlierBranches()
+    {
+        EventDefinition[] chain =
+        [
+            Event(1, EventTrigger.ScheduledBriefing, 1, 3, 2),
+            Event(2, EventTrigger.FollowUp, 3, 2, 3),
+            Event(3, EventTrigger.FollowUp, 4, 0, 0),
+        ];
+        var error = Assert.Throws<InvalidDataException>(() => new CampaignEvents(chain, duration: 8));
+        Assert.Contains("from event 2 to 3 on turn 8", error.Message);
+        Assert.Equal(3, new CampaignEvents(chain, duration: 9).Definitions.Length);
+
+        static EventDefinition Event(int id, EventTrigger trigger, int earliest, int delay, int followUp) => new(
+            id, $"Briefing {id}", "Monthly message", trigger, earliest, 0, 12,
+            [new(1, "Respond", [new(delay, 0, 0, "Response reported", followUp)]),
+             new(2, "Wait", [new(0, 0, 0, "Decision postponed")])]);
+    }
+
 }
