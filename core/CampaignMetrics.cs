@@ -16,6 +16,8 @@ public enum MetricId
     PublicDebt,
     DomesticUtilityCoverage,
     NonExtractionOutputGrowth,
+    PrimaryBalance,
+    AnnualDebtInterestRate,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -85,7 +87,8 @@ internal static class CampaignMetrics
             var owner = reading.Id switch
             {
                 MetricId.Approval => MetricOwner.Politics,
-                MetricId.Revenue or MetricId.Spending or MetricId.BudgetBalance or MetricId.PublicDebt => MetricOwner.Treasury,
+                MetricId.Revenue or MetricId.Spending or MetricId.BudgetBalance or MetricId.PublicDebt
+                    or MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate => MetricOwner.Treasury,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);
@@ -213,6 +216,18 @@ internal static class CampaignMetrics
             new("Extra conflict supplies", current.ConflictSpending - (previous?.ConflictSpending ?? 0))];
         if (current.Ministers != default || previous is { Ministers: var priorTasks } && priorTasks != default)
             spending = spending.Add(new("Ministerial actions", current.MinisterialSpending - (previous?.MinisterialSpending ?? 0)));
+
+        if (current.DebtPricing is { } pricing)
+        {
+            readings.Add(new(MetricId.PrimaryBalance, current.PrimaryBalance, previous?.PrimaryBalance,
+                [.. revenue, .. spending.Select(item => item with { Amount = -item.Amount })]));
+            double? priorRate = previous?.DebtPricing is { } prior ? prior.AnnualRate * 100 : null;
+            readings.Add(new(MetricId.AnnualDebtInterestRate, pricing.AnnualRate * 100, priorRate,
+                [new("Base interest rate", pricing.AnnualBaseRate * 100),
+                    new("Debt risk premium", pricing.AnnualRiskPremium * 100)],
+                ExplainsLevel: true));
+        }
+
         if (current.DebtService != 0 || previous is { DebtService: > 0 })
             spending = spending.Add(new("Debt service", current.DebtService - (previous?.DebtService ?? 0)));
 

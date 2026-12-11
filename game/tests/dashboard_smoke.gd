@@ -816,6 +816,18 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Primary balance (before interest)" in accounts.text):
         fail("The Debt Trap accounts omitted the opening debt ratio, interest charge, or primary balance.")
         return false
+    var metrics: Control = dashboard.get_node("%Why")
+    var metric_picker: OptionButton = metrics.get_node("%MetricPicker")
+    var interest_metric := metric_picker.get_item_index(13)
+    if interest_metric < 0 or metric_picker.get_item_index(12) < 0:
+        fail("The Debt Trap did not expose primary balance and interest-rate history in Why?.")
+        return false
+    metric_picker.select(interest_metric)
+    metric_picker.item_selected.emit(interest_metric)
+    if not ("4.80%" in (metrics.get_node("%MetricValue") as Label).text
+            and "Base interest rate" in (metrics.get_node("%ContributorNames") as Label).text):
+        fail("The Debt Trap interest-rate history did not explain the settled rate.")
+        return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(2))
     scenario.item_selected.emit(scenario.selected)
@@ -827,8 +839,6 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Grow output outside extraction" in objectives.text):
         fail("The Green Transition did not open with its two economic objectives.")
         return false
-    var metrics: Control = dashboard.get_node("%Why")
-    var metric_picker: OptionButton = metrics.get_node("%MetricPicker")
     var grid_metric := metric_picker.get_item_index(10)
     if grid_metric < 0:
         fail("The Green Transition did not expose its grid history in Why?.")

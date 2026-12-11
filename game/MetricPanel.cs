@@ -22,6 +22,10 @@ public partial class MetricPanel : ScrollContainer
             "Domestic utility output divided by utility demand, capped at 100%. Imports can satisfy additional demand."),
         (MetricId.NonExtractionOutputGrowth, "Growth outside extraction", "Percent",
             "Combined output in the other seven sectors relative to the opening month."),
+        (MetricId.PrimaryBalance, "Primary balance", "Scenario units",
+            "Revenue minus all spending except interest. It shows whether current policy would balance the budget before debt costs."),
+        (MetricId.AnnualDebtInterestRate, "Annual debt interest rate", "Percent",
+            "The base annual rate plus the risk premium on the opening debt ratio. The budget charges one twelfth of this annual rate on opening public debt."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -70,7 +74,8 @@ public partial class MetricPanel : ScrollContainer
                 MetricId.Inflation => MetricId.ConsumerPrices,
                 _ => metric.Id,
             };
-            if (history[0].Find(requiredBaseline) is not null)
+            var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate ? history[^1] : history[0];
+            if (availability.Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);
         }
 
@@ -123,7 +128,7 @@ public partial class MetricPanel : ScrollContainer
         int index = monthPicker.Selected;
         var (month, reading) = series[index];
         bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval
-            or MetricId.DomesticUtilityCoverage or MetricId.NonExtractionOutputGrowth;
+            or MetricId.DomesticUtilityCoverage or MetricId.NonExtractionOutputGrowth or MetricId.AnnualDebtInterestRate;
         string changeUnit = percent ? " pp" : "";
         value.Text = percent ? $"{reading.Value:F2}%" : $"{reading.Value:N2}";
         change.Text = reading.PreviousValue is { } previous

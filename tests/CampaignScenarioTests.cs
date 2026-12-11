@@ -80,10 +80,22 @@ public sealed class CampaignScenarioTests
         Assert.True(quote.OpeningDebtRatio > quote.PremiumThreshold);
         Assert.True(quote.AnnualRiskPremium > 0);
         Assert.Equal(opening.PublicDebt * quote.AnnualRate / 12, forecast.Spending.DebtService, 6);
-        Assert.Equal(quote, current.EndMonth(draft).LastReport!.DebtPricing);
+        var report = current.EndMonth(draft).LastReport!;
+        Assert.Equal(quote, report.DebtPricing);
+        var month = current.MetricHistory[^1];
+        var rate = month.Find(MetricId.AnnualDebtInterestRate)!;
+        Assert.Equal(quote.AnnualRate * 100, rate.Value);
+        Assert.Equal(MetricConfidence.Reconciled, rate.Provenance.Confidence);
+        Assert.Contains(rate.Contributors, contributor =>
+            contributor.Name == "Debt risk premium" && contributor.Amount == quote.AnnualRiskPremium * 100);
+        var balance = month.Find(MetricId.PrimaryBalance)!;
+        Assert.Equal(report.PrimaryBalance, balance.Value);
+        Assert.Equal(MetricConfidence.Reconciled, balance.Provenance.Confidence);
+        Assert.DoesNotContain(balance.Contributors, contributor => contributor.Name == "Debt service");
 
         var resumed = CampaignSave.Read(CampaignSave.Write(current, draft));
         Assert.Equal(quote, resumed.Campaign.Snapshot.LastReport!.DebtPricing);
+        Assert.Equal(rate.Value, resumed.Campaign.MetricHistory[^1].Find(MetricId.AnnualDebtInterestRate)!.Value);
         Assert.Equal(current.EndMonth(draft), resumed.Campaign.EndMonth(resumed.PendingDecision));
 
         var legacy = CampaignSave.Read(CampaignSave.Write(fixedRate, draft));
