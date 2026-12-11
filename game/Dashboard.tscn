@@ -347,6 +347,26 @@ autowrap_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Currency units used by the scenario"
 
+[node name="MonetaryPolicy" type="VBoxContainer" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Heading" type="Label" parent="Margin/Shell/Screens/Budget/Padding/Content/MonetaryPolicy"]
+layout_mode = 2
+text = "Central bank policy"
+
+[node name="MonetaryStance" type="OptionButton" parent="Margin/Shell/Screens/Budget/Padding/Content/MonetaryPolicy"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+accessibility_name = "Central bank policy"
+
+[node name="MonetaryBriefing" type="Label" parent="Margin/Shell/Screens/Budget/Padding/Content/MonetaryPolicy"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="PreviewSpending" type="Button" parent="Margin/Shell/Screens/Budget/Padding/Content"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -333,6 +333,8 @@ i_t = 0.8*i_{t-1} + 0.2*i* + politicalPressure + crisisNoise
 - Zero lower bound: unconventional policy (QE) if available.
 - Forward guidance affects expectations.
 
+The Green Transition starts with a 4% annual policy rate. The government sets a 2% easing rate, a 6% tightening rate, or the 4% neutral rate. It can also maintain the previous rate. An announcement takes effect in the following month. Easing adds 0.24 percentage points to monthly demand growth and tightening subtracts the same amount. [Monetary balance values](../data/balance/monetary-policy-v1.json)
+
 ### 7.3 Money & credit
 ```
 M2 growth = f(policyRate, reserve requirements, credit demand, FX intervention)

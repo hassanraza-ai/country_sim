@@ -871,12 +871,37 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not "100.00%" in (metrics.get_node("%MetricValue") as Label).text:
         fail("The grid history did not start at full domestic coverage.")
         return false
+    screens.current_tab = 2
+    var bank_policy: Control = dashboard.get_node("%MonetaryPolicy")
+    var stance: OptionButton = dashboard.get_node("%MonetaryStance")
+    var rates: Label = dashboard.get_node("%MonetaryBriefing")
+    if not bank_policy.visible or not "Current annual rate 4.0%" in rates.text:
+        fail("The Green Transition did not show its opening central bank rate.")
+        return false
+    stance.select(stance.get_item_index(1))
+    stance.item_selected.emit(stance.selected)
+    if not "the 2.0% rate affects demand next month by +0.24 pp" in rates.text:
+        fail("The central bank briefing did not forecast a delayed demand effect.")
+        return false
+    (dashboard.get_node("%Save") as Button).pressed.emit()
+    stance.select(0)
+    (dashboard.get_node("%Load") as Button).pressed.emit()
+    if stance.get_selected_id() != 1:
+        fail("Loading did not restore the pending rate decision.")
+        return false
+    await resolve_turn(end_month)
+    if not ("Current annual rate 2.0%" in rates.text and "This month’s demand +0.24 pp" in rates.text):
+        fail("The announced policy rate did not take effect in the next month.")
+        return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(0))
     length.select(length.get_item_index(0))
     difficulty.select(difficulty.get_item_index(0))
     challenge.button_pressed = false
     start.pressed.emit()
+    if bank_policy.visible:
+        fail("The experimental central bank controls stayed visible in Harbor Recovery.")
+        return false
     if metric_picker.get_item_index(10) >= 0:
         fail("Grid history stayed visible after switching to Harbor Recovery.")
         return false

@@ -23,7 +23,8 @@ public enum TaxPolicy
 public readonly record struct CampaignDecision(
     TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold,
     EventResponse? Event = null, int PolicyId = 0, CampaignAction Outreach = CampaignAction.None,
-    DiplomaticOrder? Diplomacy = null, MinisterialOrders Ministers = default, ScheduledConflictOrder? DatedConflict = null);
+    DiplomaticOrder? Diplomacy = null, MinisterialOrders Ministers = default, ScheduledConflictOrder? DatedConflict = null,
+    MonetaryStance Monetary = MonetaryStance.Maintain);
 
 public sealed record CampaignSpending(
     double Operating, double Program, double Diplomacy, double Events, double Supplies, double Ministerial = 0,
@@ -74,7 +75,9 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     IncomeTaxCollection? IncomeTaxCollection = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    DebtFinancing? Financing = null)
+    DebtFinancing? Financing = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    MonetaryReport? Monetary = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double PrimaryBalance => Math.Round(BudgetBalance + DebtService, 6, MidpointRounding.ToEven);
@@ -123,7 +126,8 @@ public sealed class Campaign
     internal const byte DebtPricingRulesVersion = 26;
     internal const byte TaxComplianceRulesVersion = 27;
     internal const byte DebtRestructuringRulesVersion = 28;
-    internal const byte CurrentRulesVersion = DebtRestructuringRulesVersion;
+    internal const byte MonetaryPolicyRulesVersion = 29;
+    internal const byte CurrentRulesVersion = MonetaryPolicyRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -229,6 +233,24 @@ public sealed class Campaign
     public WorldSnapshot World { get; private set; } = null!;
     public CampaignSnapshot Snapshot { get; private set; } = null!;
     public CampaignOptions Options { get; }
+    public bool SupportsMonetaryPolicy =>
+        RulesVersion >= MonetaryPolicyRulesVersion && Options.Scenario == CampaignScenario.GreenTransition;
+
+    public MonetaryReport? PreviewMonetaryPolicy(MonetaryStance stance)
+    {
+        ValidateMonetaryStance(stance);
+        return ForecastMonetaryPolicy(World.PlayerCountry.Systems!, stance);
+    }
+
+    private void ValidateMonetaryStance(MonetaryStance stance)
+    {
+        if (!Enum.IsDefined(stance) || stance != MonetaryStance.Maintain && (!SupportsMonetaryPolicy || World.Calendar.IsComplete))
+            throw new ArgumentOutOfRangeException(nameof(stance), "Choose an available monetary policy.");
+    }
+
+    private MonetaryReport? ForecastMonetaryPolicy(CountrySystems opening, MonetaryStance stance) =>
+        SupportsMonetaryPolicy ? MonetaryRules.V1.Forecast(opening.LastReport?.Monetary, stance) : null;
+
     public ForeignEconomicPolicy? GetForeignEconomicPolicy(CountryId countryId) =>
         World.GetCountry(countryId).AiEconomy is { } economy ? AiEconomy.Explain(economy, balanceRules.Ai, ForeignProfile(countryId)) : null;
 
@@ -454,6 +476,7 @@ public sealed class Campaign
             (!SupportsTrade && decision.Tariff != TariffPolicy.Standard) ||
             !Enum.IsDefined(decision.Conflict) || (!SupportsConflict && decision.Conflict != ConflictOrder.Hold))
             throw new ArgumentOutOfRangeException(nameof(decision), "Choose an available tax, tariff, and supply policy.");
+        ValidateMonetaryStance(decision.Monetary);
 
         eventCatalog.ValidateResponse(World.Events, decision.Event);
         ValidateOutreach(decision.Outreach);
@@ -666,7 +689,9 @@ public sealed class Campaign
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
         double eventDemand = eventTurn?.DemandGrowth ?? 0;
         double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
-        double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand;
+        var monetary = ForecastMonetaryPolicy(systems, decision.Monetary);
+        double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand +
+            (monetary?.DemandEffect ?? 0);
         var tradeMonth = SupportsTrade
             ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program, diplomaticTurn)
             : null;
@@ -688,7 +713,7 @@ public sealed class Campaign
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
             spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial,
-            spending.DebtService, spending.DebtPricing, collection, financing);
+            spending.DebtService, spending.DebtPricing, collection, financing, monetary);
         return (output, economy, trade, report);
     }
 
@@ -835,6 +860,11 @@ public sealed class Campaign
         if (lastReport.Financing != financing ||
             financing is not null && restored.PlayerCountry.Systems.PublicDebt != ClosingDebt(opening, lastReport))
             throw new InvalidDataException("The saved financing result does not match the settled budget.");
+
+        var stance = resolvedDecisions[^1].Monetary;
+        if (!SupportsMonetaryPolicy && stance != MonetaryStance.Maintain ||
+            lastReport.Monetary != ForecastMonetaryPolicy(opening, stance))
+            throw new InvalidDataException("The saved monetary policy does not match the resolved decision.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
