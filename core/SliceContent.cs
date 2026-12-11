@@ -36,16 +36,7 @@ internal sealed class SliceContent
             content.Policies is not { Length: 40 } || content.Events is not { Length: 30 })
             throw new InvalidDataException("Harbor Recovery content has an unsupported version or catalog size.");
 
-        var sectors = scenario.Economy.Sectors.Select(sector => sector.Id).ToHashSet();
-        var importSectors = scenario.Trade.Partners.SelectMany(partner => partner.Routes)
-            .Where(route => route.ImportSupply > 0).Select(route => route.SectorId).ToHashSet();
-        if (content.Policies.Any(policy => policy is null || policy.Id <= 0 ||
-                string.IsNullOrWhiteSpace(policy.Title) || string.IsNullOrWhiteSpace(policy.Description) ||
-                !Enum.IsDefined(policy.Category) || !sectors.Contains(policy.SectorId) ||
-                policy.Spending is < 0 or > 5 || Math.Abs(policy.DemandGrowth) > 0.05 ||
-                Math.Abs(policy.CapacityChange) > 0.25 || Math.Abs(policy.ImportSupplyChange) > 0.5 ||
-                (policy.ImportSupplyChange != 0 && !importSectors.Contains(policy.SectorId)) ||
-                (policy.DemandGrowth == 0 && policy.CapacityChange == 0 && policy.ImportSupplyChange == 0)) ||
+        if (content.Policies.Any(policy => PolicyValidationError(policy, scenario) is not null) ||
             content.Policies.Select(policy => policy.Id).Distinct().Count() != content.Policies.Length ||
             content.Policies.Select(policy => policy.Title).Distinct(StringComparer.OrdinalIgnoreCase).Count() != content.Policies.Length)
             throw new InvalidDataException("Harbor Recovery contains invalid policy definitions.");
@@ -53,6 +44,27 @@ internal sealed class SliceContent
         Policies = content.Policies.OrderBy(policy => policy.Id).ToImmutableArray();
         Events = new CampaignEvents(content.Events, scenario.DurationMonths);
     }
+
+    public static string? PolicyValidationError(PolicyDefinition? policy, Scenario scenario)
+    {
+        if (policy is null || policy.Id <= 0 ||
+            string.IsNullOrWhiteSpace(policy.Title) || string.IsNullOrWhiteSpace(policy.Description) ||
+            !Enum.IsDefined(policy.Category))
+            return "A program needs a positive ID, title, description, and valid category.";
+        if (!scenario.Economy.Sectors.Any(sector => sector.Id == policy.SectorId))
+            return $"Unknown sector '{policy.SectorId}'.";
+        if (!double.IsFinite(policy.Spending) || policy.Spending is < 0 or > 5 ||
+            !ValidChange(policy.DemandGrowth, 0.05) || !ValidChange(policy.CapacityChange, 0.25) ||
+            !ValidChange(policy.ImportSupplyChange, 0.5))
+            return "Spending or effect is outside the supported range.";
+        if (policy.ImportSupplyChange != 0 && !scenario.Trade.Partners.SelectMany(partner => partner.Routes)
+            .Any(route => route.SectorId == policy.SectorId && route.ImportSupply > 0))
+            return $"Sector '{policy.SectorId}' has no import route.";
+        return policy.DemandGrowth == 0 && policy.CapacityChange == 0 && policy.ImportSupplyChange == 0
+            ? "A program needs at least one sector effect." : null;
+    }
+
+    private static bool ValidChange(double value, double limit) => double.IsFinite(value) && Math.Abs(value) <= limit;
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
