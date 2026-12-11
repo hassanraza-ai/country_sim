@@ -10,7 +10,8 @@ public sealed class WorldFidelityTests
     {
         CountryId player = new(1);
         var countries = Enumerable.Range(1, 200).Reverse().Select(id => new FidelityInput(new(id),
-            id is >= 2 and <= 20 ? FidelityReason.GreatPower :
+            id is >= 2 and <= 10 ? FidelityReason.GreatPower :
+            id is >= 11 and <= 20 ? FidelityReason.Scenario :
             id is >= 21 and <= 60 ? FidelityReason.MajorEconomy : FidelityReason.None)).ToArray();
         var first = WorldFidelity.Plan(player, 0, countries);
         Assert.Equal(20, first.Count(country => country.Tier == FidelityTier.Full));
@@ -30,13 +31,13 @@ public sealed class WorldFidelityTests
         CountryId player = new(1);
         CountryId foreign = new(12);
         var detail = new FidelityInput(foreign, MonthsSinceConflict: 11, MonthsSinceContact: 23);
-        Assert.Equal(FidelityTier.Full, Assert.Single(WorldFidelity.Plan(player, 1, [detail])).Tier);
+        Assert.Equal(FidelityTier.Full, Assert.Single(WorldFidelity.Plan(player, 1, [new(player), detail]), row => row.Country == foreign).Tier);
         detail = detail with { MonthsSinceConflict = 12 };
-        Assert.Equal(FidelityTier.Regional, Assert.Single(WorldFidelity.Plan(player, 1, [detail])).Tier);
+        Assert.Equal(FidelityTier.Regional, Assert.Single(WorldFidelity.Plan(player, 1, [new(player), detail]), row => row.Country == foreign).Tier);
         detail = detail with { MonthsSinceContact = 24 };
-        Assert.Equal(FidelityTier.Aggregate, Assert.Single(WorldFidelity.Plan(player, 1, [detail])).Tier);
+        Assert.Equal(FidelityTier.Aggregate, Assert.Single(WorldFidelity.Plan(player, 1, [new(player), detail]), row => row.Country == foreign).Tier);
         detail = detail with { Reasons = FidelityReason.Inspection };
-        Assert.Equal(FidelityTier.Full, Assert.Single(WorldFidelity.Plan(player, 1, [detail])).Tier);
+        Assert.Equal(FidelityTier.Full, Assert.Single(WorldFidelity.Plan(player, 1, [new(player), detail]), row => row.Country == foreign).Tier);
     }
 
     [Theory]

@@ -31,7 +31,13 @@ internal static class WorldFidelity
         if (turn < 0)
             throw new ArgumentOutOfRangeException(nameof(turn));
 
-        return countries.OrderBy(country => country.Country.Value).Select(country =>
+        var ordered = countries.OrderBy(country => country.Country.Value).ToArray();
+        if (ordered.Any(country => country.Country.Value < 0 || country.MonthsSinceConflict < 0 || country.MonthsSinceContact < 0) ||
+            ordered.Select(country => country.Country).Distinct().Count() != ordered.Length ||
+            !ordered.Any(country => country.Country == player))
+            throw new ArgumentException("The plan needs unique country IDs, valid month counts, and the player country.", nameof(countries));
+
+        return ordered.Select(country =>
         {
             var tier = country.Country == player || (country.Reasons & FullDetail) != 0 || country.MonthsSinceConflict is >= 0 and < 12
                 ? FidelityTier.Full
@@ -51,8 +57,9 @@ internal static class WorldFidelity
         var ordered = provinces.OrderBy(province => province.Id.Value).ToArray();
         long population = ordered.Sum(province => (long)province.Population);
         if (population <= 0 || ordered.Any(province => province.Population < 0) ||
-            ordered.Select(province => province.Id).Distinct().Count() != ordered.Length)
-            throw new ArgumentException("Province weights need valid population counts and unique IDs.", nameof(provinces));
+            ordered.Select(province => province.Id).Distinct().Count() != ordered.Length ||
+            ordered.Any(province => province.CountryId != ordered[0].CountryId))
+            throw new ArgumentException("Province weights need valid populations and unique IDs within one country.", nameof(provinces));
 
         var allocations = new ProvinceAllocation[ordered.Length];
         var remainders = new long[ordered.Length];
