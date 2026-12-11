@@ -128,6 +128,14 @@ jobs:
         with:
           name: sovereign-arm64-debug
           path: ${{ runner.temp }}/sovereign-arm64-debug.apk
+      - name: Record the Linux replay reference
+        if: ${{ !inputs.offline_session }}
+        run: |
+          XDG_DATA_HOME="$RUNNER_TEMP/android-replay-reference" "$GODOT_EDITOR" --headless --path game res://tests/DashboardSmoke.tscn |
+            tee "$RUNNER_TEMP/linux-replay.txt"
+          digest=$(sed -n 's/^Campaign replay SHA-256: \([a-f0-9]\{64\}\)$/\1/p' "$RUNNER_TEMP/linux-replay.txt")
+          test "${#digest}" -eq 64
+          echo "LINUX_REPLAY_DIGEST=$digest" >> "$GITHUB_ENV"
       - name: Export the dashboard test fixture
         run: |
           scene=DashboardSmoke

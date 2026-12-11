@@ -578,6 +578,10 @@ func _run() -> void:
         return
     var save_bytes := final_save.get_length()
     final_save.close()
+    var replay_hash := FileAccess.get_sha256("user://harbor-recovery.svrn")
+    if replay_hash.length() != 64:
+        fail("The completed campaign save did not produce a SHA-256 digest.")
+        return
     restart.pressed.emit()
     var load_started := Time.get_ticks_usec()
     load_save.pressed.emit()
@@ -616,6 +620,7 @@ func _run() -> void:
         [turn_times.size(), turn_times.max(), save_bytes])
     print("Campaign snapshot performance: manual save %.2f ms; manual load %.2f ms; %d bytes." %
         [save_ms, load_ms, save_bytes])
+    print("Campaign replay SHA-256: " + replay_hash)
     print("Dashboard smoke test passed.")
     get_tree().quit(0)
 
