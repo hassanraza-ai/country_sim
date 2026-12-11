@@ -319,7 +319,7 @@ public partial class Dashboard : Control
         bool inputWasDisabled = viewport.GuiDisableInput;
         viewport.GuiDisableInput = true;
 
-        (bool advanced, double workerMs, double simulationMs) = default;
+        (bool advanced, double workerMs, double simulationMs) = (false, 0.0, 0.0);
         try
         {
             // Paint the resolution status before submitting work.
