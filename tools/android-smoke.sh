@@ -118,6 +118,25 @@ tap_matrix_control() {
     wait_for_message "$acknowledgment" 8 1
 }
 
+verify_android_back() {
+    wait_for_message "Android Back check ready."
+    local attempt deadline logs
+    for attempt in 1 2 3; do
+        printf 'Android Back key (attempt %s)\n' "$attempt"
+        adb -e shell input keyevent KEYCODE_BACK
+        deadline=$((SECONDS + 4))
+        while (( SECONDS < deadline )); do
+            logs=$(adb -e logcat -d -s godot Godot)
+            if [[ "$logs" == *"Dashboard Back navigation passed."* ]]; then
+                return 0
+            fi
+            sleep 1
+        done
+    done
+    adb -e shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+    wait_for_message "Dashboard Back navigation passed." 8 1
+}
+
 verify_replay_digest() {
     local logs digest
     logs=$(adb -e logcat -d -s godot Godot)
@@ -165,6 +184,7 @@ run_device_matrix() {
 
         adb -e shell pm clear "$test_package"
         launch "$test_package"
+        verify_android_back
         tap_matrix_control guide "$evidence"
         tap_matrix_control close-guide "$evidence"
         tap_matrix_control province "$evidence"
@@ -188,9 +208,7 @@ run_device_matrix() {
     printf '\nCompleted emulator profiles: %d/%d\n' "$completed" "${#profiles[@]}" | tee -a "$evidence"
 }
 
-if [[ "$device_matrix" == 1 && "$offline_session" != 1 ]]; then
-    adb -e shell settings put secure immersive_mode_confirmations confirmed
-fi
+adb -e shell settings put secure immersive_mode_confirmations confirmed
 
 adb -e install --no-incremental -r "$debug_apk"
 launch "$package"
@@ -217,6 +235,7 @@ elif [[ "$device_matrix" == 1 ]]; then
     run_device_matrix
 else
     launch "$test_package"
+    verify_android_back
     wait_for_message "Dashboard smoke test passed."
     adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:'
     verify_replay_digest

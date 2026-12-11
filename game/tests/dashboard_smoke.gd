@@ -36,6 +36,8 @@ func _run() -> void:
         return
     if not await verify_campaign_setup(dashboard):
         return
+    if not await verify_back_navigation(dashboard):
+        return
 
     var overview: Label = dashboard.get_node("%Overview")
     var report: Label = dashboard.get_node("%Report")
@@ -850,6 +852,34 @@ func verify_reading_size(dashboard: Control) -> bool:
         fail("Restoring 100% did not recover the original text sizes.")
         return false
     await get_tree().process_frame
+    return true
+
+
+func verify_back_navigation(dashboard: Control) -> bool:
+    var guide: Control = dashboard.get_node("%GuidePanel")
+    var screens: TabContainer = dashboard.get_node("%Screens")
+    var overview: Label = dashboard.get_node("%Overview")
+    var opening_text := overview.text
+    screens.current_tab = 1
+    (dashboard.get_node("%OpenGuide") as Button).pressed.emit()
+    await get_tree().process_frame
+    if OS.get_name() == "Android":
+        print("Android Back check ready.")
+        var deadline := Time.get_ticks_msec() + 15000
+        while guide.visible and Time.get_ticks_msec() < deadline:
+            await get_tree().process_frame
+    else:
+        get_tree().root.go_back_requested.emit()
+
+    if guide.visible or screens.current_tab != 1 or overview.text != opening_text:
+        fail("Back did not close the Guide and preserve the current month and tab.")
+        return false
+
+    get_tree().root.go_back_requested.emit()
+    if screens.current_tab != 0:
+        fail("Back did not return to the map from a dashboard tab.")
+        return false
+    print("Dashboard Back navigation passed.")
     return true
 
 
