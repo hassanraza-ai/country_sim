@@ -636,11 +636,14 @@ func verify_cabinet(dashboard: Control) -> bool:
     var queued: Label = cabinet.get_node("%MinisterialQueue")
     var forecast: Label = cabinet.get_node("%MinisterialForecast")
     var cabinet_budget: Label = cabinet.get_node("%CabinetBudget")
+    await get_tree().process_frame
     screens.current_tab = 3
     (dashboard.get_node("%OpenCabinet") as Button).pressed.emit()
     await get_tree().process_frame
+    await get_tree().process_frame
     if not cabinet.is_visible_in_tree() or portfolio.item_count != 3 or not "0.30 net savings" in forecast.text:
-        fail("The Cabinet screen did not expose the Finance minister's forecast.")
+        fail("The Cabinet forecast was unavailable. Tab %d, visible %s, portfolios %d, forecast %s." %
+            [screens.current_tab, cabinet.is_visible_in_tree(), portfolio.item_count, forecast.text])
         return false
     assign.pressed.emit()
     portfolio.select(portfolio.get_item_index(1))
