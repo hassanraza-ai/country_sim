@@ -14,6 +14,8 @@ Verify also runs 10,002 twelve-month Harbor Recovery campaigns across 3,334 pair
 
 In the first sweep, mean closing public debt was 158.93 for Tax relief, 135.52 for Baseline, and 116.46 for Tax increase. Keeping the same outreach in every run produced an incumbent majority in the first two cohorts and a coalition in every Tax increase run. The campaign seeds varied demand shocks while the decision paths stayed fixed. [Balance sweep results](https://github.com/hassanraza-ai/country_sim/actions/runs/48716961534)
 
+The scenario balance matrix uses 128 paired seeds across both scenarios, all three difficulties, both campaign lengths, and three tax strategies. In all 12 settings, tax relief ended with higher output and greater debt than a tax increase. On Normal difficulty over 12 months, a tax increase produced the highest mean Legacy Score in Harbor Recovery (61.78), and the baseline rate scored highest in The Debt Trap (60.27). Relief produced 128 incumbent majorities in each of the 12 settings. These results describe the tested tax and outreach paths. [Scenario balance matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48721450203)
+
 To reproduce the headless benchmarks from the repository root, run:
 
 ```sh
