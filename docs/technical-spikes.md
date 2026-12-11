@@ -9,6 +9,8 @@ The [Verify workflow](../.github/workflows/verify.yml) runs these measurements w
 | Playable campaign save | Median and maximum save and restore over seven Linux samples. Android records the completed campaign's manual save and load. | The Linux case has 21 countries, ten settled turns, a diplomatic booking, and pending actions. Android times the dashboard operations and verifies closing save and recovery through its existing fixture. |
 | Map and chart | Median and 95th-percentile frame interval across 240 measured frames | The renderer pans and zooms one mesh of 3,500 synthetic provinces while updating a 120-point chart. It uses Linux software graphics in CI. |
 
+Verify also runs 10,002 twelve-month Harbor Recovery campaigns across 3,334 paired seeds. Every seed runs the same relief, baseline, and tax increase strategies with fixed outreach and a May ceasefire proposal. The report gives means and 5th/95th percentiles for output, debt, approval, and Legacy Score, government outcome counts, and a digest of the recorded results. CI repeats the sweep and compares both reports byte for byte.
+
 To reproduce the headless benchmarks from the repository root, run:
 
 ```sh
