@@ -196,6 +196,8 @@ Catalog loading checks counts, duplicate IDs and names, sector and import refere
 
 Save rules 15 introduce a separate balance revision for political capital recovery, the monthly administrative capacity allowance, and action costs by program category, diplomatic action, and West Ridge order. [Harbor Recovery governance balance](../data/balance/harbor-governance-v1.json)
 
+Save rules 17 bind the initial cabinet roster, minister competence, and six task definitions to the cabinet balance revision. Task costs draw from the shared government resources, while competence scales savings and sector effects. Each minister can carry out one task per month. [Harbor Recovery cabinet balance](../data/balance/harbor-cabinet-v1.json)
+
 ### 3.9 Harbor Recovery guide and crisis director
 
 The [briefing pack](../data/content/harbor-briefings-v1.json) adds ten crises with two responses each. The director checks the settled economy, conflict, diplomacy, and election calendar. It favors current pressure over fallback dates, leaves at least one full turn between alerts, and waits while another crisis is open or the inbox is crowded with recent briefings.
