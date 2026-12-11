@@ -703,12 +703,18 @@ public partial class Dashboard : Control
                         ? $"{income:F2}" : "No wage income in this model")));
         }
         var upcomingSeason = calendar.IsComplete ? [] : campaign.GetSeasonalAdjustments(calendar.Month);
-        seasonalOutlook.Visible = economy is not null && upcomingSeason.Length > 0;
-        if (economy is not null && upcomingSeason.Length > 0)
+        var drought = campaign.ForecastDrought();
+        seasonalOutlook.Visible = economy is not null && (upcomingSeason.Length > 0 || !drought.IsEmpty);
+        if (seasonalOutlook.Visible && economy is not null)
         {
-            seasonalOutlook.Text = $"Seasonal outlook for {calendar.Month:MMMM}\n" + string.Join("\n",
-                upcomingSeason.Select(adjustment =>
+            string seasonal = upcomingSeason.Length == 0 ? "" : $"Seasonal outlook for {calendar.Month:MMMM}\n" +
+                string.Join("\n", upcomingSeason.Select(adjustment =>
                     $"{economy.Sectors.Single(sector => sector.Id == adjustment.SectorId).Name} · {DescribeSeasonalAdjustment(adjustment)}"));
+            string waterOutlook = drought.IsEmpty ? "" : "Drought outlook at current farm demand\n" +
+                string.Join("\n", drought.Select(month =>
+                    $"{month.Month:MMMM} · Reservoir {month.DryClosingStock:F2}–{month.WetClosingStock:F2}" +
+                    (month.DryShortfall > 0 ? $" · Unmet water {month.WetShortfall:F2}–{month.DryShortfall:F2}" : "")));
+            seasonalOutlook.Text = string.Join("\n\n", new[] { seasonal, waterOutlook }.Where(text => text.Length > 0));
         }
 
         RefreshPolitics(systems.Politics);

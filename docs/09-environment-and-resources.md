@@ -179,6 +179,8 @@ Simplified:
 - Infrastructure (dikes, drainage, cooling).
 - Crop varieties, irrigation.
 - Early warning, insurance.
+
+The Green Transition's drought outlook projects the next three months under wetter and drier recharge assumptions. It keeps current food demand and standard water use fixed, shows the expected reservoir range and any unmet water, and stops at the campaign handover. [Drought outlook balance values](../data/balance/drought-outlook-v1.json)
 - Managed retreat.
 - Costs rise with warming.
 
