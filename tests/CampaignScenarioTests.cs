@@ -632,6 +632,9 @@ public sealed class CampaignScenarioTests
         Assert.Equal(forecast, restored.ForecastTrade(baseline).Economy.Water);
         Assert.Equal(campaign.ForecastDrought().ToArray(), restored.ForecastDrought().ToArray());
         Assert.Equal(0.15m, WaterEfficiencyRules.V1.NextGain(0.15m, funded: true));
+        campaign.EndMonth(baseline);
+        restored.EndMonth(baseline);
+        Assert.Equal(CampaignSave.Write(campaign, baseline), CampaignSave.Write(restored, baseline));
     }
 
     [Fact]
