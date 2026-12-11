@@ -378,6 +378,35 @@ layout_mode = 2
 autowrap_mode = 2
 theme_override_font_sizes/font_size = 14
 
+[node name="ProgramSchedule" type="VBoxContainer" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="ScheduleMonth" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel/ProgramSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="ScheduleProgram" type="Button" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel/ProgramSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+text = "Schedule selected program"
+
+[node name="CancelScheduledProgram" type="Button" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel/ProgramSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+text = "Cancel scheduled program"
+
+[node name="ScheduleStatus" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel/ProgramSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="PolicyLabel" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
 layout_mode = 2
 text = "Income tax policy for this month"

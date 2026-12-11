@@ -262,6 +262,22 @@ func _run() -> void:
     if not ("North Farms" in program_details.text and "0.41 spending" in program_details.text and "capacity" in program_details.text):
         fail("The selected program did not show its description, cost, and effect.")
         return
+    var schedule_month: OptionButton = dashboard.get_node("%ScheduleMonth")
+    var schedule_program: Button = dashboard.get_node("%ScheduleProgram")
+    var cancel_schedule: Button = dashboard.get_node("%CancelScheduledProgram")
+    if schedule_month.selected < 0 or not "March 2025" in schedule_month.text or schedule_program.disabled:
+        fail("The selected program could not be booked for the following month.")
+        return
+    schedule_program.pressed.emit()
+    if not ("Grain dryer repairs" in schedule_month.text and cancel_schedule.visible and programs.get_selected_id() == 0):
+        fail("Booking the program did not move it to the selected future month.")
+        return
+    cancel_schedule.pressed.emit()
+    if "Grain dryer repairs" in schedule_month.text or cancel_schedule.visible:
+        fail("Cancelling the booking did not clear the future month.")
+        return
+    programs.select(repair_index)
+    programs.item_selected.emit(repair_index)
 
     screens.current_tab = 4
     await get_tree().process_frame
