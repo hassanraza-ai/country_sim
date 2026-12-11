@@ -168,6 +168,7 @@ run_device_matrix() {
         fi
         printf 'Android API %s\n' "$(adb -e shell getprop ro.build.version.sdk | tr -d '\r')"
         printf 'ABI %s\n' "$(adb -e shell getprop ro.product.cpu.abi | tr -d '\r')"
+        printf 'Emulator graphics %s\n' "${EMULATOR_GPU:-unspecified}"
         printf '%s\n' 'Airplane mode 1' 'Wi-Fi 0'
     } | tee "$evidence"
 

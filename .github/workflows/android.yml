@@ -43,6 +43,7 @@ jobs:
       OFFLINE_SESSION: ${{ inputs.offline_session && '1' || '0' }}
       DEVICE_MATRIX: ${{ inputs.device_matrix && '1' || '0' }}
       ARM64_APK: ${{ (inputs.device_matrix || inputs.arm64_playtest) && !inputs.offline_session && '1' || '0' }}
+      EMULATOR_GPU: ${{ inputs.device_matrix && !inputs.offline_session && 'swiftshader' || inputs.arm64_playtest && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
     steps:
       - uses: actions/checkout@v4
       - name: Isolate Godot settings and data
@@ -186,7 +187,7 @@ jobs:
           emulator-boot-timeout: ${{ inputs.device_matrix && !inputs.offline_session && 240 || 600 }}
           emulator-options: >-
             -no-window -no-snapshot -noaudio -no-boot-anim
-            -gpu ${{ env.ARM64_APK == '1' && 'swangle' || 'swiftshader_indirect' }}
+            -gpu ${{ env.EMULATOR_GPU }}
             ${{ inputs.device_matrix && !inputs.offline_session && '-skin 1600x2560' || '' }}
           script: ./tools/android-smoke.sh "$RUNNER_TEMP/sovereign-debug.apk" "$RUNNER_TEMP/sovereign-smoke.apk"
       - uses: actions/upload-artifact@v4
