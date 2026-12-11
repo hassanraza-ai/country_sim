@@ -917,6 +917,10 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Participation 65.0%" in economy.text):
         fail("The Green Transition did not report wages, purchasing power, and core inflation.")
         return false
+    if not ("Real wage income by household group" in economy.text and "Farming households" in economy.text
+            and "Retired households  No wage income in this model" in economy.text):
+        fail("The Green Transition did not break down wage income by household group.")
+        return false
     var loan_ratio_metric := metric_picker.get_item_index(16)
     if loan_ratio_metric < 0:
         fail("The Green Transition did not expose banking history in Why?.")

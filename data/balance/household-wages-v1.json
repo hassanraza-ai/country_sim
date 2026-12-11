@@ -1,0 +1,26 @@
+{
+    "version": 1,
+    "allocations": [
+        {"sectorId": "AGR", "groupId": "FARM", "percent": 85},
+        {"sectorId": "AGR", "groupId": "WAGE", "percent": 15},
+        {"sectorId": "EXT", "groupId": "WAGE", "percent": 75},
+        {"sectorId": "EXT", "groupId": "PRO", "percent": 15},
+        {"sectorId": "EXT", "groupId": "FIRM", "percent": 10},
+        {"sectorId": "MAN", "groupId": "WAGE", "percent": 75},
+        {"sectorId": "MAN", "groupId": "PRO", "percent": 15},
+        {"sectorId": "MAN", "groupId": "FIRM", "percent": 10},
+        {"sectorId": "UTL", "groupId": "PUB", "percent": 45},
+        {"sectorId": "UTL", "groupId": "PRO", "percent": 35},
+        {"sectorId": "UTL", "groupId": "WAGE", "percent": 20},
+        {"sectorId": "CON", "groupId": "WAGE", "percent": 85},
+        {"sectorId": "CON", "groupId": "FIRM", "percent": 15},
+        {"sectorId": "TRD", "groupId": "WAGE", "percent": 75},
+        {"sectorId": "TRD", "groupId": "PRO", "percent": 10},
+        {"sectorId": "TRD", "groupId": "FIRM", "percent": 15},
+        {"sectorId": "PUB", "groupId": "PUB", "percent": 65},
+        {"sectorId": "PUB", "groupId": "PRO", "percent": 35},
+        {"sectorId": "OTH", "groupId": "WAGE", "percent": 60},
+        {"sectorId": "OTH", "groupId": "PRO", "percent": 25},
+        {"sectorId": "OTH", "groupId": "FIRM", "percent": 15}
+    ]
+}
