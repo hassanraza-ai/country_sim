@@ -129,6 +129,10 @@ public partial class Dashboard : Control
         screens = GetNode<TabContainer>("%Screens");
         metricPanel = GetNode<MetricPanel>("%Why");
         screens.SetTabTitle(screens.GetTabIdxFromControl(metricPanel), "Why?");
+        var navigation = GetNode<MenuButton>("%OpenScreens");
+        var menu = navigation.GetPopup();
+        navigation.AboutToPopup += () => UpdateScreenMenu(menu);
+        menu.IdPressed += tab => screens.CurrentTab = (int)tab;
         electionPanel = GetNode<ElectionPanel>("%Vote");
         electionTab = screens.GetTabIdxFromControl(electionPanel);
         diplomacyPanel = GetNode<DiplomacyPanel>("%Foreign");
@@ -796,6 +800,19 @@ public partial class Dashboard : Control
             return $"demand {adjustment.DemandChange:+0%;-0%}";
         string capacity = $"capacity {adjustment.CapacityChange:+0%;-0%}";
         return adjustment.DemandChange == 0 ? capacity : $"{capacity} · demand {adjustment.DemandChange:+0%;-0%}";
+    }
+
+    private void UpdateScreenMenu(PopupMenu menu)
+    {
+        menu.Clear();
+        for (int tab = 0; tab < screens.GetTabCount(); tab++)
+        {
+            if (screens.IsTabHidden(tab) || screens.IsTabDisabled(tab))
+                continue;
+
+            menu.AddRadioCheckItem(screens.GetTabTitle(tab), tab);
+            menu.SetItemChecked(menu.ItemCount - 1, tab == screens.CurrentTab);
+        }
     }
 
     private void OpenMetrics(MetricId id)

@@ -79,6 +79,8 @@ func _run() -> void:
     var metric_contributors: Label = metrics.get_node("%ContributorNames")
     var metric_provenance: Label = metrics.get_node("%MetricProvenance")
     var opening_output := metric_value.text
+    if not verify_screen_menu(dashboard, screens):
+        return
     await get_tree().process_frame
     await get_tree().process_frame
     if not await verify_opening_controls(dashboard):
@@ -617,6 +619,12 @@ func _run() -> void:
     load_save.pressed.emit()
     var load_ms := (Time.get_ticks_usec() - load_started) / 1000.0
     await get_tree().process_frame
+    var screen_menu: MenuButton = dashboard.get_node("%OpenScreens")
+    screen_menu.about_to_popup.emit()
+    var election_tab := screens.get_tab_idx_from_control(vote)
+    if screen_menu.get_popup().get_item_index(election_tab) < 0:
+        fail("The screen menu did not make the election available after the final month.")
+        return
     if not vote.is_visible_in_tree() or not handover.is_visible_in_tree() or not "Harbor Civic Party and Reform Alliance" in handover.text:
         fail("Loading did not restore the government that took office.")
         return
@@ -932,9 +940,27 @@ func verify_back_navigation(dashboard: Control) -> bool:
     return true
 
 
+func verify_screen_menu(dashboard: Control, screens: TabContainer) -> bool:
+    var button: MenuButton = dashboard.get_node("%OpenScreens")
+    var menu := button.get_popup()
+    button.about_to_popup.emit()
+    var foreign := screens.get_tab_idx_from_control(dashboard.get_node("%Foreign"))
+    var vote := screens.get_tab_idx_from_control(dashboard.get_node("%Vote"))
+    var foreign_item := menu.get_item_index(foreign)
+    if foreign_item < 0 or menu.get_item_index(vote) >= 0 or not menu.is_item_checked(menu.get_item_index(0)):
+        fail("The screen menu omitted an available screen or showed a locked one.")
+        return false
+    menu.id_pressed.emit(foreign)
+    if screens.current_tab != foreign:
+        fail("Selecting the Foreign screen from the menu did not open it.")
+        return false
+    menu.id_pressed.emit(0)
+    return true
+
+
 func verify_opening_controls(dashboard: Control) -> bool:
     var viewport_bounds := get_viewport().get_visible_rect()
-    for path in ["%Heading", "%Overview", "%OpenGuide", "%OpenTutorial", "%OpenSaves", "%EndMonth"]:
+    for path in ["%Heading", "%Overview", "%OpenScreens", "%OpenGuide", "%OpenTutorial", "%OpenSaves", "%EndMonth"]:
         var control: Control = dashboard.get_node(path)
         if not control.is_visible_in_tree() or not viewport_bounds.encloses(control.get_global_rect()):
             fail("The opening screen clips %s at viewport %s." % [path, viewport_bounds.size])
