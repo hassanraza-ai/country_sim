@@ -1,0 +1,10 @@
+{
+    "version": 1,
+    "outputGrowthPointsPerPercent": 4.0,
+    "unemploymentForZeroPoints": 20.0,
+    "debtToAnnualOutputForZeroPoints": 0.4,
+    "culturalExchangesForFullCredit": 3,
+    "easyMultiplier": 0.95,
+    "hardMultiplier": 1.05,
+    "objectiveBonus": 0.5
+}

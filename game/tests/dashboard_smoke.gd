@@ -555,10 +555,16 @@ func _run() -> void:
         fail("The coalition proposal did not identify its commitment.")
         return
     confirm_government.pressed.emit()
+    var legacy_report: Label = vote.get_node("%LegacyReport")
     if confirm_government.visible or not ("Campaign complete" in overview.text and "January 2026" in handover.text
             and "Objectives reached" in handover.text and "Form the next government as the incumbent party · Reached" in handover.text):
         fail("Confirming the coalition did not complete the handover.")
         return
+    if not (legacy_report.visible and "Legacy Report" in legacy_report.text and "Freedom" in legacy_report.text
+            and "Votes represented" in legacy_report.text and "Sustainability" in legacy_report.text):
+        fail("The completed campaign did not explain its Legacy Score.")
+        return
+    var final_legacy := legacy_report.text
     save_election.pressed.emit()
     var final_save := FileAccess.open("user://harbor-recovery.svrn", FileAccess.READ)
     if final_save == null or final_save.get_length() == 0:
@@ -571,6 +577,9 @@ func _run() -> void:
     await get_tree().process_frame
     if not vote.is_visible_in_tree() or not handover.is_visible_in_tree() or not "Harbor Civic Party and Reform Alliance" in handover.text:
         fail("Loading did not restore the government that took office.")
+        return
+    if legacy_report.text != final_legacy:
+        fail("Loading the handover did not reproduce the Legacy Report.")
         return
     country_picker.select(0)
     country_picker.item_selected.emit(0)

@@ -195,6 +195,7 @@ public sealed class Campaign
         ? CampaignObjectiveRules.V1.Evaluate(this) : [];
     public CampaignOutcome? Outcome => RulesVersion >= CampaignObjectiveRulesVersion && World.Government is { } government
         ? new(Objectives, government) : null;
+    public CampaignLegacyReport? LegacyReport => Outcome is { } outcome ? CampaignLegacyRules.V1.Evaluate(this, outcome) : null;
     public HarborBriefings? Briefings { get; }
     public ImmutableArray<MetricMonth> MetricHistory { get; private set; }
     public EconomySnapshot? EconomySnapshot => World.PlayerCountry.Systems!.Economy;
