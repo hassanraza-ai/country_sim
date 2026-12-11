@@ -785,6 +785,18 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not "The Debt Trap" in overview.text:
         fail("Loading did not restore the selected scenario.")
         return false
+    var screens: TabContainer = dashboard.get_node("%Screens")
+    screens.current_tab = 2
+    (dashboard.get_node("%PreviewSpending") as Button).pressed.emit()
+    var budget_preview: Label = dashboard.get_node("%SpendingPreview")
+    if not "Debt service  0.66" in budget_preview.text:
+        fail("The Debt Trap budget forecast omitted the opening interest charge.")
+        return false
+    await resolve_turn(dashboard.get_node("%EndMonth"))
+    var accounts: Label = dashboard.get_node("%BudgetSummary")
+    if not ("Operating spending  21.10" in accounts.text and "Debt service  0.66" in accounts.text):
+        fail("The Debt Trap did not account for interest separately from operations.")
+        return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(2))
     scenario.item_selected.emit(scenario.selected)

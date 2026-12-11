@@ -26,9 +26,10 @@ public readonly record struct CampaignDecision(
     DiplomaticOrder? Diplomacy = null, MinisterialOrders Ministers = default, ScheduledConflictOrder? DatedConflict = null);
 
 public sealed record CampaignSpending(
-    double Operating, double Program, double Diplomacy, double Events, double Supplies, double Ministerial = 0)
+    double Operating, double Program, double Diplomacy, double Events, double Supplies, double Ministerial = 0,
+    double DebtService = 0)
 {
-    public double Total => Math.Round(Operating + Supplies + Events + Program + Diplomacy + Ministerial, 6, MidpointRounding.ToEven);
+    public double Total => Math.Round(Operating + Supplies + Events + Program + Diplomacy + Ministerial + DebtService, 6, MidpointRounding.ToEven);
 }
 
 public sealed record BudgetForecast(
@@ -61,7 +62,9 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     MinisterialOrders Ministers = default,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    double MinisterialSpending = 0);
+    double MinisterialSpending = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double DebtService = 0);
 
 public sealed record CampaignSnapshot(
     string Scenario,
@@ -102,7 +105,8 @@ public sealed class Campaign
     internal const byte ScenarioSelectionRulesVersion = 22;
     internal const byte ForeignPriorityRulesVersion = 23;
     internal const byte GreenTransitionRulesVersion = 24;
-    internal const byte CurrentRulesVersion = GreenTransitionRulesVersion;
+    internal const byte DebtServiceRulesVersion = 25;
+    internal const byte CurrentRulesVersion = DebtServiceRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -218,7 +222,7 @@ public sealed class Campaign
     public static string? ScenarioBriefing(CampaignScenario selected) => selected switch
     {
         CampaignScenario.GreenTransition => GreenTransitionRules.V1.Description,
-        CampaignScenario.DebtTrap => "Lydora opens with higher public debt and operating costs. Stabilize the budget before the vote.",
+        CampaignScenario.DebtTrap => $"Lydora opens with higher public debt and operating costs. Outstanding debt carries {DebtTrapRules.V1.AnnualInterestRate:P1} annual interest.",
         _ => null,
     };
     public ImmutableArray<CampaignObjective> Objectives => RulesVersion >= CampaignObjectiveRulesVersion
@@ -585,6 +589,11 @@ public sealed class Campaign
             report.Revenue, report.BudgetBalance, Round(before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance));
     }
 
+    private double DebtService(double openingDebt) =>
+        RulesVersion >= DebtServiceRulesVersion && Options.Scenario == CampaignScenario.DebtTrap
+            ? Round(Math.Max(0, openingDebt) * DebtTrapRules.V1.AnnualInterestRate / 12)
+            : 0;
+
     private PreparedDecisions PrepareDecisions(WorldSnapshot before, CampaignDecision decision)
     {
         var calendar = before.Calendar;
@@ -604,7 +613,7 @@ public sealed class Campaign
             : 0;
         return new(effective, program, eventTurn, diplomaticTurn, conflict, new CampaignSpending(scenario.MonthlySpending,
             program?.Spending ?? 0, diplomaticTurn?.Spending ?? 0, eventTurn?.Spending ?? 0, supplies,
-            MinisterialSpending(tasks)), governance, tasks);
+            MinisterialSpending(tasks), DebtService(before.PlayerCountry.Systems!.PublicDebt)), governance, tasks);
     }
 
     private (double Output, EconomySnapshot? Economy, TradeSnapshot? Trade, MonthlyReport Report) ResolveDomesticMonth(
@@ -635,7 +644,7 @@ public sealed class Campaign
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
-            spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial);
+            spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial, spending.DebtService);
         return (output, economy, trade, report);
     }
 
@@ -764,6 +773,9 @@ public sealed class Campaign
                     throw new InvalidDataException("The saved West Ridge order does not match its resolved result.");
             }
         }
+
+        if (restored.PlayerCountry.Systems!.LastReport!.DebtService != DebtService(replay.World.PlayerCountry.Systems!.PublicDebt))
+            throw new InvalidDataException("The saved debt-service charge does not match the opening debt.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
