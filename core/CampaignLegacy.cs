@@ -30,7 +30,9 @@ internal sealed record CampaignLegacyRules(
         var agreements = diplomacy.Agreements.Where(agreement => agreement.Starts <= closing.Month &&
             (agreement.Expires is null || agreement.Expires > closing.Month)).ToArray();
         double unemployment = closing.Find(MetricId.Unemployment)!.Value;
-        double outputGrowth = outcome.Objectives.Single(item => item.Id == CampaignObjectiveId.OutputGrowth).Value;
+        double openingOutput = campaign.MetricHistory[0].Find(MetricId.MonthlyOutput)!.Value;
+        double outputGrowth = Math.Round((closing.Find(MetricId.MonthlyOutput)!.Value / openingOutput - 1) * 100, 6);
+        int balancedMonths = campaign.MetricHistory.Count(month => month.Find(MetricId.BudgetBalance) is { Value: >= 0 });
         double debtRatio = campaign.Snapshot.PublicDebt / (campaign.Snapshot.MonthlyOutput * 12);
         double representedVote = election.Parties.Where(party => party.Seats > 0).Sum(party => party.VoteShare);
         double averageReadiness = theater.Units.Average(unit => unit.Readiness);
@@ -58,7 +60,7 @@ internal sealed record CampaignLegacyRules(
                 Points("Partners with active cultural agreements", (double)culturalPartners / diplomacy.Relations.Length, 50)),
             Dimension(LegacyDimension.Sustainability,
                 Points("Debt relative to annualized output", 1 - debtRatio / DebtToAnnualOutputForZeroPoints, 75),
-                Points("Balanced monthly accounts", (double)outcome.Objectives.Single(item => item.Id == CampaignObjectiveId.BalancedMonths).Value /
+                Points("Balanced monthly accounts", (double)balancedMonths /
                     campaign.Snapshot.DurationMonths, 25)));
 
         double multiplier = campaign.Options.Difficulty switch

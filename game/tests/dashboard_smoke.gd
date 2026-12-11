@@ -771,6 +771,17 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         fail("Loading did not restore the selected scenario.")
         return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
+    scenario.select(scenario.get_item_index(2))
+    scenario.item_selected.emit(scenario.selected)
+    if not "From March, grid capacity falls" in details.text:
+        fail("The Green Transition opening briefing did not explain grid stress.")
+        return false
+    start.pressed.emit()
+    if not ("The Green Transition" in overview.text and "utility demand with domestic supply" in objectives.text
+            and "Grow output outside extraction" in objectives.text):
+        fail("The Green Transition did not open with its two economic objectives.")
+        return false
+    (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(0))
     length.select(length.get_item_index(0))
     difficulty.select(difficulty.get_item_index(0))

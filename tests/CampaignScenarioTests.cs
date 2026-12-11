@@ -33,6 +33,47 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
+    {
+        var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var harbor = new Campaign(2025);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        Assert.Equal("green-transition", campaign.World.ScenarioId);
+        Assert.Throws<ArgumentException>(() => new Campaign(2025, Campaign.ForeignPriorityRulesVersion, options: options));
+
+        for (int month = 0; month < 3; month++)
+        {
+            campaign.AdvanceMonth(baseline);
+            harbor.AdvanceMonth(baseline);
+        }
+        Assert.Equal(0.88,
+            campaign.EconomySnapshot!.Sectors.Single(sector => sector.Id == "UTL").Capacity /
+            harbor.EconomySnapshot!.Sectors.Single(sector => sector.Id == "UTL").Capacity, 6);
+        var before = Assert.Single(campaign.Objectives, item => item.Id == CampaignObjectiveId.UtilityCoverage);
+        Assert.Equal(CampaignObjectiveStatus.InProgress, before.Status);
+
+        var pending = new CampaignDecision(TaxPolicy.Baseline, PolicyId: 5);
+        var save = CampaignSave.Read(CampaignSave.Write(campaign, pending));
+        Assert.Equal(options, save.Campaign.Options);
+        Assert.Equal(pending, save.PendingDecision);
+        campaign.AdvanceMonth(pending);
+        save.Campaign.AdvanceMonth(save.PendingDecision);
+        var after = Assert.Single(campaign.Objectives, item => item.Id == CampaignObjectiveId.UtilityCoverage);
+        Assert.True(after.Value > before.Value);
+        while (!campaign.Snapshot.IsComplete)
+        {
+            campaign.AdvanceMonth(baseline);
+            save.Campaign.AdvanceMonth(baseline);
+        }
+        foreach (var result in new[] { campaign, save.Campaign })
+            result.CompleteGovernment(result.GovernmentOptions[0].ChosenPartner);
+        Assert.Equal(campaign.LegacyReport!.Score, save.Campaign.LegacyReport!.Score);
+        Assert.Equal(campaign.Objectives.ToArray(), save.Campaign.Objectives.ToArray());
+        Assert.Equal(CampaignSave.Write(campaign, baseline), CampaignSave.Write(save.Campaign, baseline));
+    }
+
+    [Fact]
     public void VersionTwentyOneContinuesToLoadHarborRecovery()
     {
         var original = new Campaign(2025, Campaign.CampaignObjectiveRulesVersion);

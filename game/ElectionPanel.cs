@@ -134,6 +134,8 @@ public partial class ElectionPanel : ScrollContainer
             {
                 CampaignObjectiveId.OutputGrowth => $"Grow monthly output by {objective.Target:0.#}% · {objective.Value:+0.00;-0.00;0.00}%",
                 CampaignObjectiveId.BalancedMonths => $"Balanced months · {objective.Value:0} of {objective.Target:0}",
+                CampaignObjectiveId.UtilityCoverage => $"Cover {objective.Target:0.#}% of utility demand with domestic supply in the final month · {objective.Value:0.0}%",
+                CampaignObjectiveId.Diversification => $"Grow output outside extraction by {objective.Target:0.#}% · {objective.Value:+0.00;-0.00;0.00}%",
                 CampaignObjectiveId.FormGovernment => "Form the next government as the incumbent party",
                 CampaignObjectiveId.NoBorrowing => $"No Borrowing · Debt {objective.Value:F2} / {objective.Target:F2}",
                 _ => throw new ArgumentOutOfRangeException(nameof(objective)),

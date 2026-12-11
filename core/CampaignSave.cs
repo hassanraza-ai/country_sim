@@ -103,13 +103,16 @@ public static class CampaignSave
             if (reader.ReadArrayHeader() != (containsOptions ? 6 : containsWorld ? 5 : 4))
                 throw new InvalidDataException("The save scenario is not supported.");
             string? scenarioId = reader.ReadString();
-            var selectedScenario = CampaignScenario.HarborRecovery;
-            if (scenarioId != Scenario.HarborRecovery.Id)
+            CampaignScenario? selection = null;
+            foreach (var candidate in Enum.GetValues<CampaignScenario>())
             {
-                if (rulesVersion < Campaign.ScenarioSelectionRulesVersion || scenarioId != DebtTrapRules.V1.Id)
-                    throw new InvalidDataException("The save scenario is not supported.");
-                selectedScenario = CampaignScenario.DebtTrap;
+                if (Scenario.IsSupported(candidate, rulesVersion) && Scenario.Select(candidate).Id == scenarioId)
+                {
+                    selection = candidate;
+                    break;
+                }
             }
+            var selectedScenario = selection ?? throw new InvalidDataException("The save scenario is not supported.");
 
             ulong seed = reader.ReadUInt64();
             CampaignOptions options = default;
@@ -125,7 +128,7 @@ public static class CampaignSave
             }
             var pendingDecision = ReadDecision(ref reader, rulesVersion);
             int turns = reader.ReadArrayHeader();
-            if (turns > options.ResolveDuration(Scenario.HarborRecovery.DurationMonths))
+            if (turns > options.ResolveDuration(Scenario.Select(selectedScenario).DurationMonths))
                 throw new InvalidDataException("The save contains too many months.");
             var history = new CampaignDecision[turns];
             for (int turn = 0; turn < turns; turn++)

@@ -30,8 +30,22 @@ internal sealed record Scenario(
 
     public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
 
-    public static Scenario Select(CampaignScenario selection) => selection == CampaignScenario.DebtTrap
-        ? DebtTrapRules.V1.Scenario : HarborRecovery;
+    private static readonly Lazy<Scenario> GreenTransition = new(() => GreenTransitionRules.V1.CreateScenario());
+
+    public static Scenario Select(CampaignScenario selection) => selection switch
+    {
+        CampaignScenario.DebtTrap => DebtTrapRules.V1.Scenario,
+        CampaignScenario.GreenTransition => GreenTransition.Value,
+        _ => HarborRecovery,
+    };
+
+    public static bool IsSupported(CampaignScenario selection, byte rulesVersion) => selection switch
+    {
+        CampaignScenario.HarborRecovery => true,
+        CampaignScenario.DebtTrap => rulesVersion >= Campaign.ScenarioSelectionRulesVersion,
+        CampaignScenario.GreenTransition => rulesVersion >= Campaign.GreenTransitionRulesVersion,
+        _ => false,
+    };
 
     private static Scenario LoadHarborRecovery()
     {
@@ -120,6 +134,7 @@ public sealed record DossierReference(
 [JsonSerializable(typeof(CampaignLegacyRules))]
 [JsonSerializable(typeof(PolicyModDefinition))]
 [JsonSerializable(typeof(DebtTrapRules))]
+[JsonSerializable(typeof(GreenTransitionRules))]
 [JsonSerializable(typeof(AiPolicyCatalogDefinition))]
 [JsonSerializable(typeof(HarborBriefings))]
 internal sealed partial class ScenarioJsonContext : JsonSerializerContext;

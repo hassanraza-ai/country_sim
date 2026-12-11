@@ -6,7 +6,7 @@ public enum CampaignDifficulty { Normal, Easy, Hard }
 
 public enum CampaignChallenge { None, NoBorrowing }
 
-public enum CampaignScenario { HarborRecovery, DebtTrap }
+public enum CampaignScenario { HarborRecovery, DebtTrap, GreenTransition }
 
 public readonly record struct CampaignOptions(
     CampaignLength Length = CampaignLength.Full,

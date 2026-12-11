@@ -33,3 +33,5 @@ Version 21 adds a challenge setting to the campaign settings tuple. The objectiv
 Version 22 recognizes The Debt Trap's scenario ID in the existing scenario field. It loads that scenario's opening budget and objectives before validating the world or replaying decisions. Earlier versions continue to accept Harbor Recovery.
 
 Version 23 assigns a versioned economic priority to each foreign government. The priority changes when the country chooses deficit reduction or inflation control. It is derived from country ID and rules version when loading. The existing world and decision fields retain their layout. Versions 1–22 use the original shared thresholds.
+
+Version 24 adds The Green Transition to the existing scenario ID field. The reader selects the scenario before applying the saved world and the campaign calendar. Earlier saves retain their original scenario rules.

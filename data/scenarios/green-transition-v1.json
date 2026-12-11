@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "green-transition",
+  "name": "The Green Transition",
+  "description": "Extraction exports are weakening. From March, grid capacity falls until the election. Keep domestic utilities running and build up the rest of the economy.",
+  "utilityCapacityChange": -0.12,
+  "firstGridStressMonth": 3,
+  "extractionExportMultiplier": 0.4,
+  "minimumUtilityCoverage": 0.95,
+  "nonExtractionGrowthTarget": 3.0
+}
