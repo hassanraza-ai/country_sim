@@ -118,6 +118,17 @@ tap_matrix_control() {
     wait_for_message "$acknowledgment" 8 1
 }
 
+verify_replay_digest() {
+    local logs digest
+    logs=$(adb -e logcat -d -s godot Godot)
+    digest=$(sed -n 's/.*Campaign replay SHA-256: \([a-f0-9]\{64\}\)$/\1/p' <<< "$logs")
+    if [[ ! "$digest" =~ ^[a-f0-9]{64}$ || "$digest" != "${LINUX_REPLAY_DIGEST:?Missing Linux replay reference}" ]]; then
+        printf 'Replay digest differs. Linux %s, Android %s.\n' "$LINUX_REPLAY_DIGEST" "$digest" >&2
+        return 1
+    fi
+    printf 'Linux and Android campaign replay SHA-256 %s\n' "$digest"
+}
+
 run_device_matrix() {
     local directory="$RUNNER_TEMP/sovereign-device-matrix"
     local evidence="$directory/results.txt"
@@ -161,6 +172,7 @@ run_device_matrix() {
         metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
         printf '%s\n' "$metrics" | tee -a "$evidence"
         adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:' | tee -a "$evidence"
+        verify_replay_digest | tee -a "$evidence"
         if ! [[ "$metrics" =~ slowest\ ([0-9]+)\.[0-9]+\ ms\; ]] || (( BASH_REMATCH[1] >= 500 )); then
             printf 'The %s run did not meet the 500 ms turn target.\n' "$profile" >&2
             return 1
@@ -207,5 +219,6 @@ else
     launch "$test_package"
     wait_for_message "Dashboard smoke test passed."
     adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:'
+    verify_replay_digest
     printf '%s\n' "Android dashboard, bilateral trade, save/load recovery, and election passed."
 fi

@@ -6,6 +6,8 @@ The API 35 emulator launches the playable APK. A separate test APK opens the sam
 
 The optional `offline_session=true` run paces a 45-minute campaign under airplane mode and uploads elapsed time, turn timings, the West Ridge result, and the election outcome. The [S18 playtest packet](s18-playtest.md) covers the physical-device session and participant evidence.
 
+Standard and matrix runs play the same seeded dashboard fixture on Linux first. Each Android run compares the SHA-256 digest of its completed save with the Linux reference, covering the world, decisions, and confirmed government handover.
+
 ## Screen profiles
 
 Dispatch the Android workflow with `device_matrix=true` to test three phone layouts and one tablet layout. The same API 35 x86-64 emulator runs them sequentially in airplane mode.
