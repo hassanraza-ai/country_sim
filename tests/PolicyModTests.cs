@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using Sovereign.Core;
 using Xunit;
 
@@ -45,6 +46,34 @@ public sealed class PolicyModTests
             PolicyModLoader.Load([Source("broken.json", Sample.Replace(find, replace, StringComparison.Ordinal))]));
         Assert.Contains("broken.json", error.Message);
         Assert.Contains(diagnostic, error.Message);
+    }
+
+    [Theory]
+    [InlineData("schemaVersion")]
+    [InlineData("policyOverrides")]
+    [InlineData("category", true)]
+    [InlineData("spending", true)]
+    [InlineData("demandGrowth", true)]
+    [InlineData("capacityChange", true)]
+    [InlineData("importSupplyChange", true)]
+    public void RejectsIncompleteModFields(string field, bool policyField = false)
+    {
+        var pack = JsonNode.Parse(Sample)!.AsObject();
+        var edited = policyField ? pack["policyOverrides"]![0]!.AsObject() : pack;
+        Assert.True(edited.Remove(field));
+        var error = Assert.Throws<InvalidDataException>(() =>
+            PolicyModLoader.Load([Source("incomplete.json", pack.ToJsonString())]));
+        Assert.Contains(field, error.Message);
+    }
+
+    [Theory]
+    [InlineData("\"schemaVersion\":1", "\"schemaVersion\":2,\"schemaVersion\":1")]
+    [InlineData("\"spending\":0.64", "\"spending\":8.0,\"spending\":0.64")]
+    public void RejectsAmbiguousOverrides(string find, string replace)
+    {
+        var error = Assert.Throws<InvalidDataException>(() =>
+            PolicyModLoader.Load([Source("ambiguous.json", Sample.Replace(find, replace, StringComparison.Ordinal))]));
+        Assert.Contains("Duplicate field", error.Message);
     }
 
     private static PolicyModSource Source(string name, string json) => new(name, Encoding.UTF8.GetBytes(json));

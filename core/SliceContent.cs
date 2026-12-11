@@ -14,8 +14,15 @@ public enum PolicyCategory
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PolicyDefinition(
-    int Id, string Title, PolicyCategory Category, string Description, string SectorId,
-    double Spending, double DemandGrowth, double CapacityChange, double ImportSupplyChange);
+    [property: JsonRequired] int Id,
+    [property: JsonRequired] string Title,
+    [property: JsonRequired] PolicyCategory Category,
+    [property: JsonRequired] string Description,
+    [property: JsonRequired] string SectorId,
+    [property: JsonRequired] double Spending,
+    [property: JsonRequired] double DemandGrowth,
+    [property: JsonRequired] double CapacityChange,
+    [property: JsonRequired] double ImportSupplyChange);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record PolicyContent(int Version, int BalanceVersion, PolicyDefinition[] Policies, EventDefinition[] Events);
