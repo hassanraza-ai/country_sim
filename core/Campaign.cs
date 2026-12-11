@@ -84,7 +84,8 @@ public sealed class Campaign
     internal const byte DiplomaticScheduleRulesVersion = 18;
     internal const byte ConflictScheduleRulesVersion = 19;
     internal const byte CampaignSetupRulesVersion = 20;
-    internal const byte CurrentRulesVersion = CampaignSetupRulesVersion;
+    internal const byte CampaignObjectiveRulesVersion = 21;
+    internal const byte CurrentRulesVersion = CampaignObjectiveRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -114,7 +115,8 @@ public sealed class Campaign
         ulong seed, byte rulesVersion, WorldSnapshot? restored = null, IReadOnlyList<CampaignDecision>? history = null,
         CampaignOptions options = default)
     {
-        if (!options.IsValid || rulesVersion < CampaignSetupRulesVersion && options != default)
+        if (!options.IsValid || rulesVersion < CampaignSetupRulesVersion && options != default ||
+            rulesVersion < CampaignObjectiveRulesVersion && options.Challenge != CampaignChallenge.None)
             throw new ArgumentException("Choose supported campaign settings.", nameof(options));
         Seed = seed;
         RulesVersion = rulesVersion;
@@ -186,6 +188,10 @@ public sealed class Campaign
     public WorldSnapshot World { get; private set; } = null!;
     public CampaignSnapshot Snapshot { get; private set; } = null!;
     public CampaignOptions Options { get; }
+    public ImmutableArray<CampaignObjective> Objectives => RulesVersion >= CampaignObjectiveRulesVersion
+        ? CampaignObjectiveRules.V1.Evaluate(this) : [];
+    public CampaignOutcome? Outcome => RulesVersion >= CampaignObjectiveRulesVersion && World.Government is { } government
+        ? new(Objectives, government) : null;
     public HarborBriefings? Briefings { get; }
     public ImmutableArray<MetricMonth> MetricHistory { get; private set; }
     public EconomySnapshot? EconomySnapshot => World.PlayerCountry.Systems!.Economy;

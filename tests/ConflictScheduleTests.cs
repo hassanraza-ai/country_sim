@@ -26,7 +26,7 @@ public sealed class ConflictScheduleTests
         Assert.Equal(new GovernanceCost(1, 1), campaign.PreviewGovernance(Baseline)!.Supplies);
         var saved = CampaignSave.Write(campaign, Baseline);
         var due = CampaignSave.Read(saved);
-        Assert.Equal(20, saved[4]);
+        Assert.Equal(21, saved[4]);
         Assert.Equal(saved, CampaignSave.Write(opening.Campaign, Baseline));
         campaign.EndMonth(Baseline);
         due.Campaign.EndMonth(due.PendingDecision);

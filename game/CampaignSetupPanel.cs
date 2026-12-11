@@ -7,6 +7,7 @@ public partial class CampaignSetupPanel : ColorRect
 {
     private OptionButton length = null!;
     private OptionButton difficulty = null!;
+    private CheckButton noBorrowing = null!;
     private Label description = null!;
 
     public event Action<CampaignOptions>? StartRequested;
@@ -15,6 +16,7 @@ public partial class CampaignSetupPanel : ColorRect
     {
         length = GetNode<OptionButton>("%CampaignLength");
         difficulty = GetNode<OptionButton>("%CampaignDifficulty");
+        noBorrowing = GetNode<CheckButton>("%NoBorrowingChallenge");
         description = GetNode<Label>("%CampaignSetupDetails");
         length.AddItem("12 months", (int)CampaignLength.Full);
         length.AddItem("6 months", (int)CampaignLength.Short);
@@ -22,6 +24,7 @@ public partial class CampaignSetupPanel : ColorRect
             difficulty.AddItem(preset.ToString(), (int)preset);
         length.ItemSelected += _ => ShowDetails();
         difficulty.ItemSelected += _ => ShowDetails();
+        noBorrowing.Toggled += _ => ShowDetails();
         GetNode<Button>("%CancelCampaignSetup").Pressed += Hide;
         GetNode<Button>("%StartCampaign").Pressed += () => StartRequested?.Invoke(SelectedOptions);
     }
@@ -30,12 +33,14 @@ public partial class CampaignSetupPanel : ColorRect
     {
         length.Select(length.GetItemIndex((int)options.Length));
         difficulty.Select(difficulty.GetItemIndex((int)options.Difficulty));
+        noBorrowing.SetPressedNoSignal(options.Challenge == CampaignChallenge.NoBorrowing);
         ShowDetails();
         Show();
         length.GrabFocus();
     }
 
-    private CampaignOptions SelectedOptions => new((CampaignLength)length.GetSelectedId(), (CampaignDifficulty)difficulty.GetSelectedId());
+    private CampaignOptions SelectedOptions => new((CampaignLength)length.GetSelectedId(),
+        (CampaignDifficulty)difficulty.GetSelectedId(), noBorrowing.ButtonPressed ? CampaignChallenge.NoBorrowing : CampaignChallenge.None);
 
     private void ShowDetails()
     {
@@ -48,5 +53,7 @@ public partial class CampaignSetupPanel : ColorRect
             _ => "8 starting political capital and standard demand shocks.",
         };
         description.Text = $"{election}\n{challenge}";
+        if (options.Challenge == CampaignChallenge.NoBorrowing)
+            description.Text += "\nFinish with public debt at or below its opening level.";
     }
 }

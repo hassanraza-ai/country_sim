@@ -36,4 +36,6 @@ Ending a month displays the month being resolved and locks controls until the re
 
 **New campaign** in Nation or Saves opens Harbor Recovery setup. The twelve-month campaign votes in December and the six-month campaign votes in June. Easy starts with 20 political capital and reduces demand shocks by 30%. Normal uses 8 and the original volatility. Hard starts with 5 and increases demand shocks by 30%. Saves retain both settings, and restarting repeats the current settings.
 
+Nation tracks three Harbor Recovery objectives. Increase monthly output by at least 3%, deliver at least one balanced monthly budget, and form the next government as the incumbent party. The optional No Borrowing challenge adds a fourth objective to finish at or below opening public debt. After the handover, Vote reports the outcome of each objective. Saved campaigns retain the challenge setting and reconstruct objective results from their settled history.
+
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).

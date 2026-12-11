@@ -27,3 +27,5 @@ Version 18 stores outstanding diplomatic bookings in the world snapshot. The rea
 Version 19 stores dated West Ridge bookings in the world snapshot. A ninth decision field records a consumed booking's date and order for deterministic replay. The conflict report records whether the booked order ran before settlement. The reader checks the schedule window and compares the settled outcome with the replay. Versions 1–18 retain their original rules.
 
 Version 20 inserts a campaign settings pair after the seed in the MessagePack payload. The pair records campaign length and difficulty. The reader validates both values and the resulting calendar. Replay runs under those settings. Versions 1–19 retain their original layouts and use the twelve-month calendar and Normal difficulty.
+
+Version 21 adds a challenge setting to the campaign settings tuple. The objective report is derived from the opening position, settled metric history, and confirmed government transition. Earlier campaigns retain their original settings and reports.

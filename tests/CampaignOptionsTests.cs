@@ -20,7 +20,7 @@ public sealed class CampaignOptionsTests
         var pending = new CampaignDecision(TaxPolicy.Relief, Outreach: CampaignAction.JobsRally);
         var file = CampaignSave.Write(campaign, pending);
         var loaded = CampaignSave.Read(file);
-        Assert.Equal(20, file[4]);
+        Assert.Equal(21, file[4]);
         Assert.Equal(options, loaded.Campaign.Options);
         Assert.Equal(file, CampaignSave.Write(loaded.Campaign, loaded.PendingDecision));
         campaign.EndMonth(pending);

@@ -101,11 +101,37 @@ public partial class ElectionPanel : ScrollContainer
             {
                 result.Text = $"{DescribeGovernment(government)}\n\n" +
                     $"{campaign.Snapshot.Month:MMMM yyyy} · The new term opens and Harbor Recovery ends.";
+                if (campaign.Outcome is { } outcome)
+                {
+                    int achieved = outcome.Objectives.Count(item => item.Status == CampaignObjectiveStatus.Met);
+                    result.Text += $"\n\nObjectives reached · {achieved} of {outcome.Objectives.Length}\n" +
+                        DescribeObjectives(outcome.Objectives, finished: true);
+                }
             }
         }
     }
 
     public void ShowSaveStatus(string text) => saveStatus.Text = text;
+
+    internal static string DescribeObjectives(IEnumerable<CampaignObjective> objectives, bool finished) =>
+        string.Join("\n", objectives.Select(objective =>
+        {
+            string title = objective.Id switch
+            {
+                CampaignObjectiveId.OutputGrowth => $"Grow monthly output by {objective.Target:0.#}% · {objective.Value:+0.00;-0.00;0.00}%",
+                CampaignObjectiveId.BalancedMonths => $"Balance the monthly accounts at least once · {objective.Value:0} months",
+                CampaignObjectiveId.FormGovernment => "Form the next government as the incumbent party",
+                CampaignObjectiveId.NoBorrowing => $"No Borrowing · Debt {objective.Value:F2} / {objective.Target:F2}",
+                _ => throw new ArgumentOutOfRangeException(nameof(objective)),
+            };
+            string status = objective.Status switch
+            {
+                CampaignObjectiveStatus.Met => finished ? "Reached" : "On target",
+                CampaignObjectiveStatus.Missed => "Missed",
+                _ => "In progress",
+            };
+            return $"{title} · {status}";
+        }));
 
     private void ShowCampaignAction()
     {
