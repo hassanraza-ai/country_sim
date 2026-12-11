@@ -203,6 +203,7 @@ Sources [Content, data and events](10-content-data-and-events.md) · [Data schem
   - [x] Name campaign selectors and text fields for assistive technology. Verify that desktop and Android load the accessible names on each field. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48721878806) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48721879497)
 - [ ] **U06** Deliver the art and audio system, ambient tracks and cues, assets and attribution, and device-appropriate memory and performance.
 - [ ] **U07** Validate Android 9+ support, ARM64 release build, signed APK and AAB, offline operation, pressure recovery, background and resume, and low-end/flagship/tablet behavior.
+  - [x] Install and launch the signed debug game on an Android 9 emulator. Verify campaign settlement, save recovery, election and replay parity with Linux. [Android 9 run](https://github.com/hassanraza-ai/country_sim/actions/runs/48722123281)
 - [ ] **U08** Verify cold startup under 3 seconds, warm startup under 1 second, peak memory under 1.2 GB, release APK under 150 MB, installed size under 250 MB, saves under 8 MB, and active battery drain under 8% per hour. Verify mid-tier turns under 2 seconds and 60 FPS, low-tier under 3 seconds and 30 FPS, and flagship turns under 800 ms.
 
 Sources [UI and UX](11-ui-ux.md) · [Technology](12-technology.md) · [Performance targets](01-core-loop-and-time.md#11-turn-resolution-performance-budget)
