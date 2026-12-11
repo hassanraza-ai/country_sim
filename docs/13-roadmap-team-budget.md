@@ -276,6 +276,14 @@ Post                                      ██████████
 | Save corruption | Medium | High | Checksums; autosave; migrations |
 | Localization quality | Medium | Low | Professional translators; context; review |
 
+### Observed slice risks
+
+| Risk | Evidence | Open verification |
+|---|---|---|
+| Android presentation and turn timing | All four emulator layouts completed replay and restart recovery. The software-rendered matrix exceeded the 500 ms turn target on each layout. [Measured matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941) | Check the mid-range ARM64 phone and all S19 physical profiles before closing the performance gate. |
+| First-session comprehension and retention | The emulator ran all 12 turns in airplane mode, settled West Ridge, and confirmed the government in 45 minutes. [Offline session results](https://github.com/hassanraza-ai/country_sim/actions/runs/48545474128/artifacts/16409053608) | Observe five external sessions, capture responses from ten participants, and verify the S18 cause-and-effect and continuation targets. |
+| Scenario and difficulty balance | A repeatable 4,608-campaign sweep found different top-scoring tax approaches in the two scenarios. Tax relief produced an incumbent majority for every seed across the tested settings. [Balance sweep](https://github.com/hassanraza-ai/country_sim/actions/runs/48721450203) | Compare adaptive player paths and broader election, trade, and spending strategies before alpha. |
+
 ## 13. Cut List (If Behind Schedule)
 
 Cut in this order:

@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Current validation** S18 needs a physical offline session and external playtester feedback. All four S19 emulator profiles passed, and testing on three physical phones and one tablet remains open. V01 still needs a physical Android phone.
+**Current validation** The 45-minute offline emulator run passed. All four layouts passed touch, replay, and restart recovery in the latest measured matrix. The run exceeded the 500 ms turn target under software rendering. V01, S18, and S19 still need physical hardware, and S18 needs external playtester feedback. [Emulator matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941) · [Offline session](https://github.com/hassanraza-ai/country_sim/actions/runs/48545474128)
 
 ## A. Alignment and project setup
 
@@ -15,6 +15,7 @@ Use this checklist to work through the draft plan in dependency order. Each ID i
 - [ ] **A07** Set up issue templates, review and branching conventions, code style and analyzers, repeatable builds, and work-in-progress visibility.
   - [x] Add bug and playtest issue templates and document branch, verification, and save-compatibility conventions. [Contributor guide](../CONTRIBUTING.md) · [Verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718868924)
 - [ ] **A08** Maintain the risk register, decision log and dependency map. Set weekly planning, playable review and retrospective, daily standups, and monthly balance reports and external playtests.
+  - [x] Record observed Android performance, release-sample coverage, and balance risks with their verification evidence. [Roadmap risk register](13-roadmap-team-budget.md#observed-slice-risks)
 - [ ] **A09** Apply each item’s completion standard and update the schedule as gate results, staffing, or funding change. Record trade-offs against the draft cut lists.
 
 ### Draft decisions to close at their gates
