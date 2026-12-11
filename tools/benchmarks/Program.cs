@@ -16,6 +16,7 @@ ResolveCampaigns();
 var ticks = ResolveCampaigns();
 Console.WriteLine($"Economy, trade, and politics · {countryCount} independent campaigns · {months} monthly samples");
 Report("Monthly campaign", ticks);
+BenchmarkWorldSnapshot();
 
 // Binary rows have three bytes of MessagePack framing each. The array header brings this to 8 MiB + 3 bytes.
 var rows = new byte[rowCount * rowSize];
@@ -63,6 +64,56 @@ static double[] ResolveCampaigns()
     }
 
     return samples;
+}
+
+static void BenchmarkWorldSnapshot()
+{
+    var campaign = new Campaign(2025);
+    campaign.ScheduleConflictOrder(new DateOnly(2025, 4, 15), ConflictOrder.SeekCeasefire);
+    campaign.ScheduleDiplomacy(new DateOnly(2025, 12, 1), new(new CountryId(2), DiplomaticAction.StateVisit));
+    for (int month = 0; month < 10; month++)
+        campaign.EndMonth(TaxPolicy.Baseline);
+    var pending = new CampaignDecision(TaxPolicy.Increase, PolicyId: 1, Outreach: CampaignAction.BudgetDebate,
+        Ministers: new(Finance: 1));
+    var saves = new double[fileIterations];
+    var loads = new double[fileIterations];
+    string snapshotPath = Path.GetTempFileName();
+    try
+    {
+        for (int sample = -1; sample < fileIterations; sample++)
+        {
+            long start = Stopwatch.GetTimestamp();
+            byte[] file = CampaignSave.Write(campaign, pending);
+            using (var stream = new FileStream(snapshotPath, FileMode.Create))
+            {
+                stream.Write(file);
+                stream.Flush(flushToDisk: true);
+            }
+            double saveTime = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+
+            start = Stopwatch.GetTimestamp();
+            var restored = CampaignSave.Read(File.ReadAllBytes(snapshotPath));
+            double loadTime = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            if (restored.Campaign.Snapshot != campaign.Snapshot || restored.PendingDecision != pending ||
+                restored.Campaign.World.Countries.Length != campaign.World.Countries.Length ||
+                !restored.Campaign.World.DiplomaticSchedule.SequenceEqual(campaign.World.DiplomaticSchedule))
+                throw new InvalidDataException("The benchmark world snapshot did not round-trip.");
+            if (sample >= 0)
+            {
+                saves[sample] = saveTime;
+                loads[sample] = loadTime;
+            }
+        }
+
+        Console.WriteLine($"Harbor Recovery snapshot · {campaign.World.Countries.Length} countries · " +
+            $"{campaign.Snapshot.MonthsResolved} settled turns · {new FileInfo(snapshotPath).Length:N0} bytes on disk");
+        Report("Campaign snapshot encode, compress, and sync", saves);
+        Report("Campaign snapshot read, verify, and restore", loads);
+    }
+    finally
+    {
+        File.Delete(snapshotPath);
+    }
 }
 
 void SavePayload()
