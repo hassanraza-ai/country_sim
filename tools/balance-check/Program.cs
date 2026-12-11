@@ -71,9 +71,9 @@ sealed class Cohort(int count)
 
     public void Print(TaxPolicy tax)
     {
-        Console.WriteLine(FormattableString.Invariant(
+        Console.WriteLine(
             $"{tax} · majority {governments[(int)GovernmentOutcome.Majority]} · coalition {governments[(int)GovernmentOutcome.Coalition]} " +
-            $"· opposition {governments[(int)GovernmentOutcome.Opposition]} · caretaker {governments[(int)GovernmentOutcome.Caretaker]}"));
+            $"· opposition {governments[(int)GovernmentOutcome.Opposition]} · caretaker {governments[(int)GovernmentOutcome.Caretaker]}");
         Report("Output", output);
         Report("Public debt", debt);
         Report("Approval", approval);
