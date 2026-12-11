@@ -25,6 +25,7 @@ public enum MetricId
     RealWages,
     CoreInflation,
     MonthlyEmissions,
+    AirPollution,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -79,6 +80,10 @@ internal static class CampaignMetrics
                 readings.Add(new(MetricId.MonthlyEmissions, emissions.Total, previous?.Economy?.Emissions?.Total,
                     [new("Thermal power", emissions.Power), new("Manufacturing", emissions.Manufacturing),
                         new("Agriculture", emissions.Agriculture)], ExplainsLevel: true));
+            if (economy.Air is { } air)
+                readings.Add(new(MetricId.AirPollution, (double)air.ClosingStock, (double?)previous?.Economy?.Air?.ClosingStock,
+                    [new("Opening pollution", (double)air.OpeningStock), new("Dispersed", -(double)air.Dispersed),
+                        new("Thermal power", (double)air.Power), new("Manufacturing", (double)air.Manufacturing)], ExplainsLevel: true));
         }
         else
         {
@@ -119,7 +124,7 @@ internal static class CampaignMetrics
                 MetricId.Revenue or MetricId.Spending or MetricId.BudgetBalance or MetricId.PublicDebt
                     or MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate => MetricOwner.Treasury,
                 MetricId.BankDeposits or MetricId.BankLoans or MetricId.LoanToDepositRatio => MetricOwner.Banking,
-                MetricId.MonthlyEmissions => MetricOwner.Environment,
+                MetricId.MonthlyEmissions or MetricId.AirPollution => MetricOwner.Environment,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);

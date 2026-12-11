@@ -69,3 +69,5 @@ Version 39 stores wind and thermal generation, the grid limit, and the opening a
 Version 40 records emissions from dispatched thermal generation and settled manufacturing and agricultural output. Replay checks the three sources and reconstructs emissions history. Earlier versions continue without emissions readings.
 
 Version 41 records the agricultural reservoir’s opening stock, recharge, spill, water use, and output limit. Replay reconciles the closing stock with farm production and the funded conservation policy. Earlier versions continue without the reservoir constraint.
+
+Version 42 records the opening air pollution stock, dispersion, emissions sources, and farm and factory exposure. Replay checks how settled production changes the closing stock. Earlier campaigns continue without local air pollution.

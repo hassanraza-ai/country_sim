@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "monthlyDispersionShare": 0.4,
+  "perFuelUnit": 0.8,
+  "perManufacturingUnit": 0.05,
+  "fullExposureStock": 2.0,
+  "agricultureMaximumLoss": 0.04,
+  "manufacturingMaximumLoss": 0.025
+}
