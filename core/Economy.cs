@@ -36,10 +36,11 @@ public sealed record SectorSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? NominalWageIndex = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double NextCapacityBonus = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectorSkills? Skills = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ResourceReserve? Reserve = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ResourceReserve? Reserve = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] decimal FuelReserved = 0)
 {
     [JsonIgnore]
-    public double MarketOutput => Output - (double)(Inventory?.Added ?? 0);
+    public double MarketOutput => Output - (double)((Inventory?.Added ?? 0) + FuelReserved);
 }
 
 public sealed record EconomySnapshot(
@@ -52,7 +53,9 @@ public sealed record EconomySnapshot(
     double MonthlyInflation,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WageReport? Wages = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CorePriceReport? CorePrices = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LaborParticipation? Labor = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LaborParticipation? Labor = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PowerGeneration? Power = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EmissionsReport? Emissions = null);
 
 public sealed record CorePriceReport(double Index, double MonthlyInflation);
 
@@ -72,7 +75,7 @@ internal static class Economy
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
         CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0,
-        SkillRules? skillRules = null, ResourceRules? resources = null)
+        SkillRules? skillRules = null, ResourceRules? resources = null, PowerRules? powerRules = null, int month = 1)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -124,16 +127,30 @@ internal static class Economy
         var labor = laborRules?.Settle(definition, previous, program);
         double availableLabor = (labor?.LaborForceThousands ?? definition.LaborForceThousands) * (1 - definition.StructuralUnemployment);
         double employmentShare = laborNeeded <= availableLabor ? 1 : availableLabor / laborNeeded;
-        var industrial = industrialInputs?.Settle(previous, capacityLimitedOutput, employmentShare, trade, industrialImportShare);
+        var industrial = industrialInputs?.Settle(previous, capacityLimitedOutput, employmentShare, trade, industrialImportShare,
+            powerRules?.FuelImportReserveShare ?? 0);
+        PowerGeneration? power = null;
+        decimal fuelReserved = 0;
+        if (powerRules is not null && industrial is not null)
+        {
+            int utility = Array.FindIndex(definition.Sectors, sector => sector.Id == GreenTransitionRules.Utilities);
+            int extraction = Array.FindIndex(definition.Sectors, sector => sector.Id == GreenTransitionRules.Extraction);
+            fuelReserved = powerRules.ReserveFuel((double)industrial[extraction].Output, industrial[extraction].Inventory.Added);
+            power = powerRules.Dispatch(previous.Power, month, (double)industrial[utility].Output, capacity[utility], trade, industrialImportShare)
+                with { FuelReservedForNextMonth = fuelReserved };
+        }
         var sectors = new SectorSnapshot[demand.Length];
         for (int index = 0; index < sectors.Length; index++)
         {
             SectorDefinition sector = definition.Sectors[index];
             SectorSnapshot old = previous.Sectors[index];
             double output = industrial is null ? Round(capacityLimitedOutput[index] * employmentShare) : (double)industrial[index].Output;
+            if (power is not null && sector.Id == GreenTransitionRules.Utilities)
+                output = Round(power.WindOutput + power.ThermalOutput);
             var inventory = industrial is null ? null : industrial[index].Inventory;
             var reserve = reserves?[index];
-            double marketOutput = output - (double)(inventory?.Added ?? 0);
+            decimal powerFuel = sector.Id == GreenTransitionRules.Extraction ? fuelReserved : 0;
+            double marketOutput = output - (double)((inventory?.Added ?? 0) + powerFuel);
             double demandChange = demand[index] / old.Demand - 1;
             double shortage = demand[index] - marketOutput;
             double domesticPriceIndex = old.PriceIndex;
@@ -170,10 +187,11 @@ internal static class Economy
                 NextCapacityBonus = investment?.BonusNextMonth(old.NextCapacityBonus, project) ?? 0,
                 Skills = skills?[index],
                 Reserve = reserve is null ? null : reserve with { Extracted = output },
+                FuelReserved = powerFuel,
             };
         }
 
-        var economy = Summarize(definition, sectors, previous.ConsumerPriceIndex, labor);
+        var economy = Summarize(definition, sectors, previous.ConsumerPriceIndex, labor) with { Power = power };
         if (wageRules is null)
             return economy;
 

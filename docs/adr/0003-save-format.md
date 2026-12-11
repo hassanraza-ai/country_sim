@@ -63,3 +63,5 @@ Version 36 records bank equity, retained earnings, loan losses, and the regulato
 Version 37 stores qualified workers and the amount of output they can support. Replay checks the next month’s skills pool against settled training and attrition. Earlier versions keep the original labor allocation.
 
 Version 38 saves extraction reserves with the opening reserve, amount mined, and whether reserves constrained output. Replay checks exhaustion and settled extraction. Earlier versions retain their original extraction rules.
+
+Version 39 stores wind and thermal generation, the grid limit, and the opening and closing fuel balance for The Green Transition. Replay also checks reserved extraction and fuel imports against settled trade and production. Earlier versions continue to use their original utility model.

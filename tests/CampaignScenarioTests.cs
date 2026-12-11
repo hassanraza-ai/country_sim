@@ -510,6 +510,73 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionGenerationReconcilesGridOutputAndFuelAcrossTheCampaign()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var earlier = new Campaign(2025, Campaign.ResourceReservesRulesVersion, options: options);
+        var draft = new CampaignDecision(TaxPolicy.Baseline);
+        decimal openingFuel = 0.5m;
+        bool imported = false;
+        bool fuelLimited = false;
+        while (!campaign.Snapshot.IsComplete)
+        {
+            var forecast = campaign.ForecastTrade(draft);
+            var current = campaign.AdvanceMonth(draft).PlayerCountry.Systems!;
+            earlier.EndMonth(draft);
+            var power = current.Economy!.Power!;
+            var utilities = current.Economy.Sectors.Single(sector => sector.Id == "UTL");
+            var extraction = current.Economy.Sectors.Single(sector => sector.Id == "EXT");
+            Assert.Equal(power.WindOutput + power.ThermalOutput, utilities.Output, 6);
+            Assert.InRange(utilities.Output, 0, power.GridCapacity);
+            Assert.InRange(power.WindOutput, 0, power.WindCapacity);
+            Assert.InRange(power.ThermalOutput, 0, power.ThermalCapacity);
+            Assert.Equal(openingFuel, power.OpeningFuel);
+            Assert.InRange(power.FuelBurned, 0, power.OpeningFuel + power.ImportedFuel);
+            Assert.Equal(power.FuelReservedForNextMonth, extraction.FuelReserved);
+            Assert.Equal((double)power.ImportedFuel, current.Trade!.Flows.Sum(flow => flow.FuelImportQuantity), 6);
+            Assert.Equal((double)forecast.Economy.Power!.ImportedFuel,
+                forecast.Trade.Flows.Sum(flow => flow.FuelImportQuantity), 6);
+            openingFuel = power.ClosingFuel;
+            imported |= power.ImportedFuel > 0;
+            fuelLimited |= power.FuelLimited;
+        }
+        Assert.True(imported);
+        Assert.True(fuelLimited);
+        Assert.Null(earlier.EconomySnapshot!.Power);
+        var save = CampaignSave.Write(campaign, draft);
+        var restored = CampaignSave.Read(save);
+        Assert.Equal(campaign.EconomySnapshot!.Power, restored.Campaign.EconomySnapshot!.Power);
+        Assert.Equal(save, CampaignSave.Write(restored.Campaign, restored.PendingDecision));
+    }
+
+    [Fact]
+    public void GreenTransitionEmissionsReconcileAndSurviveReplay()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var old = new Campaign(2025, Campaign.PowerGenerationRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        campaign.EndMonth(baseline);
+        old.EndMonth(baseline);
+
+        var economy = campaign.EconomySnapshot!;
+        var emissions = economy.Emissions!;
+        Assert.Equal((double)Math.Round(economy.Power!.FuelBurned * 1.8m, 6), emissions.Power);
+        Assert.Equal(economy.Sectors.Single(sector => sector.Id == "MAN").Output * 0.04, emissions.Manufacturing, 6);
+        Assert.Equal(economy.Sectors.Single(sector => sector.Id == "AGR").Output * 0.025, emissions.Agriculture, 6);
+        var reading = campaign.MetricHistory[^1].Find(MetricId.MonthlyEmissions)!;
+        Assert.Equal(emissions.Total, reading.Contributors.Sum(contributor => contributor.Amount), 6);
+        Assert.Equal(MetricConfidence.Reconciled, reading.Provenance.Confidence);
+        Assert.Null(old.EconomySnapshot!.Emissions);
+        Assert.Equal(old.EconomySnapshot.Output, economy.Output);
+
+        var restored = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
+        Assert.Equal(emissions, restored.Campaign.EconomySnapshot!.Emissions);
+        Assert.Equal(reading.Value, restored.Campaign.MetricHistory[^1].Find(MetricId.MonthlyEmissions)!.Value);
+    }
+
+    [Fact]
     public void GreenTransitionExtractionDepletesReservesAndLimitsLaterOutput()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

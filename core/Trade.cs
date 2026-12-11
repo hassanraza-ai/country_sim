@@ -31,10 +31,11 @@ internal sealed record TradeRouteDefinition(string SectorId, double ExportOrders
 public sealed record TradeFlow(
     string Partner, string SectorId, double ExportQuantity, double ImportQuantity,
     double ExportValue, double ImportValue, double TariffRevenue, CountryId PartnerId,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double IntermediateImportQuantity = 0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double IntermediateImportQuantity = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double FuelImportQuantity = 0)
 {
     [JsonIgnore]
-    public double MarketImportQuantity => ImportQuantity - IntermediateImportQuantity;
+    public double MarketImportQuantity => ImportQuantity - IntermediateImportQuantity - FuelImportQuantity;
 }
 
 public sealed record TradeSnapshot(
@@ -81,23 +82,28 @@ internal sealed class TradeMonth
 
     public double ExportOrders(string sectorId) => offers.Where(offer => offer.SectorId == sectorId).Sum(offer => offer.ExportOrders);
 
-    public decimal ImportIndustrialStock(string sectorId, decimal shortage, decimal maximumShare)
+    public decimal ImportIndustrialStock(string sectorId, decimal shortage, decimal maximumShare, bool forFuel = false)
     {
+        if (shortage <= 0)
+            return 0;
         var suppliers = offers.Where(offer => offer.SectorId == sectorId && offer.ImportSupply > 0).ToArray();
-        decimal available = suppliers.Sum(offer => (decimal)offer.ImportSupply * maximumShare);
-        if (shortage <= 0 || available == 0)
+        decimal AvailableForStock(Offer offer) =>
+            Math.Max(0, (decimal)offer.ImportSupply * maximumShare - (decimal)industrialImports.GetValueOrDefault(offer));
+        decimal available = suppliers.Sum(AvailableForStock);
+        if (available == 0)
             return 0;
         decimal share = Math.Min(1, shortage / available);
         decimal imported = 0;
         foreach (var offer in suppliers)
         {
-            decimal quantity = decimal.Round((decimal)offer.ImportSupply * maximumShare * share, 6, MidpointRounding.ToZero);
+            decimal quantity = decimal.Round(AvailableForStock(offer) * share, 6, MidpointRounding.ToZero);
             if (quantity == 0)
                 continue;
             double units = (double)quantity;
             double value = Round(units * offer.ImportPriceIndex / 100);
-            flows.Add(new(offer.Partner.Name, sectorId, 0, units, 0, value, Round(value * offer.Tariff), offer.Partner.Id, units));
-            industrialImports.Add(offer, units);
+            flows.Add(new(offer.Partner.Name, sectorId, 0, units, 0, value, Round(value * offer.Tariff), offer.Partner.Id,
+                IntermediateImportQuantity: forFuel ? 0 : units, FuelImportQuantity: forFuel ? units : 0));
+            industrialImports[offer] = industrialImports.GetValueOrDefault(offer) + units;
             imported += quantity;
         }
         return imported;

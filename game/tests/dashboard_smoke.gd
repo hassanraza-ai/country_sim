@@ -913,6 +913,10 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Reserved from output" in economy.text and "Stock " in economy.text and "Extractable reserve" in economy.text):
         fail("The Green Transition did not report industrial inventories and extraction reserves.")
         return false
+    if not ("Power generation" in economy.text and "Wind" in economy.text and "Fuel on hand" in economy.text
+            and "Modeled emissions" in economy.text):
+        fail("The Green Transition did not show generation, fuel, and emissions.")
+        return false
     if not ("Nominal wage index 100.00" in economy.text and "Real wage index" in economy.text and "Core inflation" in economy.text
             and "Participation 65.0%" in economy.text and "Qualified workers" in economy.text):
         fail("The Green Transition did not report wages, purchasing power, and core inflation.")
