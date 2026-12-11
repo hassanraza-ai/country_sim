@@ -695,7 +695,7 @@ public partial class Dashboard : Control
             $"\nPrimary balance (before interest)  {month.PrimaryBalance:+0.00;-0.00;0.00}";
         budgetSummary.Text = $"""
             {month.Month:MMMM yyyy}
-            Income tax  {month.Revenue - month.TariffRevenue:F2}
+            Income tax  {month.Revenue - month.TariffRevenue:F2}{DescribeTaxCollection(month.IncomeTaxCollection)}
             Import duties  {month.TariffRevenue:F2}
             Total revenue  {month.Revenue:F2}
 
@@ -770,7 +770,7 @@ public partial class Dashboard : Control
                 $"\nExpected primary balance (before interest)  {forecast.PrimaryBalance:+0.00;-0.00;0.00}";
             spendingPreview.Text = $"""
                 {campaign.World.Calendar.Month:MMMM} budget forecast
-                Income tax  {forecast.IncomeTax:F2}
+                Income tax  {forecast.IncomeTax:F2}{DescribeTaxCollection(forecast.IncomeTaxCollection)}
                 Import duties  {forecast.ImportDuties:F2}
                 Expected revenue  {forecast.Revenue:F2}
 
@@ -796,6 +796,10 @@ public partial class Dashboard : Control
         }
         spendingPreview.Show();
     }
+
+    private static string DescribeTaxCollection(IncomeTaxCollection? collection) => collection is null ? "" :
+        $"\nIncome tax assessed  {collection.Assessed:F2} · Collected {collection.Compliance:0.0%} · Uncollected {collection.Uncollected:F2}" +
+        "\nCompliance falls with low opening approval and when you select Tax increase.";
 
     private static string DescribeDebtPricing(DebtInterestQuote? pricing) => pricing is null ? "" :
         $"\nAnnual interest rate  {pricing.AnnualRate:0.00%} ({pricing.AnnualBaseRate:0.00%} base + {pricing.AnnualRiskPremium * 100:F2} pp premium)" +

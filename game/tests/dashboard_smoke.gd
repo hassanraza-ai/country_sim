@@ -806,13 +806,15 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Debt service  0.66" in budget_preview.text
             and "Annual interest rate  4.80% (4.80% base + 0.00 pp premium)" in budget_preview.text
             and "Premium starts above 14%" in budget_preview.text
+            and "Income tax assessed" in budget_preview.text and "Uncollected" in budget_preview.text
             and "Expected primary balance (before interest)" in budget_preview.text):
-        fail("The Debt Trap forecast omitted its interest quote, interest charge, or primary balance.")
+        fail("The Debt Trap forecast omitted its interest, tax assessment, or primary balance.")
         return false
     await resolve_turn(dashboard.get_node("%EndMonth"))
     var accounts: Label = dashboard.get_node("%BudgetSummary")
     if not ("Operating spending  21.10" in accounts.text and "Debt service  0.66" in accounts.text
             and "Opening debt  13.7% of annualized output" in accounts.text
+            and "Compliance falls with low opening approval" in accounts.text
             and "Primary balance (before interest)" in accounts.text):
         fail("The Debt Trap accounts omitted the opening debt ratio, interest charge, or primary balance.")
         return false

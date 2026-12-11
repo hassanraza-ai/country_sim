@@ -1,0 +1,7 @@
+{
+    "version": 1,
+    "approvalThreshold": 55,
+    "lossPerApprovalPoint": 0.003,
+    "increasePenalty": 0.02,
+    "minimumCompliance": 0.85
+}

@@ -33,7 +33,8 @@ public sealed record CampaignSpending(
 }
 
 public sealed record BudgetForecast(
-    CampaignSpending Spending, double IncomeTax, double ImportDuties, double Revenue, double Balance, double PublicDebt)
+    CampaignSpending Spending, double IncomeTax, double ImportDuties, double Revenue, double Balance, double PublicDebt,
+    IncomeTaxCollection? IncomeTaxCollection = null)
 {
     public double PrimaryBalance => Math.Round(Balance + Spending.DebtService, 6, MidpointRounding.ToEven);
 }
@@ -69,7 +70,9 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     double DebtService = 0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    DebtInterestQuote? DebtPricing = null)
+    DebtInterestQuote? DebtPricing = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    IncomeTaxCollection? IncomeTaxCollection = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double PrimaryBalance => Math.Round(BudgetBalance + DebtService, 6, MidpointRounding.ToEven);
@@ -116,7 +119,8 @@ public sealed class Campaign
     internal const byte GreenTransitionRulesVersion = 24;
     internal const byte DebtServiceRulesVersion = 25;
     internal const byte DebtPricingRulesVersion = 26;
-    internal const byte CurrentRulesVersion = DebtPricingRulesVersion;
+    internal const byte TaxComplianceRulesVersion = 27;
+    internal const byte CurrentRulesVersion = TaxComplianceRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -597,8 +601,14 @@ public sealed class Campaign
         var prepared = PrepareDecisions(before, decision);
         var (_, _, _, report) = ResolveDomesticMonth(before, prepared, demandShock: 0);
         return new(prepared.Spending, Round(report.Revenue - report.TariffRevenue), report.TariffRevenue,
-            report.Revenue, report.BudgetBalance, Round(before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance));
+            report.Revenue, report.BudgetBalance, Round(before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance),
+            report.IncomeTaxCollection);
     }
+
+    private IncomeTaxCollection? CollectIncomeTax(double assessed, CountrySystems opening, TaxPolicy policy) =>
+        RulesVersion >= TaxComplianceRulesVersion && Options.Scenario == CampaignScenario.DebtTrap
+            ? TaxComplianceRules.V1.Collect(assessed, opening.Politics!.NationalApproval, policy)
+            : null;
 
     private DebtInterestQuote? DebtPricing(CountrySystems opening) =>
         RulesVersion >= DebtPricingRulesVersion && Options.Scenario == CampaignScenario.DebtTrap
@@ -657,13 +667,15 @@ public sealed class Campaign
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
         double tariffRevenue = trade?.TariffRevenue ?? 0;
-        double revenue = Round(Round(output * taxRate) + tariffRevenue);
+        double assessed = Round(output * taxRate);
+        var collection = CollectIncomeTax(assessed, systems, decision.Tax);
+        double revenue = Round((collection?.Collected ?? assessed) + tariffRevenue);
         double balance = Round(revenue - spending.Total);
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
             spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial,
-            spending.DebtService, spending.DebtPricing);
+            spending.DebtService, spending.DebtPricing, collection);
         return (output, economy, trade, report);
     }
 
@@ -798,6 +810,13 @@ public sealed class Campaign
         var pricing = DebtPricing(opening);
         if (lastReport.DebtPricing != pricing || lastReport.DebtService != DebtService(opening.PublicDebt, pricing))
             throw new InvalidDataException("The saved debt service does not match the opening fiscal position.");
+
+        var lastTaxPolicy = resolvedDecisions[^1].Tax;
+        var collection = CollectIncomeTax(
+            Round(restored.PlayerCountry.Systems.MonthlyOutput * IncomeTaxRate(lastTaxPolicy)), opening, lastTaxPolicy);
+        if (lastReport.IncomeTaxCollection != collection ||
+            collection is not null && lastReport.Revenue != Round(collection.Collected + lastReport.TariffRevenue))
+            throw new InvalidDataException("The saved income tax collection does not match the resolved tax policy.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));

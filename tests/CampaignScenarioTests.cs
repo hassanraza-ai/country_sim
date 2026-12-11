@@ -116,6 +116,52 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void TheDebtTrapForecastsTaxComplianceAndRetainsFullCollectionInEarlierSaves()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.DebtTrap);
+        var current = new Campaign(2025, options);
+        var earlier = new Campaign(2025, Campaign.DebtPricingRulesVersion, options: options);
+        var hike = new CampaignDecision(TaxPolicy.Increase);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var forecast = current.ForecastBudget(hike);
+        var assessment = Assert.IsType<IncomeTaxCollection>(forecast.IncomeTaxCollection);
+        Assert.Equal(0.02, current.ForecastBudget(baseline).IncomeTaxCollection!.Compliance - assessment.Compliance, 6);
+        Assert.Equal(assessment.Collected, forecast.IncomeTax);
+        Assert.True(assessment.Uncollected > 0);
+        Assert.True(forecast.Revenue < earlier.ForecastBudget(hike).Revenue);
+        var settled = current.EndMonth(hike);
+        var finalAssessment = settled.LastReport!.IncomeTaxCollection!;
+        Assert.Equal(assessment.Compliance, finalAssessment.Compliance);
+        Assert.Equal(settled.LastReport.Revenue, finalAssessment.Collected + settled.LastReport.TariffRevenue, 6);
+        var revenue = current.MetricHistory[^1].Find(MetricId.Revenue)!;
+        Assert.Equal(MetricConfidence.Reconciled, revenue.Provenance.Confidence);
+        Assert.Contains(revenue.Contributors, contributor =>
+            contributor.Name == "Uncollected income tax" && contributor.Amount == -finalAssessment.Uncollected);
+
+        var resumed = CampaignSave.Read(CampaignSave.Write(current, baseline));
+        Assert.Equal(finalAssessment, resumed.Campaign.Snapshot.LastReport!.IncomeTaxCollection);
+        Assert.Equal(current.EndMonth(baseline), resumed.Campaign.EndMonth(resumed.PendingDecision));
+
+        earlier.EndMonth(hike);
+        var legacy = CampaignSave.Read(CampaignSave.Write(earlier, baseline));
+        Assert.Null(legacy.Campaign.Snapshot.LastReport!.IncomeTaxCollection);
+        Assert.Null(legacy.Campaign.ForecastBudget(legacy.PendingDecision).IncomeTaxCollection);
+    }
+
+    [Theory]
+    [InlineData(60, TaxPolicy.Baseline, 1.0)]
+    [InlineData(50, TaxPolicy.Baseline, 0.985)]
+    [InlineData(50, TaxPolicy.Increase, 0.965)]
+    [InlineData(0, TaxPolicy.Increase, 0.85)]
+    public void TaxComplianceUsesOpeningApprovalAndRespectsTheCollectionFloor(
+        double approval, TaxPolicy policy, double expectedCompliance)
+    {
+        var assessment = TaxComplianceRules.V1.Collect(100, approval, policy);
+        Assert.Equal(expectedCompliance, assessment.Compliance);
+        Assert.Equal(100 * expectedCompliance, assessment.Collected, 6);
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

@@ -208,6 +208,14 @@ internal static class CampaignMetrics
         ImmutableArray<MetricContributor> revenue = [
             new("Income tax", incomeTax - oldIncomeTax),
             new("Import duties", current.TariffRevenue - (previous?.TariffRevenue ?? 0))];
+        if (current.IncomeTaxCollection is { } assessment)
+        {
+            var prior = previous?.IncomeTaxCollection;
+            revenue = [
+                new("Income tax assessed", assessment.Assessed - (prior?.Assessed ?? 0)),
+                new("Uncollected income tax", (prior?.Uncollected ?? 0) - assessment.Uncollected),
+                revenue[1]];
+        }
         ImmutableArray<MetricContributor> spending = [
             new("Operating spending", operatingSpending - oldOperatingSpending),
             new("Policy spending", current.PolicySpending - (previous?.PolicySpending ?? 0)),
