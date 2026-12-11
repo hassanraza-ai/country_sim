@@ -15,7 +15,7 @@
 
 The playable build includes three scenarios. **Harbor Recovery** introduces governing Lydora, **The Debt Trap** adds pressure from debt and interest, and **The Green Transition** tests whether domestic utilities can meet demand as grid capacity falls.
 
-Open a successful [Android workflow run](https://github.com/hassanraza-ai/country_sim/actions/workflows/android.yml) and download `sovereign-android-debug` from **Artifacts**. When available, `sovereign-arm64-debug` is the smaller build for ARM64 phones. Extract the ZIP and install the APK on your device. See the [playtest guide](docs/s18-playtest.md) for feedback instructions.
+Download the latest [signed ARM64 playtest build](docs/android-validation.md#physical-device-check). The universal build appears as `sovereign-android-debug` in the **Artifacts** section of a successful [Android workflow run](https://github.com/hassanraza-ai/country_sim/actions/workflows/android.yml). Extract the ZIP and install the APK on your device. See the [playtest guide](docs/s18-playtest.md) for feedback instructions.
 
 ## Development
 

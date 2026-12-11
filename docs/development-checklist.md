@@ -213,6 +213,7 @@ Sources [Diplomacy and intelligence](07-diplomacy-and-intelligence.md) · [War](
   - [x] Chart the agricultural reservoir with its opening stock, seasonal recharge, rainfall anomalies, spill, and withdrawals. Reconcile the recorded levels after loading. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792464623) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792478951)
   - [x] Carry funded water meter savings into future turns and drought forecasts. Verify the wear rate, investment cap, and byte-stable replay. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48793054751) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48793078142)
   - [x] Map Lydora’s cropland, quarry, and ports, and connect the national drought outlook to the cropland warning. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48793067466) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48793125218)
+  - [x] Use Winter fuel landing slots to reserve import capacity for thermal generation. Verify the trade-off with industrial inputs and the saved dispatch. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48793399216) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48793428624)
 
 Sources [Environment and resources](09-environment-and-resources.md) · [Formulas](appendix-a-formulas.md) · [Systems map](18-systems-map.md)
 

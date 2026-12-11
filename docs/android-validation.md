@@ -90,7 +90,7 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-The signed ARM64 build for commit `4162141` includes the energy and emissions systems, the agricultural reservoir, air pollution, food coverage, and cultivable land in The Green Transition. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48791909863/artifacts/16526775803)
+The signed ARM64 build for commit `b0bcb6d` includes the Green Transition’s energy and emissions systems, drought outlook, resource map, and grid fuel priority policy. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48793428624/artifacts/16526843255)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 

@@ -147,7 +147,8 @@ public sealed class Campaign
     internal const byte CultivableLandRulesVersion = 43;
     internal const byte DrySpellRulesVersion = 44;
     internal const byte WaterEfficiencyRulesVersion = 45;
-    internal const byte CurrentRulesVersion = WaterEfficiencyRulesVersion;
+    internal const byte FuelPriorityRulesVersion = 46;
+    internal const byte CurrentRulesVersion = FuelPriorityRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -283,6 +284,14 @@ public sealed class Campaign
     }
 
     public decimal PreviewWaterConservation(int policyId) => WaterModel?.Gain(policyId) ?? 0;
+
+    public decimal? PreviewFuelImportPriority(int policyId)
+    {
+        if (RulesVersion < FuelPriorityRulesVersion || !UsesIndustrialInputs)
+            return null;
+        var priority = FuelPriorityRules.V1;
+        return policyId == priority.ProgramId ? priority.ImportReserveShare : null;
+    }
 
     public double PreviewCapacityInvestment(PolicyDefinition program)
     {
@@ -792,14 +801,17 @@ public sealed class Campaign
             : null;
         ImmutableArray<SeasonalAdjustment> previousSeason = calendar.MonthsResolved == 0
             ? [] : GetSeasonalAdjustments(calendar.Month.AddMonths(-1));
+        var powerRules = RulesVersion >= PowerGenerationRulesVersion && UsesIndustrialInputs ? PowerRules.V1 : null;
+        if (powerRules is not null && PreviewFuelImportPriority(program?.Id ?? 0) is { } fuelShare)
+            powerRules = powerRules with { FuelImportReserveShare = fuelShare };
+
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
                 GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null,
                 wageRules, InvestmentModel, LaborModel, UsesIndustrialImports ? IndustrialImportRules.V1.MaximumShare : 0,
                 RulesVersion >= SectorSkillsRulesVersion && UsesIndustrialInputs ? SkillRules.V1 : null,
                 RulesVersion >= ResourceReservesRulesVersion && UsesIndustrialInputs ? ResourceRules.V1 : null,
-                RulesVersion >= PowerGenerationRulesVersion && UsesIndustrialInputs ? PowerRules.V1 : null,
-                calendar.Month.Month, WaterModel,
+                powerRules, calendar.Month.Month, WaterModel,
                 RulesVersion >= AirPollutionRulesVersion && UsesIndustrialInputs ? AirPollutionRules.V1 : null,
                 RulesVersion >= CultivableLandRulesVersion && UsesIndustrialInputs ? CultivableLandRules.V1 : null,
                 DrySpellModel?.RechargeMultiplier(calendar.Month.Month) ?? 1, WaterEfficiencyModel)
