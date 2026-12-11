@@ -306,6 +306,8 @@ spread = base + β1 * max(0, debt/GDP - threshold)
 
 The Debt Trap uses a 4.8% base annual rate. Each month it divides opening public debt by twelve times the opening monthly output. The annual premium rises by 0.5 percentage points for every percentage point above a 14% debt ratio, up to a 6-point premium. The budget forecast and monthly accounts both show the opening ratio, base rate, and premium. [Balance values](../data/balance/debt-pricing-v1.json)
 
+The Debt Trap’s borrowing limit is 18% of annualized opening output. If the month would close above that limit, lenders force a write-down to 16.5% and voter-group approval takes an eight-point penalty. The budget shows the write-down as a change in debt. Revenue, spending, and the primary balance still reflect the month’s operations. [Restructuring balance values](../data/balance/debt-restructuring-v1.json)
+
 ### 6.6 Fiscal rules
 Optional policy: balanced-budget rule, debt brake, expenditure ceiling. Provides credibility but reduces countercyclical space.
 

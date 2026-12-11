@@ -46,6 +46,15 @@ Build `6fa03b7` also matched the Linux save and recovered the handover on every 
 
 The fixture reports simulation, other worker time, and elapsed time outside the worker for the same slowest turn. It also reports the highest worker and simulation times across the run. [Desktop fixture](https://github.com/hassanraza-ai/country_sim/actions/runs/48772999330) · [Android fixture](https://github.com/hassanraza-ai/country_sim/actions/runs/48772999047)
 
+Build `730f2d3` matched Linux replay and recovered the handover on all four ANGLE emulator layouts. Every layout exceeded 500 ms. For the slowest turn in each layout, most of the elapsed time was outside the worker on three layouts. The tall phone spent most of that turn in checkpoint work and other worker overhead. [Matrix breakdown](https://github.com/hassanraza-ai/country_sim/actions/runs/48777296821/artifacts/16518588844)
+
+| Profile | End Month to input (ms) | Simulation (ms) | Checkpoints and other worker time (ms) | Outside worker (ms) |
+|---|---:|---:|---:|---:|
+| Small phone | 839.03 | 0.16 | 34.37 | 804.50 |
+| Standard phone | 932.01 | 0.74 | 189.81 | 741.46 |
+| Tall phone | 1,108.99 | 0.12 | 619.95 | 488.91 |
+| Tablet | 951.52 | 0.48 | 62.98 | 888.06 |
+
 An experimental run with the emulator’s direct SwiftShader mode failed on startup. The emulator reported invalid color buffers, and Godot reported shader-linking failures before the dashboard signaled readiness. The main workflow continues to use ANGLE for its matrix. [SwiftShader comparison](https://github.com/hassanraza-ai/country_sim/actions/runs/48774461957)
 
 The indirect SwiftShader mode also reported shader-linking failures at the small-phone resolution. Godot logged a drawn frame, but the screenshot check could not capture a rendered dashboard. [Indirect SwiftShader comparison](https://github.com/hassanraza-ai/country_sim/actions/runs/48776369763)
