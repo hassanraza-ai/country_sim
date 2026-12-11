@@ -65,22 +65,25 @@ internal sealed class CampaignEvents
             throw new InvalidDataException("The scenario contains invalid event definitions.");
 
         Definitions = events.OrderBy(item => item.Id).ToImmutableArray();
-        var referenced = new HashSet<int>();
+        // Follow-ups use increasing IDs, so incoming chains have already been evaluated.
+        var earliest = new Dictionary<int, int>();
         foreach (var definition in Definitions)
         {
+            int openingTurn = definition.EarliestTurn;
+            if (definition.Trigger == EventTrigger.FollowUp && !earliest.TryGetValue(definition.Id, out openingTurn))
+                throw new InvalidDataException($"The scenario contains unreachable follow-up event {definition.Id}.");
+
             foreach (var effect in definition.Options.SelectMany(option => option.Effects).Where(item => item.FollowUpEventId != 0))
             {
                 var target = Get(effect.FollowUpEventId);
-                int availableTurn = definition.EarliestTurn + 1 + effect.DelayMonths;
+                int availableTurn = openingTurn + 1 + effect.DelayMonths;
                 if (target.Trigger != EventTrigger.FollowUp || target.Id <= definition.Id || effect.DelayMonths == 0 ||
                     target.EarliestTurn > availableTurn || availableTurn >= duration)
-                    throw new InvalidDataException($"Invalid follow-up from event {definition.Id} to {target.Id}.");
-                referenced.Add(target.Id);
+                    throw new InvalidDataException($"Invalid follow-up from event {definition.Id} to {target.Id} on turn {availableTurn}.");
+
+                earliest[target.Id] = Math.Min(availableTurn, earliest.GetValueOrDefault(target.Id, duration));
             }
         }
-
-        if (Definitions.Any(item => item.Trigger == EventTrigger.FollowUp && !referenced.Contains(item.Id)))
-            throw new InvalidDataException("The scenario contains an unreachable follow-up event.");
     }
 
     public EventDefinition Get(int id) => Definitions.FirstOrDefault(item => item.Id == id)
