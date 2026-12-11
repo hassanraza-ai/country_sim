@@ -271,6 +271,13 @@ Scenario {
 - JSON/CSV; schema-validated.
 - Load order; conflict detection.
 
+The policy mod validator loads an ordered list of JSON files against Harbor Recovery content revision 1. Each file declares its schema version, mod ID, base content version, and full replacements for existing policy IDs. Two mods that replace the same program produce a diagnostic naming the earlier mod and the conflicting file. The validator also reports malformed JSON, unknown sectors, duplicate titles, and unsupported values. The prototype produces an in-memory policy catalog for validation. Campaign selection and save compatibility for active mods remain separate work. [Sample policy mod](../data/mods/example-port-repairs.json)
+
+```sh
+dotnet build tools/mod-check/Sovereign.ModCheck.csproj -c Release -m:1 --disable-build-servers
+dotnet tools/mod-check/bin/Release/net8.0/Sovereign.ModCheck.dll data/mods/example-port-repairs.json
+```
+
 ### 6.2 Event mods
 - JSON event definitions with trigger/effect DSL.
 - Localization files.

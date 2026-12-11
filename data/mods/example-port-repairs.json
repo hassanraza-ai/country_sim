@@ -1,0 +1,18 @@
+{
+    "schemaVersion": 1,
+    "id": "example-port-repairs",
+    "baseContentVersion": 1,
+    "policyOverrides": [
+        {
+            "id": 8,
+            "title": "Harbor warehouse repairs",
+            "category": 0,
+            "description": "Repair damaged loading bays before wholesale deliveries resume.",
+            "sectorId": "TRD",
+            "spending": 0.64,
+            "demandGrowth": 0.01,
+            "capacityChange": 0.02,
+            "importSupplyChange": 0
+        }
+    ]
+}
