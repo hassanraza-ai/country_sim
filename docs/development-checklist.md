@@ -205,6 +205,7 @@ Sources [Content, data and events](10-content-data-and-events.md) · [Data schem
 ## U. Product interface and device readiness
 
 - [ ] **U01** Implement responsive navigation, home map, nation and world dashboards, readable chart system, metric explanations, and the phased resolution presentation.
+  - [x] Add a Screens menu to reach every available dashboard tab on narrow displays. Verify that it opens Foreign, indicates the current tab, and exposes Vote when the election is available. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48756733432) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48756741647)
 - [ ] **U02** Implement the economy, politics, military, diplomacy, society, environment, decisions and inbox screens, including comparison and detail views.
 - [ ] **U03** Implement scalable map geometry and LOD, map modes, camera input, labels, province selection, synthetic and real map comparisons, and tablet layouts.
   - [x] Zoom, pan, and reset the existing province map. Keep province selection and hit testing aligned after moving the camera. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718369343) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718373201)
