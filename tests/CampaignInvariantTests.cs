@@ -40,8 +40,8 @@ public sealed class CampaignInvariantTests
 
             Assert.Equal(openingPopulation, after.PlayerCountry.Population);
             Assert.Equal(openingPopulation, after.Provinces.Where(province => province.CountryId == country.Id).Sum(province => province.Population));
-            Assert.Equal(systems.MonthlyOutput, systems.Economy!.Sectors.Sum(sector => sector.Output), 5);
-            Assert.Equal(systems.Economy.EmploymentThousands, systems.Economy.Sectors.Sum(sector => sector.JobsThousands), 5);
+            Assert.InRange(Math.Abs(systems.MonthlyOutput - systems.Economy!.Sectors.Sum(sector => sector.Output)), 0, 0.000002);
+            Assert.InRange(Math.Abs(systems.Economy.EmploymentThousands - systems.Economy.Sectors.Sum(sector => sector.JobsThousands)), 0, 0.000002);
             Assert.Equal(report.Spending, forecast.Total);
             Assert.Equal(report.BudgetBalance, report.Revenue - report.Spending, 6);
             Assert.Equal(systems.PublicDebt, before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance, 6);
