@@ -29,3 +29,5 @@ Version 19 stores dated West Ridge bookings in the world snapshot. A ninth decis
 Version 20 inserts a campaign settings pair after the seed in the MessagePack payload. The pair records campaign length and difficulty. The reader validates both values and the resulting calendar. Replay runs under those settings. Versions 1–19 retain their original layouts and use the twelve-month calendar and Normal difficulty.
 
 Version 21 adds a challenge setting to the campaign settings tuple. The objective report is derived from the opening position, settled metric history, and confirmed government transition. Earlier campaigns retain their original settings and reports.
+
+Version 22 recognizes The Debt Trap's scenario ID in the existing scenario field. It loads that scenario's opening budget and objectives before validating the world or replaying decisions. Earlier versions continue to accept Harbor Recovery.

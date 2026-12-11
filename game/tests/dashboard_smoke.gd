@@ -668,6 +668,7 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     var setup: Control = dashboard.get_node("%CampaignSetup")
     var length: OptionButton = setup.get_node("%CampaignLength")
     var difficulty: OptionButton = setup.get_node("%CampaignDifficulty")
+    var scenario: OptionButton = setup.get_node("%CampaignScenario")
     var details: Label = setup.get_node("%CampaignSetupDetails")
     var challenge: CheckButton = setup.get_node("%NoBorrowingChallenge")
     var start: Button = setup.get_node("%StartCampaign")
@@ -705,6 +706,23 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         fail("Loading did not restore the selected campaign settings.")
         return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
+    scenario.select(scenario.get_item_index(1))
+    scenario.item_selected.emit(scenario.selected)
+    start.pressed.emit()
+    if not ("The Debt Trap" in overview.text and "Public debt  164.00" in overview.text
+            and "Balanced months · 0 of 2" in objectives.text):
+        fail("Changing the scenario did not update the opening debt and objectives.")
+        return false
+    (dashboard.get_node("%Save") as Button).pressed.emit()
+    (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
+    scenario.select(scenario.get_item_index(0))
+    start.pressed.emit()
+    (dashboard.get_node("%Load") as Button).pressed.emit()
+    if not "The Debt Trap" in overview.text:
+        fail("Loading did not restore the selected scenario.")
+        return false
+    (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
+    scenario.select(scenario.get_item_index(0))
     length.select(length.get_item_index(0))
     difficulty.select(difficulty.get_item_index(0))
     challenge.button_pressed = false

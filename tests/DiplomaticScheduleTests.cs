@@ -20,7 +20,7 @@ public sealed class DiplomaticScheduleTests
         Assert.Equal(0, campaign.PreviewSpending(Baseline).Diplomacy);
         var checkpoint = CampaignSave.Write(campaign, Baseline);
         var loaded = CampaignSave.Read(checkpoint);
-        Assert.Equal(21, checkpoint[4]);
+        Assert.Equal(22, checkpoint[4]);
         Assert.Equal(new ScheduledDiplomaticOrder(February, order), loaded.Campaign.GetScheduledDiplomacy(February));
 
         campaign.EndMonth(Baseline);

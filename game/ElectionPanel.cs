@@ -100,7 +100,7 @@ public partial class ElectionPanel : ScrollContainer
             else if (government is not null)
             {
                 result.Text = $"{DescribeGovernment(government)}\n\n" +
-                    $"{campaign.Snapshot.Month:MMMM yyyy} · The new term opens and Harbor Recovery ends.";
+                    $"{campaign.Snapshot.Month:MMMM yyyy} · The new term opens and {campaign.Snapshot.Scenario} ends.";
                 if (campaign.Outcome is { } outcome)
                 {
                     int achieved = outcome.Objectives.Count(item => item.Status == CampaignObjectiveStatus.Met);
@@ -119,7 +119,7 @@ public partial class ElectionPanel : ScrollContainer
             string title = objective.Id switch
             {
                 CampaignObjectiveId.OutputGrowth => $"Grow monthly output by {objective.Target:0.#}% · {objective.Value:+0.00;-0.00;0.00}%",
-                CampaignObjectiveId.BalancedMonths => $"Balance the monthly accounts at least once · {objective.Value:0} months",
+                CampaignObjectiveId.BalancedMonths => $"Balanced months · {objective.Value:0} of {objective.Target:0}",
                 CampaignObjectiveId.FormGovernment => "Form the next government as the incumbent party",
                 CampaignObjectiveId.NoBorrowing => $"No Borrowing · Debt {objective.Value:F2} / {objective.Target:F2}",
                 _ => throw new ArgumentOutOfRangeException(nameof(objective)),

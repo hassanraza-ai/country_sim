@@ -100,8 +100,16 @@ public static class CampaignSave
                 throw new InvalidDataException("The save payload exceeds the supported size.");
 
             var reader = new MessagePackReader(unpacked.AsMemory(0, length));
-            if (reader.ReadArrayHeader() != (containsOptions ? 6 : containsWorld ? 5 : 4) || reader.ReadString() != Scenario.HarborRecovery.Id)
+            if (reader.ReadArrayHeader() != (containsOptions ? 6 : containsWorld ? 5 : 4))
                 throw new InvalidDataException("The save scenario is not supported.");
+            string? scenarioId = reader.ReadString();
+            var selectedScenario = CampaignScenario.HarborRecovery;
+            if (scenarioId != Scenario.HarborRecovery.Id)
+            {
+                if (rulesVersion < Campaign.ScenarioSelectionRulesVersion || scenarioId != DebtTrapRules.V1.Id)
+                    throw new InvalidDataException("The save scenario is not supported.");
+                selectedScenario = CampaignScenario.DebtTrap;
+            }
 
             ulong seed = reader.ReadUInt64();
             CampaignOptions options = default;
@@ -111,7 +119,7 @@ public static class CampaignSave
                 if (reader.ReadArrayHeader() != (containsChallenge ? 3 : 2))
                     throw new InvalidDataException("The save contains invalid campaign settings.");
                 options = new((CampaignLength)reader.ReadInt32(), (CampaignDifficulty)reader.ReadInt32(),
-                    containsChallenge ? (CampaignChallenge)reader.ReadInt32() : CampaignChallenge.None);
+                    containsChallenge ? (CampaignChallenge)reader.ReadInt32() : CampaignChallenge.None, selectedScenario);
                 if (!options.IsValid)
                     throw new InvalidDataException("The saved campaign settings are unsupported.");
             }

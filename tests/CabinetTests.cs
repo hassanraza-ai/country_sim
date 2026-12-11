@@ -70,7 +70,7 @@ public sealed class CabinetTests
         var decision = new CampaignDecision(TaxPolicy.Baseline, Ministers: new MinisterialOrders(Industry: 3, PublicServices: 6));
         var file = CampaignSave.Write(campaign, decision);
         var loaded = CampaignSave.Read(file);
-        Assert.Equal(21, file[4]);
+        Assert.Equal(22, file[4]);
         Assert.Equal(decision, loaded.PendingDecision);
         Assert.Equal(file, CampaignSave.Write(loaded.Campaign, loaded.PendingDecision));
 

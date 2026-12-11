@@ -30,6 +30,9 @@ internal sealed record Scenario(
 
     public static Scenario HarborRecovery { get; } = LoadHarborRecovery();
 
+    public static Scenario Select(CampaignScenario selection) => selection == CampaignScenario.DebtTrap
+        ? DebtTrapRules.V1.Scenario : HarborRecovery;
+
     private static Scenario LoadHarborRecovery()
     {
         var scenario = ScenarioData.Load("Sovereign.HarborRecovery.json", ScenarioJsonContext.Default.Scenario);
@@ -54,6 +57,33 @@ internal sealed record Scenario(
             conflict.Units.Any(unit => unit.Readiness is < 0 or > 100))
             throw new InvalidDataException("The scenario contains an invalid conflict theater.");
         return scenario;
+    }
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record DebtTrapRules(
+    int Version, string Id, string Name, double OpeningDebt, double OperatingSpending,
+    double OutputGrowthTarget, int BalancedMonthsTarget)
+{
+    public static DebtTrapRules V1 { get; } = Load();
+
+    [JsonIgnore]
+    public Scenario Scenario => Sovereign.Core.Scenario.HarborRecovery with
+    {
+        Id = Id, Name = Name, PublicDebt = OpeningDebt, MonthlySpending = OperatingSpending,
+    };
+
+    private static DebtTrapRules Load()
+    {
+        var rules = ScenarioData.Load("Sovereign.DebtTrap.V1.json", ScenarioJsonContext.Default.DebtTrapRules);
+        var harbor = Sovereign.Core.Scenario.HarborRecovery;
+        if (rules.Version != 1 || string.IsNullOrWhiteSpace(rules.Id) || rules.Id == harbor.Id ||
+            string.IsNullOrWhiteSpace(rules.Name) || !double.IsFinite(rules.OpeningDebt) ||
+            rules.OpeningDebt <= harbor.PublicDebt || !double.IsFinite(rules.OperatingSpending) ||
+            rules.OperatingSpending <= harbor.MonthlySpending || !double.IsFinite(rules.OutputGrowthTarget) ||
+            rules.OutputGrowthTarget <= 0 || rules.BalancedMonthsTarget is < 1 or > 6)
+            throw new InvalidDataException("The Debt Trap scenario is invalid.");
+        return rules;
     }
 }
 
@@ -87,5 +117,6 @@ public sealed record DossierReference(
 [JsonSerializable(typeof(GovernanceRules))]
 [JsonSerializable(typeof(CabinetRules))]
 [JsonSerializable(typeof(CampaignObjectiveRules))]
+[JsonSerializable(typeof(DebtTrapRules))]
 [JsonSerializable(typeof(HarborBriefings))]
 internal sealed partial class ScenarioJsonContext : JsonSerializerContext;

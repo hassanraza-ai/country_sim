@@ -72,7 +72,7 @@ public sealed class WorldTests
         byte[] save = CampaignSave.Write(campaign, pending);
         var resumed = CampaignSave.Read(save);
 
-        Assert.Equal(21, save[4]);
+        Assert.Equal(22, save[4]);
         Assert.Equal(campaign.World.Calendar, resumed.Campaign.World.Calendar);
         Assert.Equal(campaign.World.Provinces.ToArray(), resumed.Campaign.World.Provinces.ToArray());
         Assert.Equal(campaign.World.Countries.Select(country => country.AiEconomy),
