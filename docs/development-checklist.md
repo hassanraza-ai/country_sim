@@ -106,6 +106,7 @@ Sources [Master scope](../README.md#5-scope-at-a-glance) · [First 90 days](16-f
 - [ ] **C07** Implement Tier A/B/C scheduling and conservation when promoting or demoting countries between fidelity levels. Benchmark 20 high-detail countries and roughly 200 countries overall.
 - [ ] **C08** Implement the world AI with filtered observations, goals, personalities, memory, explainable choices, difficulty scaling, and feedback-loop tests.
 - [ ] **C09** Deliver the game/core bridge, background simulation, immutable snapshots, and cached or delta UI updates with cross-device replay checks.
+  - [x] Reuse unchanged map geometry and world pickers between turns while refreshing selected-country metrics. Rebuild lists when a loaded campaign has a different roster. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48717248195) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48717250820)
 - [ ] **C10** Implement production snapshot saves, schema headers and migrations, rotating autosaves, named slots, Ironman where approved, and diagnostic export.
 - [ ] **C11** Validate state schemas, ownership, update order, deterministic math, system invariants, tests and documentation, and access from events, AI, and UI before integrating each system.
 - [ ] **C12** Apply the slice definition of done to each delivered system. Verify core tests, game integration, tooltips and explanations, glossary, Monte Carlo balance, three-device checks, localization readiness, and P0/P1 clearance.
