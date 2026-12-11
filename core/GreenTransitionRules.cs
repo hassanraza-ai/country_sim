@@ -8,6 +8,7 @@ internal sealed record GreenTransitionRules(
     int FirstGridStressMonth, double ExtractionExportMultiplier, double MinimumUtilityCoverage,
     double NonExtractionGrowthTarget)
 {
+    public const string ScenarioId = "green-transition";
     public const string Utilities = "UTL";
     public const string Extraction = "EXT";
     public static GreenTransitionRules V1 { get; } = Load();
@@ -35,7 +36,7 @@ internal sealed record GreenTransitionRules(
     private static GreenTransitionRules Load()
     {
         var rules = ScenarioData.Load("Sovereign.GreenTransition.V1.json", ScenarioJsonContext.Default.GreenTransitionRules);
-        if (rules.Version != 1 || string.IsNullOrWhiteSpace(rules.Id) || string.IsNullOrWhiteSpace(rules.Name) ||
+        if (rules.Version != 1 || rules.Id != ScenarioId || string.IsNullOrWhiteSpace(rules.Name) ||
             string.IsNullOrWhiteSpace(rules.Description) || !double.IsFinite(rules.UtilityCapacityChange) ||
             rules.UtilityCapacityChange is <= -1 or >= 0 || rules.FirstGridStressMonth is < 2 or > 6 ||
             !double.IsFinite(rules.ExtractionExportMultiplier) || rules.ExtractionExportMultiplier is <= 0 or >= 1 ||

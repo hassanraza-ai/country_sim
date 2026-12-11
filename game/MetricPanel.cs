@@ -18,6 +18,10 @@ public partial class MetricPanel : ScrollContainer
         (MetricId.Spending, "Spending", "Scenario units", "The accounts combine operations, programs, diplomacy, events, extra supplies, and ministerial work."),
         (MetricId.BudgetBalance, "Budget balance", "Scenario units", "Revenue adds to the balance. Spending reduces it."),
         (MetricId.PublicDebt, "Public debt", "Scenario units", "Spending raises public debt. Revenue lowers it."),
+        (MetricId.DomesticUtilityCoverage, "Domestic utility coverage", "Percent",
+            "Domestic utility output divided by utility demand, capped at 100%. Imports can satisfy additional demand."),
+        (MetricId.NonExtractionOutputGrowth, "Growth outside extraction", "Percent",
+            "Combined output in the other seven sectors relative to the opening month."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -118,7 +122,8 @@ public partial class MetricPanel : ScrollContainer
 
         int index = monthPicker.Selected;
         var (month, reading) = series[index];
-        bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval;
+        bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval
+            or MetricId.DomesticUtilityCoverage or MetricId.NonExtractionOutputGrowth;
         string changeUnit = percent ? " pp" : "";
         value.Text = percent ? $"{reading.Value:F2}%" : $"{reading.Value:N2}";
         change.Text = reading.PreviousValue is { } previous

@@ -48,19 +48,15 @@ internal sealed record CampaignObjectiveRules(int Version, double OutputGrowthTa
     private static ImmutableArray<CampaignObjective> EvaluateGreenTransition(Campaign campaign)
     {
         var rules = GreenTransitionRules.V1;
-        var economy = campaign.EconomySnapshot!;
-        var utilities = economy.Sectors.Single(sector => sector.Id == GreenTransitionRules.Utilities);
-        double domesticCoverage = Math.Min(1, utilities.Output / utilities.Demand);
-        var extraction = economy.Sectors.Single(sector => sector.Id == GreenTransitionRules.Extraction);
-        double startingOutput = Scenario.HarborRecovery.Economy.Sectors.Where(sector => sector.Id != GreenTransitionRules.Extraction)
-            .Sum(sector => sector.OpeningOutput);
-        double diversifiedGrowth = ((economy.Output - extraction.Output) / startingOutput - 1) * 100;
+        var latest = campaign.MetricHistory[^1];
+        double domesticCoverage = latest.Find(MetricId.DomesticUtilityCoverage)!.Value;
+        double diversifiedGrowth = latest.Find(MetricId.NonExtractionOutputGrowth)!.Value;
         bool governs = campaign.World.Government?.Outcome is GovernmentOutcome.Majority or GovernmentOutcome.Coalition;
         return
         [
-            Progress(CampaignObjectiveId.UtilityCoverage, Math.Round(domesticCoverage * 100, 6),
+            Progress(CampaignObjectiveId.UtilityCoverage, domesticCoverage,
                 rules.MinimumUtilityCoverage * 100, campaign.Snapshot.IsComplete),
-            Progress(CampaignObjectiveId.Diversification, Math.Round(diversifiedGrowth, 6),
+            Progress(CampaignObjectiveId.Diversification, diversifiedGrowth,
                 rules.NonExtractionGrowthTarget, campaign.Snapshot.IsComplete),
             Progress(CampaignObjectiveId.FormGovernment, governs ? 1 : 0, 1, campaign.World.Government is not null),
         ];
