@@ -41,7 +41,7 @@ public sealed class ProgramScheduleTests
         campaign.ScheduleProgram(march, 1);
         campaign.ScheduleProgram(february, 2);
         campaign.ScheduleProgram(february, 3);
-        Assert.Equal([new(february, 3), new(march, 1)], campaign.World.ProgramSchedule);
+        Assert.Equal<ScheduledProgram>([new(february, 3), new(march, 1)], campaign.World.ProgramSchedule);
         campaign.EndMonth(NoExtraOrders);
         Assert.Equal(4, campaign.EndMonth(NoExtraOrders with { PolicyId = 4 }).LastReport!.PolicyId);
 
