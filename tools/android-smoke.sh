@@ -190,6 +190,8 @@ run_device_matrix() {
         tap_matrix_control province "$evidence"
         # Software rendering can take several minutes to draw the 144 benchmark frames.
         wait_for_message "Dashboard smoke test passed." 300
+        adb -e exec-out run-as "$test_package" cat files/profile-map.png > "$directory/$profile-map.png"
+        test -s "$directory/$profile-map.png"
         metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
         printf '%s\n' "$metrics" | tee -a "$evidence"
         adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:' | tee -a "$evidence"
@@ -208,6 +210,8 @@ run_device_matrix() {
         launch "$test_package"
         tap_matrix_control recover-handover "$evidence"
         wait_for_message "Dashboard process restart restored the handover."
+        adb -e exec-out run-as "$test_package" cat files/profile-recovery.png > "$directory/$profile-recovery.png"
+        test -s "$directory/$profile-recovery.png"
         printf '%s\n' "Process restart restored the completed campaign." | tee -a "$evidence"
         adb -e shell am force-stop "$test_package"
         ((completed += 1))
