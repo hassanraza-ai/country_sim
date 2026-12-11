@@ -183,7 +183,7 @@ public sealed class Campaign
 
         MetricHistory = restored is not null && resolvedDecisions.Count > 0
             ? RestoreMetricHistory(restored, calendar.Month)
-            : [CampaignMetrics.Capture(scenario, (restored ?? openingWorld).PlayerCountry.Systems!, calendar.Month)];
+            : [CampaignMetrics.Capture(scenario, rulesVersion, (restored ?? openingWorld).PlayerCountry.Systems!, calendar.Month)];
         Publish(restored ?? openingWorld);
     }
 
@@ -644,7 +644,7 @@ public sealed class Campaign
                 ? [] : before.ConflictSchedule.RemoveAll(booking => SameMonth(booking.Date, calendar.Month)),
         };
         var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld);
-        var metrics = CampaignMetrics.Capture(scenario, updatedCountry.Systems!, calendar.Month, systems);
+        var metrics = CampaignMetrics.Capture(scenario, RulesVersion, updatedCountry.Systems!, calendar.Month, systems);
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);
         Publish(nextWorld with { Events = nextEvents });
@@ -694,7 +694,7 @@ public sealed class Campaign
         }
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
-            scenario, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
+            scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
     }
 
     private bool CampaignOpen(int monthsResolved) => electionRules is not null &&

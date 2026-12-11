@@ -14,6 +14,11 @@ public sealed class CampaignMetricsTests
         Assert.Equal(6, opening.Readings.Length);
         Assert.Null(opening.Find(MetricId.Revenue));
         Assert.Null(opening.Find(MetricId.Inflation));
+        Assert.All(opening.Readings, reading =>
+        {
+            Assert.Equal(MetricOrigin.OpeningScenario, reading.Provenance.Origin);
+            Assert.Equal(MetricConfidence.AuthoredBaseline, reading.Provenance.Confidence);
+        });
 
         for (int turn = 0; turn < 12; turn++)
         {
@@ -35,6 +40,9 @@ public sealed class CampaignMetricsTests
             Assert.Equal(after.LastReport.Spending, metrics.Find(MetricId.Spending)!.Value);
             Assert.Equal(after.LastReport.BudgetBalance, metrics.Find(MetricId.BudgetBalance)!.Value);
             Assert.Equal(after.PublicDebt, metrics.Find(MetricId.PublicDebt)!.Value);
+            Assert.Equal(MetricOwner.Economy, metrics.Find(MetricId.MonthlyOutput)!.Provenance.Owner);
+            Assert.Equal(MetricOwner.Politics, metrics.Find(MetricId.Approval)!.Provenance.Owner);
+            Assert.Equal(MetricOwner.Treasury, metrics.Find(MetricId.BudgetBalance)!.Provenance.Owner);
 
             int lastMonth = campaign.MetricHistory.Length - 2;
             foreach (var reading in metrics.Readings)
@@ -42,6 +50,10 @@ public sealed class CampaignMetricsTests
                 Assert.Equal(campaign.MetricHistory[lastMonth].Find(reading.Id)?.Value, reading.PreviousValue);
                 double explained = reading.ExplainsLevel ? reading.Value : reading.Value - (reading.PreviousValue ?? 0);
                 Assert.NotEmpty(reading.Contributors);
+                Assert.Equal(metrics.Month, reading.Provenance.Month);
+                Assert.Equal(campaign.RulesVersion, reading.Provenance.RulesVersion);
+                Assert.Equal(MetricOrigin.SettledTurn, reading.Provenance.Origin);
+                Assert.Equal(MetricConfidence.Reconciled, reading.Provenance.Confidence);
                 Assert.InRange(Math.Abs(explained - reading.Contributors.Sum(item => item.Amount)), 0, 0.0002);
             }
 

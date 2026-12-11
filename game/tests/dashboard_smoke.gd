@@ -65,6 +65,7 @@ func _run() -> void:
     var month_picker: OptionButton = metrics.get_node("%MonthPicker")
     var metric_value: Label = metrics.get_node("%MetricValue")
     var metric_contributors: Label = metrics.get_node("%ContributorNames")
+    var metric_provenance: Label = metrics.get_node("%MetricProvenance")
     var opening_output := metric_value.text
     await get_tree().process_frame
     await get_tree().process_frame
@@ -243,6 +244,9 @@ func _run() -> void:
     month_picker.item_selected.emit(1)
     if metric_value.text == opening_output or not "Utilities" in metric_contributors.text:
         fail("The first settled output reading did not show sector contributions.")
+        return
+    if not ("Economy · January 2025" in metric_provenance.text and "Contributors reconcile" in metric_provenance.text):
+        fail("The settled reading did not identify its owner, month, and reconciliation status.")
         return
     var january_output := metric_value.text
 
