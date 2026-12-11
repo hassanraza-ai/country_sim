@@ -322,10 +322,6 @@ public partial class Dashboard : Control
         (bool advanced, double workerMs, double simulationMs) = (false, 0.0, 0.0);
         try
         {
-            // Paint the resolution status before submitting work.
-            var tree = GetTree();
-            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             (advanced, workerMs, simulationMs) = await CommitMonth(activeCampaign, pending);
         }
         finally
@@ -377,9 +373,13 @@ public partial class Dashboard : Control
 
             var tree = GetTree();
             TurnPhase? displayedPhase = null;
-            while (!worker.IsCompleted)
+            do
             {
-                // ProcessFrame stays on the scene thread. The worker only publishes the phase value.
+                // Start the worker immediately and publish on the next scene frame or later.
+                await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                if (worker.IsCompleted)
+                    break;
+
                 var currentPhase = (TurnPhase)Volatile.Read(ref phase);
                 if (displayedPhase != currentPhase && IsInstanceValid(this) && IsInsideTree())
                 {
@@ -391,8 +391,7 @@ public partial class Dashboard : Control
                     };
                     displayedPhase = currentPhase;
                 }
-                await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            }
+            } while (true);
             (beforeError, next, afterError, workerMs, simulationMs) = worker.GetAwaiter().GetResult();
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
