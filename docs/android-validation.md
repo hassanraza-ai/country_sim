@@ -48,6 +48,8 @@ The fixture reports simulation, other worker time, and elapsed time outside the 
 
 An experimental run with the emulator’s direct SwiftShader mode failed on startup. The emulator reported invalid color buffers, and Godot reported shader-linking failures before the dashboard signaled readiness. The main workflow continues to use ANGLE for its matrix. [SwiftShader comparison](https://github.com/hassanraza-ai/country_sim/actions/runs/48774461957)
 
+The indirect SwiftShader mode also reported shader-linking failures at the small-phone resolution. Godot logged a drawn frame, but the screenshot check could not capture a rendered dashboard. [Indirect SwiftShader comparison](https://github.com/hassanraza-ai/country_sim/actions/runs/48776369763)
+
 ### Playable map and chart measurements
 
 The API 35 matrix for build `652b6af` completed all four layouts in airplane mode. Each accepted touchscreen taps, produced the same 6,417-byte ending save as Linux, and recovered the government handover after restarting the Android process. Its software renderer exceeded the 500 ms turn target in every profile. The memory figures come from Godot's static allocator during the chart sample. [Matrix evidence](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941/artifacts/16490119336)
@@ -77,7 +79,7 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-The signed ARM64 build for commit `2f0d2ff` includes The Debt Trap’s risk premium and monthly interest-rate history. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48774738981/artifacts/16519030356)
+The signed ARM64 build for commit `92561f7` includes The Debt Trap’s risk premium, interest-rate history, and tax compliance. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48776700334/artifacts/16520025955)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 
