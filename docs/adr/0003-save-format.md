@@ -15,3 +15,5 @@ Version 8 adds the event inbox, cooldowns, scheduled effects, and dated newspape
 Version 13 uses the existing snapshot and decision layout. This rules version applies the authored seasonal capacity adjustments to new campaigns. Version 12 and earlier continue without those adjustments. The settled capacity stays in the saved sector snapshot, and the original rules determine future months.
 
 Version 14 adds temporary seasonal demand under the same layout. Its resolver removes the previous month's seasonal factor from saved sector demand before applying the next month's growth and seasonal factor. Version 13 retains seasonal capacity with its original demand model.
+
+Version 15 adds the political capital reserve and the last turn's capital spent, capital recovered, and administrative capacity used to the world snapshot. The decision tuple stays the same. The reader checks the saved resources against the resolved decisions and the last month's approval, then checks the pending decision against the available budget. The governance rules and costs come from the versioned Harbor Recovery balance data. Versions 1–14 keep their original decision rules.

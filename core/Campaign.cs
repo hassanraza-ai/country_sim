@@ -72,7 +72,8 @@ public sealed class Campaign
     internal const byte BriefingRulesVersion = 12;
     internal const byte SeasonalCapacityRulesVersion = 13;
     internal const byte SeasonalDemandRulesVersion = 14;
-    internal const byte CurrentRulesVersion = SeasonalDemandRulesVersion;
+    internal const byte GovernanceRulesVersion = 15;
+    internal const byte CurrentRulesVersion = GovernanceRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
@@ -80,11 +81,12 @@ public sealed class Campaign
     private readonly CampaignEvents eventCatalog;
     private readonly ElectionRules? electionRules;
     private readonly DiplomacyRules? diplomacyRules;
+    private readonly GovernanceRules? governanceRules;
     private readonly List<CampaignDecision> resolvedDecisions = [];
 
     private sealed record PreparedDecisions(
         PolicyDefinition? Program, EventTurn? Events, DiplomacyTurn? Diplomacy,
-        ConflictSnapshot? Conflict, CampaignSpending Spending);
+        ConflictSnapshot? Conflict, CampaignSpending Spending, GovernancePreview? Governance);
 
     public Campaign(ulong seed) : this(seed, CurrentRulesVersion)
     {
@@ -104,6 +106,7 @@ public sealed class Campaign
             : content?.Events ?? scenario.EventCatalog;
         electionRules = rulesVersion >= ElectionCampaignRulesVersion ? ElectionRules.V1 : null;
         diplomacyRules = rulesVersion >= DiplomacyRulesVersion ? DiplomacyRules.V1 : null;
+        governanceRules = rulesVersion >= GovernanceRulesVersion ? GovernanceRules.V1 : null;
         var economy = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
         var politics = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
         var conflict = rulesVersion >= ConflictRulesVersion ? Conflict.Open(scenario.Conflict) : null;
@@ -115,9 +118,14 @@ public sealed class Campaign
             openingWorld = openingWorld with { Events = CampaignEvents.Open() };
         if (diplomacyRules is not null)
             openingWorld = openingWorld with { Diplomacy = diplomacyRules.Open() };
+        if (governanceRules is not null)
+            openingWorld = openingWorld with { Governance = governanceRules.Open() };
         if (restored is not null)
         {
             WorldSaveValidation.Validate(restored, openingWorld, balanceRules.Ai);
+            if ((restored.Governance is null) != (openingWorld.Governance is null) ||
+                restored.Calendar.MonthsResolved == 0 && restored.Governance != openingWorld.Governance)
+                throw new InvalidDataException("The saved government action budget is invalid.");
             if ((restored.Events is null) != (openingWorld.Events is null))
                 throw new InvalidDataException("The save contains unexpected event state.");
             if (restored.Events is { } events)
@@ -153,6 +161,9 @@ public sealed class Campaign
 
     public bool SupportsConflict => RulesVersion >= ConflictRulesVersion;
     public int ConflictOpeningMonth => scenario.Conflict.OpeningMonth;
+    public bool CanIssueSupplyOrder => !World.Calendar.IsComplete &&
+        World.PlayerCountry.Systems!.Conflict is { Phase: not ConflictPhase.Settled } &&
+        World.Calendar.Month.Month >= ConflictOpeningMonth;
 
     public ImmutableArray<PolicyDefinition> Policies => content?.Policies ?? [];
     public ImmutableArray<EventDefinition> EventDefinitions => SupportsEvents ? eventCatalog.Definitions : [];
@@ -171,7 +182,7 @@ public sealed class Campaign
     public EventDefinition GetEventDefinition(int id) => eventCatalog.Get(id);
     internal bool SupportsEvents => RulesVersion >= EventRulesVersion;
 
-    internal PolicyDefinition? ValidateDecision(CampaignDecision decision)
+    internal (PolicyDefinition? Program, GovernancePreview? Governance) ValidateDecision(CampaignDecision decision)
     {
         if (!Enum.IsDefined(decision.Tax) || !Enum.IsDefined(decision.Tariff) ||
             (!SupportsTrade && decision.Tariff != TariffPolicy.Standard) ||
@@ -181,9 +192,25 @@ public sealed class Campaign
         eventCatalog.ValidateResponse(World.Events, decision.Event);
         ValidateOutreach(decision.Outreach);
         ValidateDiplomacy(decision.Diplomacy);
-        return decision.PolicyId == 0 ? null :
+        var program = decision.PolicyId == 0 ? null :
             Policies.FirstOrDefault(policy => policy.Id == decision.PolicyId)
             ?? throw new ArgumentOutOfRangeException(nameof(decision), "Unknown policy.");
+        var governance = PreviewGovernance(decision, program);
+        if (governance?.BlockedReason is { } reason)
+            throw new GovernanceBudgetException(reason);
+        return (program, governance);
+    }
+
+    public GovernancePreview? PreviewGovernance(CampaignDecision decision) =>
+        PreviewGovernance(decision, Policies.FirstOrDefault(policy => policy.Id == decision.PolicyId));
+
+    private GovernancePreview? PreviewGovernance(CampaignDecision decision, PolicyDefinition? program)
+    {
+        if (governanceRules is null || World.Governance is not { } state || World.Calendar.IsComplete)
+            return null;
+
+        return governanceRules.Preview(state, program, decision.Diplomacy,
+            CanIssueSupplyOrder ? decision.Conflict : ConflictOrder.Hold);
     }
 
     private void ValidateOutreach(CampaignAction action)
@@ -254,7 +281,7 @@ public sealed class Campaign
         if (calendar.IsComplete)
             throw new InvalidOperationException("This campaign is complete.");
 
-        var program = ValidateDecision(decision);
+        var (program, governance) = ValidateDecision(decision);
         var eventTurn = before.Events is { } events ? eventCatalog.Begin(events, calendar, decision.Event) : null;
         var diplomaticTurn = diplomacyRules?.Resolve(before.Diplomacy!, calendar.Month,
             calendar.MonthsRemaining, decision.Diplomacy);
@@ -266,7 +293,7 @@ public sealed class Campaign
             ? conflictReport.Cost
             : 0;
         return new(program, eventTurn, diplomaticTurn, conflict, new CampaignSpending(scenario.MonthlySpending,
-            program?.Spending ?? 0, diplomaticTurn?.Spending ?? 0, eventTurn?.Spending ?? 0, supplies));
+            program?.Spending ?? 0, diplomaticTurn?.Spending ?? 0, eventTurn?.Spending ?? 0, supplies), governance);
     }
 
     public WorldSnapshot AdvanceMonth(CampaignDecision decision)
@@ -274,7 +301,7 @@ public sealed class Campaign
         var before = World;
         var calendar = before.Calendar;
         var nextCalendar = calendar.Advance();
-        var (program, eventTurn, diplomaticTurn, conflict, spending) = PrepareDecisions(before, decision);
+        var (program, eventTurn, diplomaticTurn, conflict, spending, governance) = PrepareDecisions(before, decision);
         double taxRate = IncomeTaxRate(decision.Tax);
         var country = before.PlayerCountry;
         var systems = country.Systems!;
@@ -333,6 +360,7 @@ public sealed class Campaign
         var nextWorld = before with
         {
             Calendar = nextCalendar, Countries = countries.MoveToImmutable(), Diplomacy = diplomaticTurn?.Next,
+            Governance = governanceRules?.Settle(governance!, politics!.NationalApproval),
         };
         var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld);
         var metrics = CampaignMetrics.Capture(scenario, updatedCountry.Systems!, calendar.Month, systems);
@@ -355,6 +383,15 @@ public sealed class Campaign
         catch (ArgumentException error)
         {
             throw new InvalidDataException("The save contains an invalid resolved decision.", error);
+        }
+
+        if (governanceRules is not null)
+        {
+            var preview = replay.PreviewGovernance(resolvedDecisions[^1])!;
+            double approval = restored.PlayerCountry.Systems!.Politics!.NationalApproval;
+            if (!double.IsFinite(approval) || approval is < 0 or > 100 || preview.BlockedReason is not null ||
+                restored.Governance != governanceRules.Settle(preview, approval))
+                throw new InvalidDataException("The saved government action budget is invalid.");
         }
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(

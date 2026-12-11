@@ -297,6 +297,12 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 text = "Preview spending"
 
+[node name="BudgetGovernance" type="Label" parent="Margin/Shell/Screens/Budget/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="SpendingPreview" type="Label" parent="Margin/Shell/Screens/Budget/Padding/Content"]
 unique_name_in_owner = true
 visible = false
@@ -339,6 +345,12 @@ theme_override_font_sizes/font_size = 23
 text = "Policies for the next turn"
 
 [node name="SeasonalOutlook" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="PolicyGovernance" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2

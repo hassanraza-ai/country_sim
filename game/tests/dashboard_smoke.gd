@@ -45,6 +45,10 @@ func _run() -> void:
     var country_picker: OptionButton = dashboard.get_node("%CountryPicker")
     var country_details: Label = dashboard.get_node("%CountryDetails")
     var opening_overview := overview.text
+    var policy_governance: Label = dashboard.get_node("%PolicyGovernance")
+    if not ("8 of 30 available" in policy_governance.text and "0 of 7 committed" in policy_governance.text):
+        fail("The opening campaign did not show both government resources.")
+        return
 
     var screens: TabContainer = dashboard.get_node("%Screens")
     var map_mode: OptionButton = dashboard.get_node("%MapMode")
@@ -393,12 +397,40 @@ func _run() -> void:
         return
 
     conflict_order.select(1)
+    conflict_order.item_selected.emit(1)
+    programs.select(repair_index)
+    programs.item_selected.emit(repair_index)
+    var summit_index := diplomatic_action.get_item_index(2)
+    diplomatic_action.select(summit_index)
+    treaty.select(0)
+    diplomatic_action.item_selected.emit(summit_index)
+    queue_order.pressed.emit()
+    var budget_governance: Label = dashboard.get_node("%BudgetGovernance")
+    if not ("9 of 7 committed" in policy_governance.text and policy_governance.text == budget_governance.text):
+        fail("The policy and budget screens did not combine program, diplomacy, and supply costs.")
+        return
+    var april_overview := overview.text
+    end_month.pressed.emit()
+    var blocked: Array = await Signal(dashboard, &"TurnFinished")
+    var checkpoint_notice: Label = dashboard.get_node("%CheckpointNotice")
+    if blocked[0] or overview.text != april_overview or not "Administrative capacity needed 9, available 7." in checkpoint_notice.text:
+        fail("An overcommitted month did not show the capacity shortfall and keep the turn open.")
+        return
+    (foreign.get_node("%ClearDiplomacy") as Button).pressed.emit()
+    programs.select(0)
+    programs.item_selected.emit(0)
+    if not "3 of 7 committed" in policy_governance.text:
+        fail("Revising the plan did not update its administrative capacity.")
+        return
     await resolve_turn(end_month)
     if not ("30 days resolved" in conflict.text and "Supply delivered 120 / 120" in conflict.text):
         fail("The funded supply order did not resolve April as expected.")
         return
     if seasonal_outlook.visible or not "seasonal capacity -6%" in economy.text:
         fail("April's seasonal adjustment did not move from the outlook into the settled report.")
+        return
+    if not ("Administrative capacity · 3 used" in report.text and "0 of 7 committed" in policy_governance.text):
+        fail("The monthly report did not record used capacity or reset the budget for May.")
         return
     if not "The pooled repair contract submits a change order" in newspaper.text or "Households appeal the rebate limits" in newspaper.text:
         fail("The council decision did not produce the selected follow-up branch.")

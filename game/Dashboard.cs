@@ -40,6 +40,8 @@ public partial class Dashboard : Control
     private Label budgetSummary = null!;
     private Button previewSpending = null!;
     private Label spendingPreview = null!;
+    private Label budgetGovernance = null!;
+    private Label policyGovernance = null!;
     private Label inboxStatus = null!;
     private Label eventTitle = null!;
     private Button openEvent = null!;
@@ -109,6 +111,8 @@ public partial class Dashboard : Control
         budgetSummary = GetNode<Label>("%BudgetSummary");
         previewSpending = GetNode<Button>("%PreviewSpending");
         spendingPreview = GetNode<Label>("%SpendingPreview");
+        budgetGovernance = GetNode<Label>("%BudgetGovernance");
+        policyGovernance = GetNode<Label>("%PolicyGovernance");
         previewSpending.Pressed += ShowSpendingPreview;
         screens.TabChanged += _ => spendingPreview.Hide();
         inboxStatus = GetNode<Label>("%InboxStatus");
@@ -146,7 +150,13 @@ public partial class Dashboard : Control
         programPicker = GetNode<OptionButton>("%ProgramPicker");
         programDetails = GetNode<Label>("%ProgramDetails");
         seasonalOutlook = GetNode<Label>("%SeasonalOutlook");
-        programPicker.ItemSelected += _ => ShowProgram();
+        programPicker.ItemSelected += _ =>
+        {
+            ShowProgram();
+            RefreshGovernancePreview();
+        };
+        conflictOrder.ItemSelected += _ => RefreshGovernancePreview();
+        diplomacyPanel.PendingOrderChanged += RefreshGovernancePreview;
         endMonth = GetNode<Button>("%EndMonth");
         latestReport = GetNode<Button>("%LatestReport");
         var nation = GetNode<ScrollContainer>("%Nation");
@@ -271,6 +281,11 @@ public partial class Dashboard : Control
             beforeSaved = TryCheckpoint(CheckpointPhase.BeforeTurn, pending);
             next = campaign.AdvanceMonth(pending);
         }
+        catch (GovernanceBudgetException error)
+        {
+            ShowCheckpointNotice(error.Message);
+            return false;
+        }
         catch (ArgumentException)
         {
             ShowCheckpointNotice(UnavailableDecision);
@@ -278,12 +293,12 @@ public partial class Dashboard : Control
         }
         queuedEvent = null;
         programPicker.Select(0);
+        taxPolicy.Select(1);
+        conflictOrder.Select(0);
         ShowProgram();
         Refresh(next);
         if (campaign.HasElectionCampaign && (next.Calendar.IsComplete || campaign.CanCampaign && !campaignWasOpen))
             screens.CurrentTab = electionTab;
-        taxPolicy.Select(1);
-        conflictOrder.Select(0);
         saveStatus.Text = "";
         var nextDecision = SelectedDecision();
         bool afterSaved = TryCheckpoint(CheckpointPhase.AfterTurn, nextDecision);
@@ -320,6 +335,10 @@ public partial class Dashboard : Control
         {
             GD.PushWarning(error.Message);
             return "Could not write the save file.";
+        }
+        catch (GovernanceBudgetException error)
+        {
+            return error.Message;
         }
         catch (ArgumentException)
         {
@@ -448,6 +467,11 @@ public partial class Dashboard : Control
             var program = campaign.Policies.Single(item => item.Id == settledProgram.PolicyId);
             report.Text += $"\nProgram · {program.Title} · Spending {settledProgram.PolicySpending:F2}";
         }
+        if (systems.LastReport is not null && snapshot.Governance is { } governance)
+        {
+            report.Text += $"\nPolitical capital · {governance.LastCapitalSpent} spent · {governance.LastCapitalRecovered} recovered" +
+                $"\nAdministrative capacity · {governance.LastCapacityUsed} used";
+        }
 
         var economy = systems.Economy;
         economyDetails.Visible = economy is not null;
@@ -493,6 +517,7 @@ public partial class Dashboard : Control
         electionPanel.SetCampaign(campaign, pendingOutreach);
         screens.SetTabHidden(electionTab, !campaign.HasElectionCampaign || (!campaign.CanCampaign && !calendar.IsComplete));
         diplomacyPanel.SetCampaign(campaign, pendingDiplomacy);
+        RefreshGovernancePreview();
         screens.SetTabHidden(diplomacyTab, snapshot.Diplomacy is null);
         tariffPolicy.Visible = campaign.SupportsTrade;
         GetNode<Label>("%TariffHeading").Visible = campaign.SupportsTrade;
@@ -530,6 +555,22 @@ public partial class Dashboard : Control
             """;
     }
 
+    private void RefreshGovernancePreview()
+    {
+        spendingPreview.Hide();
+        var governance = campaign.PreviewGovernance(SelectedDecision());
+        policyGovernance.Visible = budgetGovernance.Visible = governance is not null;
+        if (governance is null)
+            return;
+
+        var total = governance.Total;
+        string summary = $"Political capital · {governance.PoliticalCapital} of {governance.PoliticalCapitalCap} available · {total.PoliticalCapital} committed\n" +
+            $"Administrative capacity · {total.AdministrativeCapacity} of {governance.AdministrativeCapacity} committed this month";
+        if (governance.BlockedReason is { } reason)
+            summary += $"\n{reason}";
+        policyGovernance.Text = budgetGovernance.Text = summary;
+    }
+
     private void ShowSpendingPreview()
     {
         if (campaign.World.Calendar.IsComplete)
@@ -547,6 +588,10 @@ public partial class Dashboard : Control
                 Extra supplies  {spending.Supplies:F2}
                 Total spending  {spending.Total:F2}
                 """;
+        }
+        catch (GovernanceBudgetException error)
+        {
+            spendingPreview.Text = error.Message;
         }
         catch (ArgumentException)
         {
@@ -597,6 +642,8 @@ public partial class Dashboard : Control
 
         string sector = campaign.EconomySnapshot!.Sectors.Single(item => item.Id == program.SectorId).Name;
         var changes = new List<string> { $"{program.Spending:F2} spending · {sector}" };
+        if (campaign.PreviewGovernance(new CampaignDecision(TaxPolicy.Baseline, PolicyId: program.Id)) is { } governance)
+            changes.Add($"{governance.Program.PoliticalCapital} political capital · {governance.Program.AdministrativeCapacity} administrative capacity");
         if (program.DemandGrowth != 0)
             changes.Add($"{PercentagePoints(program.DemandGrowth)} demand growth");
         if (program.CapacityChange != 0)
@@ -742,8 +789,7 @@ public partial class Dashboard : Control
     {
         var conflict = snapshot.PlayerCountry.Systems!.Conflict;
         conflictDetails.Visible = conflict is not null;
-        conflictOrder.Visible = conflict is { Phase: not ConflictPhase.Settled } &&
-            snapshot.Calendar.Month.Month >= campaign.ConflictOpeningMonth && !snapshot.Calendar.IsComplete;
+        conflictOrder.Visible = campaign.CanIssueSupplyOrder;
         GetNode<Label>("%ConflictHeading").Visible = conflictOrder.Visible;
         if (conflict is null)
             return;

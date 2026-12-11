@@ -1,0 +1,26 @@
+{
+    "startingPoliticalCapital": 8,
+    "politicalCapitalCap": 30,
+    "politicalCapitalRecovery": 2,
+    "maximumApprovalBonus": 3,
+    "administrativeCapacity": 7,
+    "programs": {
+        "Production": {"politicalCapital": 3, "administrativeCapacity": 4},
+        "Employment": {"politicalCapital": 2, "administrativeCapacity": 3},
+        "Trade": {"politicalCapital": 3, "administrativeCapacity": 3},
+        "Households": {"politicalCapital": 3, "administrativeCapacity": 2},
+        "PublicServices": {"politicalCapital": 2, "administrativeCapacity": 4}
+    },
+    "diplomacy": {
+        "StateVisit": {"politicalCapital": 1, "administrativeCapacity": 1},
+        "Summit": {"politicalCapital": 2, "administrativeCapacity": 2},
+        "Sanctions": {"politicalCapital": 3, "administrativeCapacity": 1},
+        "Aid": {"politicalCapital": 2, "administrativeCapacity": 2},
+        "CulturalExchange": {"politicalCapital": 1, "administrativeCapacity": 1}
+    },
+    "conflictOrders": {
+        "Hold": {"politicalCapital": 0, "administrativeCapacity": 0},
+        "Resupply": {"politicalCapital": 0, "administrativeCapacity": 3},
+        "SeekCeasefire": {"politicalCapital": 1, "administrativeCapacity": 1}
+    }
+}

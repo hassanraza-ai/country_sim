@@ -9,13 +9,16 @@ public sealed class EconomyTests
     public void SeasonalCapacityResumesDeterministicallyAndOldSavesKeepOriginalRules()
     {
         var campaign = new Campaign(2025);
+        var preSeason = new Campaign(2025, Campaign.BriefingRulesVersion);
         for (int turn = 0; turn < 3; turn++)
+        {
             campaign.EndMonth(TaxPolicy.Baseline);
+            preSeason.EndMonth(TaxPolicy.Baseline);
+        }
 
         byte[] save = CampaignSave.Write(campaign, TaxPolicy.Baseline);
         var resumed = CampaignSave.Read(save);
-        save[4] = 12; // January–March are identical before the first seasonal change.
-        var legacy = CampaignSave.Read(save).Campaign;
+        var legacy = CampaignSave.Read(CampaignSave.Write(preSeason, TaxPolicy.Baseline)).Campaign;
 
         campaign.EndMonth(TaxPolicy.Baseline);
         resumed.Campaign.EndMonth(resumed.PendingDecision);
@@ -35,12 +38,14 @@ public sealed class EconomyTests
     public void SummerUtilitiesDemandReturnsToBaselineWithoutCompounding()
     {
         var campaign = new Campaign(2025);
+        var capacityOnly = new Campaign(2025, Campaign.SeasonalCapacityRulesVersion);
         for (int turn = 0; turn < 6; turn++)
+        {
             campaign.EndMonth(TaxPolicy.Baseline);
+            capacityOnly.EndMonth(TaxPolicy.Baseline);
+        }
 
-        byte[] save = CampaignSave.Write(campaign, TaxPolicy.Baseline);
-        save[4] = 13; // Both rules have the same history before July's first demand adjustment.
-        var legacy = CampaignSave.Read(save).Campaign;
+        var legacy = CampaignSave.Read(CampaignSave.Write(capacityOnly, TaxPolicy.Baseline)).Campaign;
         double[] expectedLevels = [1.06, 1.08, 1.0];
         foreach (double level in expectedLevels)
         {

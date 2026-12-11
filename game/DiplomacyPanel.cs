@@ -18,6 +18,7 @@ public partial class DiplomacyPanel : ScrollContainer
     private Button clear = null!;
 
     public DiplomaticOrder? PendingOrder { get; private set; }
+    public event Action? PendingOrderChanged;
 
     public override void _Ready()
     {
@@ -41,12 +42,14 @@ public partial class DiplomacyPanel : ScrollContainer
             {
                 PendingOrder = selected;
                 ShowSelection();
+                PendingOrderChanged?.Invoke();
             }
         };
         clear.Pressed += () =>
         {
             PendingOrder = null;
             ShowSelection();
+            PendingOrderChanged?.Invoke();
         };
     }
 
@@ -117,6 +120,8 @@ public partial class DiplomacyPanel : ScrollContainer
             preview.Text += $"\n{reason}";
         else if (selected.Agreement != AgreementKind.None)
             preview.Text += $"\nExpected to take effect in {world.Calendar.Month.AddMonths(1):MMMM}.";
+        if (campaign.PreviewGovernance(new CampaignDecision(TaxPolicy.Baseline, Diplomacy: selected)) is { } governance)
+            preview.Text += $"\n{governance.Diplomacy.PoliticalCapital} political capital · {governance.Diplomacy.AdministrativeCapacity} administrative capacity";
 
         queue.Disabled = forecast.BlockedReason is not null;
         queueStatus.Text = PendingOrder is { } pending ? $"Queued · {DescribeOrder(pending)}" : "One diplomatic order may be queued each turn.";

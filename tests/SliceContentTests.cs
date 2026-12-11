@@ -131,6 +131,7 @@ public sealed class SliceContentTests
         var world = campaign.World with
         {
             Diplomacy = null,
+            Governance = null,
             Events = current with { Newspaper = [openingEdition with { Entries = [legacyEntry] }] },
         };
         var port = Assert.Single(world.Events!.Inbox);
