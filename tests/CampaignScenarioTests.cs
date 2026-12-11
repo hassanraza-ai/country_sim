@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Sovereign.Core;
 using Xunit;
 
@@ -606,6 +607,41 @@ public sealed class CampaignScenarioTests
         var reopened = CampaignSave.Read(saved);
         Assert.Equal(campaign.EconomySnapshot!.Water, reopened.Campaign.EconomySnapshot!.Water);
         Assert.Equal(saved, CampaignSave.Write(reopened.Campaign, reopened.PendingDecision));
+    }
+
+    [Fact]
+    public void GreenTransitionFoodCoverageCountsOnlyFoodOnTheDomesticMarket()
+    {
+        var campaign = new Campaign(2025, new CampaignOptions(Scenario: CampaignScenario.GreenTransition));
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var forecast = campaign.ForecastTrade(baseline);
+        var economy = forecast.Economy with
+        {
+            Sectors = forecast.Economy.Sectors.Select(sector => sector.Id == "AGR"
+                ? sector with { Demand = 10, Output = 5, PriceIndex = 120 } : sector).ToImmutableArray()
+        };
+        var trade = forecast.Trade with
+        {
+            Flows =
+            [
+                new("Partner", "AGR", 0, 3, 0, 3, 0, new CountryId(2), IntermediateImportQuantity: 1),
+                new("Partner", "MAN", 0, 4, 0, 4, 0, new CountryId(2)),
+            ],
+        };
+        var food = FoodSupply.Account(economy, trade);
+        Assert.Equal(5, food.Domestic);
+        Assert.Equal(2, food.Imports);
+        Assert.Equal(3, food.Unmet);
+        Assert.Equal(0.7, food.Coverage, 6);
+        Assert.Equal(Math.Round(economy.Wages!.NominalIndex / 120 * 100, 6), food.WagePurchasingPower);
+
+        campaign.EndMonth(baseline);
+        var settled = FoodSupply.Account(campaign.EconomySnapshot!, campaign.TradeSnapshot!);
+        var reading = campaign.MetricHistory[^1].Find(MetricId.DomesticFoodCoverage)!;
+        Assert.Equal(settled.Coverage * 100, reading.Value);
+        Assert.Equal(reading.Value, reading.Contributors.Sum(contributor => contributor.Amount), 6);
+        var restored = CampaignSave.Read(CampaignSave.Write(campaign, baseline)).Campaign;
+        Assert.Equal(reading.Value, restored.MetricHistory[^1].Find(MetricId.DomesticFoodCoverage)!.Value);
     }
 
     [Fact]

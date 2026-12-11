@@ -36,6 +36,8 @@ public partial class MetricPanel : ScrollContainer
             "Modeled emissions from fuel burned for power, manufacturing, and agriculture."),
         (MetricId.AirPollution, "Air pollution", "Scenario units",
             "Local pollution from thermal power and manufacturing. A share disperses each month. The remaining stock affects farm and factory output in the following month."),
+        (MetricId.DomesticFoodCoverage, "Food demand covered", "Percent",
+            "Share of domestic food demand supplied by local farms and market imports."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -85,7 +87,7 @@ public partial class MetricPanel : ScrollContainer
                 _ => metric.Id,
             };
             var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate or MetricId.CoreInflation
-                or MetricId.MonthlyEmissions or MetricId.AirPollution
+                or MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.DomesticFoodCoverage
                 ? history[^1] : history[0];
             if (availability.Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);

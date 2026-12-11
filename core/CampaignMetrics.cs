@@ -26,6 +26,7 @@ public enum MetricId
     CoreInflation,
     MonthlyEmissions,
     AirPollution,
+    DomesticFoodCoverage,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -99,6 +100,16 @@ internal static class CampaignMetrics
                 AddBanking(readings, report?.Banking, previous?.LastReport?.Banking);
             if (rulesVersion >= Campaign.WageRulesVersion)
                 AddWages(readings, transitionEconomy, previous?.Economy);
+            if (report is not null && transitionEconomy.Water is not null && current.Trade is { } trade)
+            {
+                var food = FoodSupply.Account(transitionEconomy, trade);
+                double? priorCoverage = previous is { Economy.Water: not null, Trade: { } previousTrade }
+                    ? FoodSupply.Account(previous.Economy, previousTrade).Coverage * 100
+                    : null;
+                readings.Add(new(MetricId.DomesticFoodCoverage, food.Coverage * 100, priorCoverage,
+                    [new("Domestic supply", food.Demand > 0 ? food.Domestic / food.Demand * 100 : 100),
+                        new("Food imports", food.Demand > 0 ? food.Imports / food.Demand * 100 : 0)], ExplainsLevel: true));
+            }
         }
 
         if (current.Politics is { } politics)
