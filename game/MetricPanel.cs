@@ -32,6 +32,8 @@ public partial class MetricPanel : ScrollContainer
         (MetricId.NominalWages, "Nominal wages", "Wage index", "Sector pay adjusts gradually to prior inflation and hiring. Opening job shares determine the national index."),
         (MetricId.RealWages, "Real wages", "Wage index", "Nominal wages adjusted for consumer prices. Changes in purchasing power influence demand the following month."),
         (MetricId.CoreInflation, "Core inflation", "Percent", "Monthly price change in the consumer basket excluding agriculture and food, and utilities."),
+        (MetricId.MonthlyEmissions, "Monthly emissions", "Scenario units",
+            "Modeled emissions from fuel burned for power, manufacturing, and agriculture."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -81,6 +83,7 @@ public partial class MetricPanel : ScrollContainer
                 _ => metric.Id,
             };
             var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate or MetricId.CoreInflation
+                or MetricId.MonthlyEmissions
                 ? history[^1] : history[0];
             if (availability.Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);

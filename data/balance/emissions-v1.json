@@ -1,0 +1,6 @@
+{
+    "version": 1,
+    "perFuelUnit": 1.8,
+    "perManufacturingUnit": 0.04,
+    "perAgricultureUnit": 0.025
+}

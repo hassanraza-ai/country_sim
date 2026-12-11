@@ -54,7 +54,8 @@ public sealed record EconomySnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WageReport? Wages = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CorePriceReport? CorePrices = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LaborParticipation? Labor = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PowerGeneration? Power = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PowerGeneration? Power = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EmissionsReport? Emissions = null);
 
 public sealed record CorePriceReport(double Index, double MonthlyInflation);
 

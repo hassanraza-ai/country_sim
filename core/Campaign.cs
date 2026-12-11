@@ -141,7 +141,8 @@ public sealed class Campaign
     internal const byte SectorSkillsRulesVersion = 37;
     internal const byte ResourceReservesRulesVersion = 38;
     internal const byte PowerGenerationRulesVersion = 39;
-    internal const byte CurrentRulesVersion = PowerGenerationRulesVersion;
+    internal const byte EmissionsRulesVersion = 40;
+    internal const byte CurrentRulesVersion = EmissionsRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -776,6 +777,8 @@ public sealed class Campaign
                 RulesVersion >= PowerGenerationRulesVersion && UsesIndustrialInputs ? PowerRules.V1 : null,
                 calendar.Month.Month)
             : null;
+        if (RulesVersion >= EmissionsRulesVersion && economy?.Power is not null)
+            economy = economy with { Emissions = EmissionsRules.V1.Account(economy) };
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
         double tariffRevenue = trade?.TariffRevenue ?? 0;
@@ -960,6 +963,7 @@ public sealed class Campaign
             if (!savedEconomy.Sectors.SequenceEqual(reconstructed.Sectors) || savedEconomy.Wages != reconstructed.Wages ||
                 savedEconomy.CorePrices != reconstructed.CorePrices ||
                 savedEconomy.Labor != reconstructed.Labor || savedEconomy.Power != reconstructed.Power ||
+                savedEconomy.Emissions != reconstructed.Emissions ||
                 savedEconomy.UnemploymentRate != reconstructed.UnemploymentRate ||
                 lastReport.WageDemandEffect != (WageModel?.DemandFromWages(opening.Economy?.Wages) ?? 0))
                 throw new InvalidDataException("The saved industrial production does not match the settled inputs.");
@@ -976,7 +980,7 @@ public sealed class Campaign
         if (savedEconomy.Sectors.Any(sector =>
                 sector.Inventory is not null || sector.NominalWageIndex is not null || sector.NextCapacityBonus != 0 ||
                 sector.Skills is not null || sector.Reserve is not null || sector.FuelReserved != 0) ||
-            savedEconomy.Power is not null ||
+            savedEconomy.Power is not null || savedEconomy.Emissions is not null ||
             savedEconomy.Wages is not null || savedEconomy.CorePrices is not null || savedEconomy.Labor is not null ||
             lastReport.WageDemandEffect != 0)
             throw new InvalidDataException("The saved campaign does not support these production and wage rules.");

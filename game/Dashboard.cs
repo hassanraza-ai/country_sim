@@ -681,6 +681,8 @@ public partial class Dashboard : Control
                 """;
             if (economy.Power is { } power)
                 economyDetails.Text += "\n\n" + DescribePower(power);
+            if (economy.Emissions is { } emissions)
+                economyDetails.Text += $"\nModeled emissions {emissions.Total:F2} units";
             if (economy.Wages is { } pay)
                 economyDetails.Text += $"\n\nNominal wage index {pay.NominalIndex:F2} · Real wage index {pay.RealIndex:F2}" +
                     $"\nPurchasing power this month {pay.RealGrowth:+0.00%;-0.00%;0.00%}";

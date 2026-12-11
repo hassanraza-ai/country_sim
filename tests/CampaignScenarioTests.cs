@@ -551,6 +551,32 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionEmissionsReconcileAndSurviveReplay()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var old = new Campaign(2025, Campaign.PowerGenerationRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        campaign.EndMonth(baseline);
+        old.EndMonth(baseline);
+
+        var economy = campaign.EconomySnapshot!;
+        var emissions = economy.Emissions!;
+        Assert.Equal((double)Math.Round(economy.Power!.FuelBurned * 1.8m, 6), emissions.Power);
+        Assert.Equal(economy.Sectors.Single(sector => sector.Id == "MAN").Output * 0.04, emissions.Manufacturing, 6);
+        Assert.Equal(economy.Sectors.Single(sector => sector.Id == "AGR").Output * 0.025, emissions.Agriculture, 6);
+        var reading = campaign.MetricHistory[^1].Find(MetricId.MonthlyEmissions)!;
+        Assert.Equal(emissions.Total, reading.Contributors.Sum(contributor => contributor.Amount), 6);
+        Assert.Equal(MetricConfidence.Reconciled, reading.Provenance.Confidence);
+        Assert.Null(old.EconomySnapshot!.Emissions);
+        Assert.Equal(old.EconomySnapshot.Output, economy.Output);
+
+        var restored = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
+        Assert.Equal(emissions, restored.Campaign.EconomySnapshot!.Emissions);
+        Assert.Equal(reading.Value, restored.Campaign.MetricHistory[^1].Find(MetricId.MonthlyEmissions)!.Value);
+    }
+
+    [Fact]
     public void GreenTransitionExtractionDepletesReservesAndLimitsLaterOutput()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
