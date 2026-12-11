@@ -104,6 +104,7 @@ Sources [Master scope](../README.md#5-scope-at-a-glance) · [First 90 days](16-f
 - [ ] **C05** Implement metric ownership, contributor records, history buffers, confidence and provenance, and data flow audits against the systems matrix.
   - [x] Identify the owner, month, rules version, and reconciliation status for all ten Why? metrics. Preserve attribution when restoring the campaign history. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48716566478) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48716565327)
 - [ ] **C06** Scale storage and iteration with stable IDs, ordered seeded streams, reproducible rounding, transaction boundaries, profiling, and safe recovery from a failed system.
+  - [x] Measure decisions, domestic settlement, politics, foreign economies, and snapshot publication across 2,400 Harbor Recovery turns. Check that profiling produces a byte-identical replay. [Linux benchmark](https://github.com/hassanraza-ai/country_sim/actions/runs/48719639798)
 - [ ] **C07** Implement Tier A/B/C scheduling and conservation when promoting or demoting countries between fidelity levels. Benchmark 20 high-detail countries and roughly 200 countries overall.
 - [ ] **C08** Implement the world AI with filtered observations, goals, personalities, memory, explainable choices, difficulty scaling, and feedback-loop tests.
 - [ ] **C09** Deliver the game/core bridge, background simulation, immutable snapshots, and cached or delta UI updates with cross-device replay checks.
@@ -129,6 +130,7 @@ Sources [Core loop](01-core-loop-and-time.md) · [Simulation architecture](02-si
 - [ ] **E08** Implement balance of payments, exchange rates and regimes, reserves, capital flows, FDI, external debt, and currency crises.
 - [ ] **E09** Build budget and banking controls, trade partners and flow maps, exposure and shortage reports, forecasts, economic indicators, and their explanations.
   - [x] Forecast income tax, import duties, spending, budget balance, and public debt for the queued plan. Show the estimate before the next demand shock is drawn. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718520804) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718521764)
+  - [x] Report each partner’s share of import value, each sector’s import dependency and shortages, and the largest supplier by volume. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48719533879) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48719543235)
 - [ ] **E10** Calibrate economy and trade against audited benchmarks. Validate identities, trade conservation, cross-system feedback, plausible ranges, and strategic trade-offs.
 
 Sources [Economy](03-economy.md) · [Trade and finance](04-trade-and-finance.md) · [Formulas](appendix-a-formulas.md)

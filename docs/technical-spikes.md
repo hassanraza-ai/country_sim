@@ -5,6 +5,7 @@ The [Verify workflow](../.github/workflows/verify.yml) runs these measurements w
 | Workload | Measurement | Scope |
 | --- | --- | --- |
 | Monthly campaign | Median and maximum over twelve turns of 200 independent campaigns, executed sequentially | The economy, trade, and politics run without the game engine. A full-world benchmark still needs shared trade clearing across all countries and the remaining world systems. |
+| Monthly phase timing | Median and p95 across 2,400 turns | Each campaign contains the 21-country Harbor Recovery world. Timing covers decisions, domestic settlement, politics, foreign economies, and publication. The profiled and unprofiled campaigns produce byte-identical saves. |
 | Large save | Median and maximum encode/write and read/verify over seven iterations | A synthetic 8 MiB MessagePack input uses seeded high-entropy data. The test includes zstd, SHA-256, file I/O, and a synchronous flush. |
 | Playable campaign save | Median and maximum save and restore over seven Linux samples. Android records the completed campaign's manual save and load. | The Linux case has 21 countries, ten settled turns, a diplomatic booking, and pending actions. Android times the dashboard operations and verifies closing save and recovery through its existing fixture. |
 | Map and chart | Median and 95th-percentile frame interval across 240 measured frames | The renderer pans and zooms one mesh of 3,500 synthetic provinces while updating a 120-point chart. It uses Linux software graphics in CI. |
@@ -25,6 +26,18 @@ Open `tools/rendering/project.godot` in Godot and run the project to inspect the
 ```sh
 "$godot_mono" --path tools/rendering --audio-driver Dummy -- --measure-rendering
 ```
+
+## Monthly phase measurements
+
+| Phase | Median | p95 |
+| --- | ---: | ---: |
+| Decision checks, event choices, diplomacy and conflict | 3.30 µs | 9.00 µs |
+| Domestic economy, trade and accounts | 8.80 µs | 13.70 µs |
+| Politics and election | 0.70 µs | 7.10 µs |
+| Foreign economies | 2.20 µs | 3.70 µs |
+| Events, metrics and snapshot publication | 20.30 µs | 30.80 µs |
+
+These measurements use the headless Linux runner and exclude UI updates and save I/O. [Benchmark log](https://github.com/hassanraza-ai/country_sim/actions/runs/48719639798)
 
 ## Linux baseline
 
