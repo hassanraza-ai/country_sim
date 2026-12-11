@@ -21,34 +21,33 @@ We deliberately avoid a full DSGE or CGE solver. Those are opaque, fragile, and 
 ## 2. Sectors
 
 ### 2.1 v1.0 sector list (20)
-| ID | Sector | Key inputs | Tradeable | Notes |
-|---|---|---|---|---|
-| AGR | Agriculture, forestry, fishing | land, water, labor, fuel | Yes | Weather-sensitive |
-| MIN | Mining & quarrying | capital, energy, labor | Yes | Resource rents |
-| OIL | Oil & gas extraction | capital, labor | Yes | Cartel dynamics |
-| FOD | Food, beverages, tobacco | AGR, labor, energy | Yes | Subsistence demand |
-| TEX | Textiles & apparel | labor, chemicals | Yes | Labor-intensive |
-| WOD | Wood & paper | forestry, energy | Yes | — |
-| CHM | Chemicals & pharmaceuticals | energy, MIN, R&D | Yes | Strategic |
-| MET | Basic metals | MIN, energy | Yes | Cyclical |
-| MAC | Machinery & equipment | MET, electronics | Yes | Capital goods |
-| ELE | Electronics & optical | R&D, MET, CHM | Yes | Tech ladder |
-| AUT | Transport equipment | MET, ELE, MAC | Yes | Autos, ships, aircraft |
-| MAN | Other manufacturing | mixed | Yes | — |
-| UTL | Electricity, gas, water | fuel, capital | Partly | Natural monopoly |
-| CON | Construction | MET, WOD, labor | No | Investment-driven |
-| TRD | Wholesale & retail | MAN, transport | No | Margins |
-| TRA | Transport & storage | fuel, infrastructure | Partly | Logistics |
-| HOR | Accommodation & food | labor, FOD | Partly | Tourism |
-| ICT | Information & communication | capital, skills | Partly | Productivity spillovers |
-| FIN | Finance & insurance | capital, skills | Partly | Credit, crises |
-| GOV | Public administration & defense | labor, budget | No | State capacity |
-| EDU | Education | labor, budget | No | Human capital |
-| HLT | Health & social work | labor, budget | No | Health |
-| ART | Arts, entertainment, recreation | labor, culture | Partly | Soft power |
-| OTH | Other services | labor | No | — |
 
-MVP uses 8: AGR, MIN+OIL, MAN (aggregate), UTL, CON, TRD+TRA, FIN+GOV+EDU+HLT, OTH.
+The launch catalog combines textiles and apparel (TEX) and wood and paper (WOD) with other manufacturing (MAN). Education (EDU) and health and social work (HLT) join public administration and defense (GOV) in the production accounts. Education and health also have independent social indicators and policy levers.
+
+| ID | Sector | Key inputs | Tradeable | Notes | Harbor Recovery |
+|---|---|---|---|---|---|
+| AGR | Agriculture, forestry, fishing | land, water, labor, fuel | Yes | Weather-sensitive | AGR |
+| MIN | Mining & quarrying | capital, energy, labor | Yes | Resource rents | EXT |
+| OIL | Oil & gas extraction | capital, labor | Yes | Cartel dynamics | EXT |
+| FOD | Food, beverages, tobacco | AGR, labor, energy | Yes | Subsistence demand | MAN |
+| CHM | Chemicals & pharmaceuticals | energy, MIN, R&D | Yes | Strategic | MAN |
+| MET | Basic metals | MIN, energy | Yes | Cyclical | MAN |
+| MAC | Machinery & equipment | MET, electronics | Yes | Capital goods | MAN |
+| ELE | Electronics & optical | R&D, MET, CHM | Yes | Tech ladder | MAN |
+| AUT | Transport equipment | MET, ELE, MAC | Yes | Autos, ships, aircraft | MAN |
+| MAN | Other manufacturing, textiles, wood & paper | mixed materials, labor, energy | Yes | Labor-intensive and consumer goods | MAN |
+| UTL | Electricity, gas, water | fuel, capital | Partly | Natural monopoly | UTL |
+| CON | Construction | MET, WOD, labor | No | Investment-driven | CON |
+| TRD | Wholesale & retail | MAN, transport | No | Margins | TRD |
+| TRA | Transport & storage | fuel, infrastructure | Partly | Logistics | TRD |
+| HOR | Accommodation & food | labor, FOD | Partly | Tourism | OTH |
+| ICT | Information & communication | capital, skills | Partly | Productivity spillovers | OTH |
+| FIN | Finance & insurance | capital, skills | Partly | Credit, crises | PUB |
+| GOV | Public administration, education & health | labor, budget | No | State capacity, human capital, health | PUB |
+| ART | Arts, entertainment, recreation | labor, culture | Partly | Soft power | OTH |
+| OTH | Other services | labor | No | — | OTH |
+
+The versioned catalog maps every draft sector to one launch sector and every launch sector to one of Harbor Recovery’s eight aggregates. The mapping is for comparing and aggregating data. [Sector catalog](../data/economy/launch-sectors-v1.json)
 
 ### 2.2 Sector state
 Per country, per sector:

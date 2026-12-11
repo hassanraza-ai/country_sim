@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "sectors": [
+    {
+      "id": "AGR",
+      "name": "Agriculture, forestry, fishing",
+      "tradability": "yes",
+      "sliceSector": "AGR",
+      "draftSectorIds": [
+        "AGR"
+      ]
+    },
+    {
+      "id": "MIN",
+      "name": "Mining & quarrying",
+      "tradability": "yes",
+      "sliceSector": "EXT",
+      "draftSectorIds": [
+        "MIN"
+      ]
+    },
+    {
+      "id": "OIL",
+      "name": "Oil & gas extraction",
+      "tradability": "yes",
+      "sliceSector": "EXT",
+      "draftSectorIds": [
+        "OIL"
+      ]
+    },
+    {
+      "id": "FOD",
+      "name": "Food, beverages, tobacco",
+      "tradability": "yes",
+      "sliceSector": "MAN",
+      "draftSectorIds": [
+        "FOD"
+      ]
+    },
+    {
+      "id": "CHM",
+      "name": "Chemicals & pharmaceuticals",
+      "tradability": "yes",
+      "sliceSector": "MAN",
+      "draftSectorIds": [
+        "CHM"
+      ]
+    },
+    {
+      "id": "MET",
+      "name": "Basic metals",
+      "tradability": "yes",
+      "sliceSector": "MAN",
+      "draftSectorIds": [
+        "MET"
+      ]
+    },
+    {
+      "id": "MAC",
+      "name": "Machinery & equipment",
+      "tradability": "yes",
+      "sliceSector": "MAN",
+      "draftSectorIds": [
+        "MAC"
+      ]
+    },
+    {
+      "id": "ELE",
+      "name": "Electronics & optical",
+      "tradability": "yes",
+      "sliceSector": "MAN",
+      "draftSectorIds": [
+        "ELE"
+      ]
+    },
+    {
+      "id": "AUT",
+      "name": "Transport equipment",
+      "tradability": "yes",
+      "sliceSector": "MAN",
+      "draftSectorIds": [
+        "AUT"
+      ]
+    },
+    {
+      "id": "MAN",
+      "name": "Other manufacturing, textiles, wood & paper",
+      "tradability": "yes",
+      "sliceSector": "MAN",
+      "draftSectorIds": [
+        "MAN",
+        "TEX",
+        "WOD"
+      ]
+    },
+    {
+      "id": "UTL",
+      "name": "Electricity, gas, water",
+      "tradability": "partly",
+      "sliceSector": "UTL",
+      "draftSectorIds": [
+        "UTL"
+      ]
+    },
+    {
+      "id": "CON",
+      "name": "Construction",
+      "tradability": "no",
+      "sliceSector": "CON",
+      "draftSectorIds": [
+        "CON"
+      ]
+    },
+    {
+      "id": "TRD",
+      "name": "Wholesale & retail",
+      "tradability": "no",
+      "sliceSector": "TRD",
+      "draftSectorIds": [
+        "TRD"
+      ]
+    },
+    {
+      "id": "TRA",
+      "name": "Transport & storage",
+      "tradability": "partly",
+      "sliceSector": "TRD",
+      "draftSectorIds": [
+        "TRA"
+      ]
+    },
+    {
+      "id": "HOR",
+      "name": "Accommodation & food",
+      "tradability": "partly",
+      "sliceSector": "OTH",
+      "draftSectorIds": [
+        "HOR"
+      ]
+    },
+    {
+      "id": "ICT",
+      "name": "Information & communication",
+      "tradability": "partly",
+      "sliceSector": "OTH",
+      "draftSectorIds": [
+        "ICT"
+      ]
+    },
+    {
+      "id": "FIN",
+      "name": "Finance & insurance",
+      "tradability": "partly",
+      "sliceSector": "PUB",
+      "draftSectorIds": [
+        "FIN"
+      ]
+    },
+    {
+      "id": "GOV",
+      "name": "Public administration, education & health",
+      "tradability": "no",
+      "sliceSector": "PUB",
+      "draftSectorIds": [
+        "GOV",
+        "EDU",
+        "HLT"
+      ]
+    },
+    {
+      "id": "ART",
+      "name": "Arts, entertainment, recreation",
+      "tradability": "partly",
+      "sliceSector": "OTH",
+      "draftSectorIds": [
+        "ART"
+      ]
+    },
+    {
+      "id": "OTH",
+      "name": "Other services",
+      "tradability": "no",
+      "sliceSector": "OTH",
+      "draftSectorIds": [
+        "OTH"
+      ]
+    }
+  ]
+}
