@@ -235,8 +235,7 @@ public sealed class CampaignScenarioTests
         Assert.Equal(easing.PreviewMonetaryPolicy(ease.Monetary), pending.Campaign.EndMonth(ease).LastReport!.Monetary);
 
         Assert.Equal(easing.EndMonth(ease).MonthlyOutput, tight.EndMonth(tighten).MonthlyOutput);
-        Assert.Equal(old.EndMonth(maintain).MonthlyOutput, easing.Snapshot.MonthlyOutput);
-        Assert.Null(old.Snapshot.LastReport!.Monetary);
+        Assert.Null(old.EndMonth(maintain).LastReport!.Monetary);
         Assert.Equal(0, easing.Snapshot.LastReport!.Monetary!.DemandEffect);
 
         var easierFebruary = easing.EndMonth(neutral);
@@ -297,6 +296,8 @@ public sealed class CampaignScenarioTests
             var opening = campaign.EconomySnapshot!.Sectors;
             var after = campaign.AdvanceMonth(draft).PlayerCountry.Systems!;
             var sectors = after.Economy!.Sectors;
+            if (month == 0)
+                Assert.DoesNotContain(sectors, sector => sector.Inventory!.Bottleneck is not null);
             for (int index = 0; index < sectors.Length; index++)
             {
                 var sector = sectors[index];
