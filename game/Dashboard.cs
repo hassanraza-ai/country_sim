@@ -11,6 +11,7 @@ public partial class Dashboard : Control
     private const ulong ScenarioSeed = 2025;
     private const string UnavailableDecision = "A queued decision is unavailable. Review your choices and try again.";
     private Campaign campaign = new(ScenarioSeed);
+    private WorldSnapshot? displayedWorld;
     private Label heading = null!;
     private Label overview = null!;
     private Label report = null!;
@@ -1033,12 +1034,20 @@ public partial class Dashboard : Control
 
     private void RefreshWorldPickers(WorldSnapshot snapshot)
     {
-        var provinces = snapshot.Provinces.Where(province => province.CountryId == snapshot.PlayerCountryId).ToArray();
-        provinceMap.SetProvinces(provinces);
-        PopulatePicker(provincePicker, provinces.Select(province => (province.Id.Value, province.Name)));
-        mapLegend.Text = provinceMap.DescribeMode();
-        PopulatePicker(countryPicker, snapshot.Countries.Select(country => (country.Id.Value, country.Name)));
-        ShowProvince();
+        var previous = displayedWorld;
+        if (previous is null || previous.PlayerCountryId != snapshot.PlayerCountryId ||
+            previous.Provinces != snapshot.Provinces && !previous.Provinces.SequenceEqual(snapshot.Provinces))
+        {
+            var provinces = snapshot.Provinces.Where(province => province.CountryId == snapshot.PlayerCountryId).ToArray();
+            provinceMap.SetProvinces(provinces);
+            PopulatePicker(provincePicker, provinces.Select(province => (province.Id.Value, province.Name)));
+            mapLegend.Text = provinceMap.DescribeMode();
+            ShowProvince();
+        }
+        var countries = snapshot.Countries.Select(country => (country.Id.Value, country.Name));
+        if (previous is null || !countries.SequenceEqual(previous.Countries.Select(country => (country.Id.Value, country.Name))))
+            PopulatePicker(countryPicker, countries);
+        displayedWorld = snapshot;
         ShowCountry();
     }
 
