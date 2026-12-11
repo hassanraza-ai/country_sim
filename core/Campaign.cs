@@ -85,7 +85,8 @@ public sealed class Campaign
     internal const byte ConflictScheduleRulesVersion = 19;
     internal const byte CampaignSetupRulesVersion = 20;
     internal const byte CampaignObjectiveRulesVersion = 21;
-    internal const byte CurrentRulesVersion = CampaignObjectiveRulesVersion;
+    internal const byte ScenarioSelectionRulesVersion = 22;
+    internal const byte CurrentRulesVersion = ScenarioSelectionRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -116,12 +117,13 @@ public sealed class Campaign
         CampaignOptions options = default)
     {
         if (!options.IsValid || rulesVersion < CampaignSetupRulesVersion && options != default ||
-            rulesVersion < CampaignObjectiveRulesVersion && options.Challenge != CampaignChallenge.None)
+            rulesVersion < CampaignObjectiveRulesVersion && options.Challenge != CampaignChallenge.None ||
+            rulesVersion < ScenarioSelectionRulesVersion && options.Scenario != CampaignScenario.HarborRecovery)
             throw new ArgumentException("Choose supported campaign settings.", nameof(options));
         Seed = seed;
         RulesVersion = rulesVersion;
         Options = options;
-        scenario = Scenario.HarborRecovery;
+        scenario = Scenario.Select(options.Scenario);
         durationMonths = options.ResolveDuration(scenario.DurationMonths);
         balanceRules = BalanceRules.V1;
         content = rulesVersion >= SliceContentRulesVersion ? SliceContent.V1 : null;
@@ -188,6 +190,7 @@ public sealed class Campaign
     public WorldSnapshot World { get; private set; } = null!;
     public CampaignSnapshot Snapshot { get; private set; } = null!;
     public CampaignOptions Options { get; }
+    public static string ScenarioName(CampaignScenario selected) => Scenario.Select(selected).Name;
     public ImmutableArray<CampaignObjective> Objectives => RulesVersion >= CampaignObjectiveRulesVersion
         ? CampaignObjectiveRules.V1.Evaluate(this) : [];
     public CampaignOutcome? Outcome => RulesVersion >= CampaignObjectiveRulesVersion && World.Government is { } government

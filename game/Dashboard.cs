@@ -502,7 +502,7 @@ public partial class Dashboard : Control
         var targets = campaign.Objectives;
         objectives.Visible = !targets.IsEmpty;
         if (objectives.Visible)
-            objectives.Text = $"Harbor Recovery objectives\n{ElectionPanel.DescribeObjectives(targets, campaign.Outcome is not null)}";
+            objectives.Text = $"{snapshot.Scenario} objectives\n{ElectionPanel.DescribeObjectives(targets, campaign.Outcome is not null)}";
 
         report.Text = systems.LastReport is { } month
             ? $"""

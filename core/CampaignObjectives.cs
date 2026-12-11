@@ -19,16 +19,19 @@ internal sealed record CampaignObjectiveRules(int Version, double OutputGrowthTa
 
     public ImmutableArray<CampaignObjective> Evaluate(Campaign campaign)
     {
+        var debtTrap = campaign.Options.Scenario == CampaignScenario.DebtTrap ? DebtTrapRules.V1 : null;
         var opening = campaign.MetricHistory[0];
         var current = campaign.MetricHistory[^1];
         double growth = (current.Find(MetricId.MonthlyOutput)!.Value / opening.Find(MetricId.MonthlyOutput)!.Value - 1) * 100;
         int balancedMonths = campaign.MetricHistory.Count(month => month.Find(MetricId.BudgetBalance) is { Value: >= 0 });
         bool governs = campaign.World.Government?.Outcome is GovernmentOutcome.Majority or GovernmentOutcome.Coalition;
         var results = ImmutableArray.Create(
-            Progress(CampaignObjectiveId.OutputGrowth, Math.Round(growth, 6), OutputGrowthTarget, campaign.Snapshot.IsComplete),
-            Progress(CampaignObjectiveId.BalancedMonths, balancedMonths, BalancedMonthsTarget, campaign.Snapshot.IsComplete),
+            Progress(CampaignObjectiveId.OutputGrowth, Math.Round(growth, 6), debtTrap?.OutputGrowthTarget ?? OutputGrowthTarget,
+                campaign.Snapshot.IsComplete),
+            Progress(CampaignObjectiveId.BalancedMonths, balancedMonths, debtTrap?.BalancedMonthsTarget ?? BalancedMonthsTarget,
+                campaign.Snapshot.IsComplete),
             Progress(CampaignObjectiveId.FormGovernment, governs ? 1 : 0, 1, campaign.World.Government is not null));
-        if (campaign.Options.Challenge == CampaignChallenge.NoBorrowing)
+        if (debtTrap is not null || campaign.Options.Challenge == CampaignChallenge.NoBorrowing)
         {
             double debt = current.Find(MetricId.PublicDebt)!.Value;
             double ceiling = opening.Find(MetricId.PublicDebt)!.Value;

@@ -38,4 +38,6 @@ Ending a month displays the month being resolved and locks controls until the re
 
 Nation tracks three Harbor Recovery objectives. Increase monthly output by at least 3%, deliver at least one balanced monthly budget, and form the next government as the incumbent party. The optional No Borrowing challenge adds a fourth objective to finish at or below opening public debt. After the handover, Vote reports the outcome of each objective. Saved campaigns retain the challenge setting and reconstruct objective results from their settled history.
 
+The Debt Trap is a second Lydora scenario. It begins with 164 public debt and 21.10 in monthly operating costs. It asks players to balance two monthly budgets, hold debt at or below its opening level, grow output by 2%, and form the next government. It uses the same map, event catalog, and calendar options as Harbor Recovery.
+
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).
