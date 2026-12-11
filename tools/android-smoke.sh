@@ -160,6 +160,7 @@ run_device_matrix() {
         wait_for_message "Dashboard smoke test passed."
         metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
         printf '%s\n' "$metrics" | tee -a "$evidence"
+        adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:' | tee -a "$evidence"
         if ! [[ "$metrics" =~ slowest\ ([0-9]+)\.[0-9]+\ ms\; ]] || (( BASH_REMATCH[1] >= 500 )); then
             printf 'The %s run did not meet the 500 ms turn target.\n' "$profile" >&2
             return 1
@@ -205,5 +206,6 @@ elif [[ "$device_matrix" == 1 ]]; then
 else
     launch "$test_package"
     wait_for_message "Dashboard smoke test passed."
+    adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:'
     printf '%s\n' "Android dashboard, bilateral trade, save/load recovery, and election passed."
 fi

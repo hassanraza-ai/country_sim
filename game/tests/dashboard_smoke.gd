@@ -506,7 +506,9 @@ func _run() -> void:
     if not "Projected vote shift" in vote_details.text:
         fail("The chosen campaign action did not preview its vote effects.")
         return
+    var save_started := Time.get_ticks_usec()
     save_election.pressed.emit()
+    var save_ms := (Time.get_ticks_usec() - save_started) / 1000.0
     restart.pressed.emit()
     load_save.pressed.emit()
     if outreach.get_selected_id() != 2 or status.text != "Campaign loaded.":
@@ -573,7 +575,9 @@ func _run() -> void:
     var save_bytes := final_save.get_length()
     final_save.close()
     restart.pressed.emit()
+    var load_started := Time.get_ticks_usec()
     load_save.pressed.emit()
+    var load_ms := (Time.get_ticks_usec() - load_started) / 1000.0
     await get_tree().process_frame
     if not vote.is_visible_in_tree() or not handover.is_visible_in_tree() or not "Harbor Civic Party and Reform Alliance" in handover.text:
         fail("Loading did not restore the government that took office.")
@@ -606,6 +610,8 @@ func _run() -> void:
         marker.close()
     print("Dashboard performance: %d turns; slowest %.2f ms; completed save %d bytes." %
         [turn_times.size(), turn_times.max(), save_bytes])
+    print("Campaign snapshot performance: manual save %.2f ms; manual load %.2f ms; %d bytes." %
+        [save_ms, load_ms, save_bytes])
     print("Dashboard smoke test passed.")
     get_tree().quit(0)
 
