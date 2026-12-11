@@ -170,6 +170,7 @@ public sealed class DiplomacyTests
         var v10World = campaign.World with
         {
             Diplomacy = null, Governance = null, ProgramSchedule = default, DiplomaticSchedule = default,
+            ConflictSchedule = default,
         };
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);

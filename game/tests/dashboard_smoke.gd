@@ -416,8 +416,16 @@ func _run() -> void:
         fail("The policy screen did not explain April's seasonal capacity before resolution.")
         return
 
-    conflict_order.select(1)
-    conflict_order.item_selected.emit(1)
+    var booking_date: OptionButton = dashboard.get_node("%ConflictBookingDate")
+    var book_conflict: Button = dashboard.get_node("%BookConflictOrder")
+    var booking_info: Label = dashboard.get_node("%ConflictScheduleInfo")
+    if not "April 1, 2025" in booking_date.text:
+        fail("The West Ridge scheduler did not open on the first eligible day.")
+        return
+    book_conflict.pressed.emit()
+    if not ("Booked · April 1 · Fund extra supplies" in booking_info.text and "3 of 7 committed" in policy_governance.text):
+        fail("The dated supply order did not appear in the schedule and current budget.")
+        return
     programs.select(repair_index)
     programs.item_selected.emit(repair_index)
     var summit_index := diplomatic_action.get_item_index(2)
@@ -443,7 +451,8 @@ func _run() -> void:
         fail("Revising the plan did not update its administrative capacity.")
         return
     await resolve_turn(end_month)
-    if not ("30 days resolved" in conflict.text and "Supply delivered 120 / 120" in conflict.text):
+    if not ("30 days resolved" in conflict.text and "Supply delivered 120 / 120" in conflict.text
+            and "Booked order · April 1 · Fund extra supplies · applied" in conflict.text):
         fail("The funded supply order did not resolve April as expected.")
         return
     if seasonal_outlook.visible or not "seasonal capacity -6%" in economy.text:

@@ -142,6 +142,7 @@ public static class CampaignSave
 
     private static int DecisionFields(byte version) => version switch
     {
+        >= Campaign.ConflictScheduleRulesVersion => 9,
         >= Campaign.CabinetRulesVersion => 8,
         >= Campaign.DiplomacyRulesVersion => 7,
         >= Campaign.ElectionCampaignRulesVersion => 6,
@@ -198,6 +199,17 @@ public static class CampaignSave
             writer.Write(decision.Ministers.Industry);
             writer.Write(decision.Ministers.PublicServices);
         }
+        if (fields >= 9)
+        {
+            if (decision.DatedConflict is { } dated)
+            {
+                writer.WriteArrayHeader(2);
+                writer.Write(dated.Date.DayNumber);
+                writer.Write((int)dated.Order);
+            }
+            else
+                writer.WriteNil();
+        }
     }
 
     private static CampaignDecision ReadDecision(ref MessagePackReader reader, byte version)
@@ -244,6 +256,17 @@ public static class CampaignSave
                 throw new InvalidDataException("The save contains invalid ministerial orders.");
             ministers = new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
         }
-        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach, diplomacy, ministers);
+        ScheduledConflictOrder? datedConflict = null;
+        if (fields >= 9 && !reader.TryReadNil())
+        {
+            if (reader.ReadArrayHeader() != 2)
+                throw new InvalidDataException("The save contains an invalid dated West Ridge order.");
+            int day = reader.ReadInt32();
+            var datedOrder = (ConflictOrder)reader.ReadInt32();
+            if (day < 0 || day > DateOnly.MaxValue.DayNumber || datedOrder is not (ConflictOrder.Resupply or ConflictOrder.SeekCeasefire))
+                throw new InvalidDataException("The save contains an invalid dated West Ridge order.");
+            datedConflict = new(DateOnly.FromDayNumber(day), datedOrder);
+        }
+        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach, diplomacy, ministers, datedConflict);
     }
 }

@@ -30,6 +30,8 @@ Cabinet opens from Policies. The Finance, Industry, and Public Services minister
 
 The Foreign screen can book one diplomatic order for each future month. A booking uses government resources when it comes due. The game then checks relations, sanctions, and treaties in force. If a booking is blocked, the Foreign screen explains why. Players can cancel it or queue a different order for that month, and saves preserve outstanding bookings.
 
+Policies can book extra supplies or a ceasefire proposal for a specific day of the fictional West Ridge dispute. There is one booking per month. Extra supplies begin on the booked day and last through that month's remaining daily ticks. A ceasefire proposal uses the dispute's state on that day. Players can replace or cancel bookings, or select an immediate order for the month. Settlement skips any order that has yet to run without charging its costs and clears later bookings. The conflict report records whether the month's booking ran.
+
 Ending a month displays the month being resolved and locks controls until the results are ready. The report shortcut opens the settled accounts. If a queued decision becomes unavailable, the dashboard keeps the current month open and asks the player to review their choices.
 
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).

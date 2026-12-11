@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace Sovereign.Core;
 
@@ -23,9 +24,12 @@ public enum SettlementTerms
 }
 
 public sealed record UnitReadiness(string Id, string Name, int Readiness);
+public readonly record struct ScheduledConflictOrder(DateOnly Date, ConflictOrder Order);
+public sealed record ScheduledConflictResult(ScheduledConflictOrder Booking, bool Applied);
 public sealed record ConflictReport(
     DateOnly Month, int DaysResolved, int SupplyNeeded, int SupplyDelivered,
-    int PressureLoss, int ShortageLoss, double Cost, bool CeasefireDeclined);
+    int PressureLoss, int ShortageLoss, double Cost, bool CeasefireDeclined,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ScheduledConflictResult? ScheduledOrder = null);
 
 public sealed record ConflictSnapshot(
     string Name, ProvinceId ProvinceId, CountryId RivalId, ConflictPhase Phase, int DaysElapsed,
@@ -45,7 +49,7 @@ internal static class Conflict
 
     public static ConflictSnapshot Advance(
         ConflictDefinition definition, ConflictSnapshot theater, CalendarSnapshot calendar, ConflictOrder order,
-        ConflictBalance rules, bool underPact)
+        ConflictBalance rules, bool underPact, ScheduledConflictOrder? scheduled = null)
     {
         var month = calendar.Month;
         if (theater.Phase == ConflictPhase.Settled || month.Month < definition.OpeningMonth)
@@ -57,7 +61,8 @@ internal static class Conflict
             {
                 Phase = ConflictPhase.Settled,
                 Settlement = underPact ? SettlementTerms.MonitoredTruce : SettlementTerms.MutualWithdrawal,
-                LastReport = new ConflictReport(month, 0, 0, 0, 0, 0, 0, false),
+                LastReport = new ConflictReport(month, 0, 0, 0, 0, 0, 0, false,
+                    scheduled is { } cancelled ? new(cancelled, false) : null),
             };
 
         var units = theater.Units.ToBuilder();
@@ -69,12 +74,25 @@ internal static class Conflict
         int shortageLoss = 0;
         int days = 0;
         bool resupply = order == ConflictOrder.Resupply;
+        bool scheduledApplied = false;
+        bool acceptedCeasefire = false;
         int monthDays = calendar.LastDayOfMonth.Day;
-        int dailyDelivery = resupply ? definition.ReinforcedDelivery : definition.DailyDelivery;
 
         while (days < monthDays && theater.DaysElapsed + days < definition.MaximumDays && morale > 0 && rival > 0)
         {
             int elapsed = theater.DaysElapsed + days;
+            if (scheduled is { } booking && days == booking.Date.Day - 1)
+            {
+                scheduledApplied = true;
+                resupply = booking.Order == ConflictOrder.Resupply;
+                wantsCeasefire = booking.Order == ConflictOrder.SeekCeasefire;
+                if (wantsCeasefire && elapsed >= rules.CeasefireDays)
+                {
+                    acceptedCeasefire = true;
+                    break;
+                }
+            }
+            int dailyDelivery = resupply ? definition.ReinforcedDelivery : definition.DailyDelivery;
             stock += dailyDelivery;
             int delivered = Math.Min(stock, definition.DailyDemand);
             stock -= delivered;
@@ -96,7 +114,7 @@ internal static class Conflict
         }
 
         int totalDays = theater.DaysElapsed + days;
-        bool truce = totalDays >= definition.MaximumDays || morale == 0 || rival == 0;
+        bool truce = acceptedCeasefire || totalDays >= definition.MaximumDays || morale == 0 || rival == 0;
         return theater with
         {
             Phase = truce ? ConflictPhase.Settled : ConflictPhase.Active,
@@ -106,8 +124,9 @@ internal static class Conflict
             RivalResolve = rival,
             Units = units.ToImmutable(),
             LastReport = new ConflictReport(month, days, days * definition.DailyDemand, supplyDelivered,
-                pressureLoss, shortageLoss, resupply ? definition.ResupplyCost : 0, wantsCeasefire),
-            Settlement = truce ? SettlementTerms.MonitoredTruce : null,
+                pressureLoss, shortageLoss, resupply ? definition.ResupplyCost : 0, wantsCeasefire && !acceptedCeasefire,
+                scheduled is { } dated ? new(dated, scheduledApplied) : null),
+            Settlement = acceptedCeasefire ? SettlementTerms.MutualWithdrawal : truce ? SettlementTerms.MonitoredTruce : null,
         };
     }
 

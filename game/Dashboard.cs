@@ -19,6 +19,12 @@ public partial class Dashboard : Control
     private Label tradeDetails = null!;
     private Label conflictDetails = null!;
     private OptionButton conflictOrder = null!;
+    private Control conflictSchedule = null!;
+    private OptionButton conflictDate = null!;
+    private OptionButton datedConflictOrder = null!;
+    private Button bookConflict = null!;
+    private Button cancelConflictBooking = null!;
+    private Label conflictScheduleInfo = null!;
     private OptionButton eventPicker = null!;
     private OptionButton eventChoice = null!;
     private Label eventBriefing = null!;
@@ -88,6 +94,19 @@ public partial class Dashboard : Control
         conflictOrder.AddItem("Fund extra supplies", (int)ConflictOrder.Resupply);
         conflictOrder.AddItem("Seek ceasefire", (int)ConflictOrder.SeekCeasefire);
         conflictOrder.Select(0);
+        conflictSchedule = GetNode<Control>("%ConflictSchedule");
+        conflictDate = GetNode<OptionButton>("%ConflictBookingDate");
+        datedConflictOrder = GetNode<OptionButton>("%DatedConflictOrder");
+        bookConflict = GetNode<Button>("%BookConflictOrder");
+        cancelConflictBooking = GetNode<Button>("%CancelConflictBooking");
+        conflictScheduleInfo = GetNode<Label>("%ConflictScheduleInfo");
+        datedConflictOrder.AddItem(ConflictOrderName(ConflictOrder.Resupply), (int)ConflictOrder.Resupply);
+        datedConflictOrder.AddItem(ConflictOrderName(ConflictOrder.SeekCeasefire), (int)ConflictOrder.SeekCeasefire);
+        datedConflictOrder.Select(0);
+        conflictDate.ItemSelected += _ => ShowConflictSchedule();
+        datedConflictOrder.ItemSelected += _ => ShowConflictSchedule();
+        bookConflict.Pressed += BookConflictOrder;
+        cancelConflictBooking.Pressed += CancelConflictBooking;
         eventPicker = GetNode<OptionButton>("%EventPicker");
         eventChoice = GetNode<OptionButton>("%EventChoice");
         eventBriefing = GetNode<Label>("%EventBriefing");
@@ -176,7 +195,11 @@ public partial class Dashboard : Control
             RefreshGovernancePreview();
             RefreshScheduleButtons();
         };
-        conflictOrder.ItemSelected += _ => RefreshGovernancePreview();
+        conflictOrder.ItemSelected += _ =>
+        {
+            ShowConflictSchedule();
+            RefreshGovernancePreview();
+        };
         diplomacyPanel.PendingOrderChanged += RefreshGovernancePreview;
         cabinetPanel.PendingOrdersChanged += RefreshGovernancePreview;
         endMonth = GetNode<Button>("%EndMonth");
@@ -887,7 +910,8 @@ public partial class Dashboard : Control
         var conflict = snapshot.PlayerCountry.Systems!.Conflict;
         conflictDetails.Visible = conflict is not null;
         conflictOrder.Visible = campaign.CanIssueSupplyOrder;
-        GetNode<Label>("%ConflictHeading").Visible = conflictOrder.Visible;
+        RefreshConflictSchedule();
+        GetNode<Label>("%ConflictHeading").Visible = conflictOrder.Visible || conflictSchedule.Visible;
         if (conflict is null)
             return;
 
@@ -917,6 +941,75 @@ public partial class Dashboard : Control
 
             {units}
             """;
+        if (last.ScheduledOrder is { } scheduled)
+        {
+            string outcomeText = scheduled.Applied ? "applied" : "skipped after settlement";
+            conflictDetails.Text += $"\nBooked order · {scheduled.Booking.Date:MMMM d} · {ConflictOrderName(scheduled.Booking.Order)} · {outcomeText}";
+        }
+    }
+
+    private void RefreshConflictSchedule(DateOnly? selected = null)
+    {
+        var dates = campaign.ConflictBookingDates().ToArray();
+        conflictSchedule.Visible = dates.Length > 0;
+        if (!conflictSchedule.Visible)
+            return;
+
+        conflictDate.Clear();
+        foreach (var date in dates)
+            conflictDate.AddItem($"{date:MMMM d, yyyy}", date.DayNumber);
+        var due = campaign.ConflictOrderBookedFor(campaign.World.Calendar.Month);
+        int selectedId = (selected ?? due?.Date ?? dates[0]).DayNumber;
+        conflictDate.Select(Math.Max(0, conflictDate.GetItemIndex(selectedId)));
+        ShowConflictSchedule();
+    }
+
+    private static string ConflictOrderName(ConflictOrder order) =>
+        order == ConflictOrder.Resupply ? "Fund extra supplies" : "Seek ceasefire";
+
+    private DateOnly SelectedConflictDate => DateOnly.FromDayNumber(conflictDate.GetSelectedId());
+
+    private void ShowConflictSchedule()
+    {
+        if (!conflictSchedule.Visible)
+            return;
+
+        var month = SelectedConflictDate;
+        var booked = campaign.ConflictOrderBookedFor(month);
+        bookConflict.Text = booked is null ? "Book dated order" : "Replace booked order";
+        cancelConflictBooking.Visible = booked is not null;
+        conflictOrder.SetItemText(0, campaign.ConflictOrderBookedFor(campaign.World.Calendar.Month) is null
+            ? "Hold positions" : "Follow this month's booking");
+
+        var order = (ConflictOrder)datedConflictOrder.GetSelectedId();
+        var cost = campaign.ConflictOrderCost(order);
+        double spending = order == ConflictOrder.Resupply ? campaign.ExtraSupplySpending : 0;
+        string summary = $"{cost.PoliticalCapital} political capital · {cost.AdministrativeCapacity} administrative capacity · {spending:F2} spending when applied";
+        foreach (var entry in campaign.World.ConflictSchedule)
+            summary += $"\nBooked · {entry.Date:MMMM d} · {ConflictOrderName(entry.Order)}";
+
+        var current = (ConflictOrder)conflictOrder.GetSelectedId();
+        if (campaign.PreviewScheduledConflictOrder(current) is { Applied: false })
+            summary += "\nThis month's booking is expected to be skipped after settlement.";
+        else if (current != ConflictOrder.Hold && campaign.ConflictOrderBookedFor(campaign.World.Calendar.Month) is not null)
+            summary += "\nThe immediate order will replace this month's booking.";
+        conflictScheduleInfo.Text = summary;
+    }
+
+    private void BookConflictOrder()
+    {
+        var date = SelectedConflictDate;
+        campaign.ScheduleConflictOrder(date, (ConflictOrder)datedConflictOrder.GetSelectedId());
+        RefreshConflictSchedule(date);
+        RefreshGovernancePreview();
+    }
+
+    private void CancelConflictBooking()
+    {
+        var date = SelectedConflictDate;
+        campaign.CancelScheduledConflictOrder(date);
+        RefreshConflictSchedule(date);
+        RefreshGovernancePreview();
     }
 
     private void RefreshWorldPickers(WorldSnapshot snapshot)

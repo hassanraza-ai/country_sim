@@ -463,6 +463,41 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
 fit_to_longest_item = false
 
+[node name="ConflictSchedule" type="VBoxContainer" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ConflictBookingDate" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content/ConflictSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="DatedConflictOrder" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content/ConflictSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="BookConflictOrder" type="Button" parent="Margin/Shell/Screens/Policies/Padding/Content/ConflictSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Book dated order"
+
+[node name="CancelConflictBooking" type="Button" parent="Margin/Shell/Screens/Policies/Padding/Content/ConflictSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Cancel month's booking"
+
+[node name="ConflictScheduleInfo" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content/ConflictSchedule"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="Inbox" type="ScrollContainer" parent="Margin/Shell/Screens"]
 layout_mode = 2
 horizontal_scroll_mode = 0
