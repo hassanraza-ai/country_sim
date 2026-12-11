@@ -118,6 +118,12 @@ tap_matrix_control() {
     wait_for_message "$acknowledgment" 8 1
 }
 
+verify_android_back() {
+    wait_for_message "Android Back check ready."
+    adb -e shell input keyevent KEYCODE_BACK
+    wait_for_message "Dashboard Back navigation passed." 16 1
+}
+
 verify_replay_digest() {
     local logs digest
     logs=$(adb -e logcat -d -s godot Godot)
@@ -165,6 +171,7 @@ run_device_matrix() {
 
         adb -e shell pm clear "$test_package"
         launch "$test_package"
+        verify_android_back
         tap_matrix_control guide "$evidence"
         tap_matrix_control close-guide "$evidence"
         tap_matrix_control province "$evidence"
@@ -217,6 +224,7 @@ elif [[ "$device_matrix" == 1 ]]; then
     run_device_matrix
 else
     launch "$test_package"
+    verify_android_back
     wait_for_message "Dashboard smoke test passed."
     adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:'
     verify_replay_digest

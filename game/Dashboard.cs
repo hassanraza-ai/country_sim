@@ -85,6 +85,7 @@ public partial class Dashboard : Control
 
     public override void _Ready()
     {
+        GetWindow().GoBackRequested += NavigateBack;
         heading = GetNode<Label>("%Heading");
         overview = GetNode<Label>("%Overview");
         report = GetNode<Label>("%Report");
@@ -953,16 +954,26 @@ public partial class Dashboard : Control
         openEvent.GrabFocus();
     }
 
+    public override void _ExitTree() => GetWindow().GoBackRequested -= NavigateBack;
+
     public override void _UnhandledKeyInput(InputEvent input)
     {
-        if (input is not InputEventKey { Keycode: Key.Escape, Pressed: true })
+        if (input is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false } && DismissTopPanel())
+            GetViewport().SetInputAsHandled();
+    }
+
+    private void NavigateBack()
+    {
+        if (!IsVisibleInTree() || DismissTopPanel())
             return;
 
+        screens.CurrentTab = 0;
+    }
+
+    private bool DismissTopPanel()
+    {
         if (turnResolution.Visible)
-        {
-            GetViewport().SetInputAsHandled();
-            return;
-        }
+            return true;
         if (campaignSetup.Visible)
             campaignSetup.Hide();
         else if (savePanel.Visible)
@@ -974,8 +985,8 @@ public partial class Dashboard : Control
         else if (decisionOverlay.Visible)
             CloseEvent();
         else
-            return;
-        GetViewport().SetInputAsHandled();
+            return false;
+        return true;
     }
 
     private void RefreshConflict(WorldSnapshot snapshot)
