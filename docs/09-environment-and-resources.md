@@ -110,6 +110,8 @@ foodOutput = f(land, water, fertilizer, labor, machinery, technology, weather)
 - Weather shocks: drought, flood, heat, frost.
 - Pests and disease.
 
+The Green Transition limits marketable farm output to cultivable area times the seasonal yield. A share of settled construction converts available land for development in the next month, down to the protected area. Grain dryer repairs and cold storage improve the share of the harvest that can go to market. [Cultivable land balance values](../data/balance/cultivable-land-v1.json)
+
 ### 4.2 Food security
 ```
 foodSecurity = f(domesticProduction, imports, stocks, affordability, distribution)

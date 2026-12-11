@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "openingArea": 9.8,
+  "protectedArea": 8.8,
+  "baseYield": 2,
+  "conversionPerConstructionUnit": 0.003,
+  "harvestPreservationPolicies": [1, 2]
+}
