@@ -23,6 +23,8 @@ The `sovereign-device-matrix` artifact contains an opening screenshot per profil
 
 The matrix workflow compresses the native libraries and publishes `sovereign-arm64-debug` for physical ARM64 phones and tablets. CI verifies the APK signature, confirms it contains only ARM64 native code, and checks that the manifest omits the Internet permission. The x86-64 emulator exercises the universal and fixture APKs from the same workflow.
 
+The matrix fixture records 60 rendered frame intervals each for the playable province map and metric chart after 12 warm-up frames. It changes the map zoom and selects dated chart readings throughout the samples. The artifact reports p95, maximum interval, and Godot's static memory counter alongside touch and save results.
+
 Build `90da8f9` passed all four emulator profiles on API 35. Android touchscreen input opened and closed the Guide, selected Cedar Basin, and restored the completed campaign after a process restart. Each profile produced a 6,323-byte save. The four screenshots show the centered recovery dialog with its actions visible. [Android matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48603323074) · [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48603313043)
 
 | Profile | Cold launch | Slowest turn |

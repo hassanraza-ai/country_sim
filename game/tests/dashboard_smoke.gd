@@ -104,6 +104,9 @@ func _run() -> void:
             fail("A province polygon could not be hit-tested.")
             return
 
+    if not check_map_navigation(dashboard, province_map, provinces):
+        return
+
     var center: Vector2 = province_map.call("ProvinceCenter", 112)
     var position := province_map.get_global_transform_with_canvas() * center
     if not await click_at(position, "province", func() -> bool: return "Cedar Basin" in provinces.text):
@@ -599,6 +602,9 @@ func _run() -> void:
         fail("The country dossier did not reflect the confirmed coalition.")
         return
 
+    if use_android_taps:
+        await measure_playable_views(dashboard, screens, metrics, month_picker)
+
     restart.pressed.emit()
     if end_month.disabled or policy.disabled or overview.text != opening_overview:
         fail("Restart did not restore the opening campaign.")
@@ -828,6 +834,102 @@ func verify_overlay_layout(overlay: Control, action_path: NodePath) -> bool:
         fail("%s clips its primary action." % overlay.name)
         return false
     return true
+
+
+func check_map_navigation(dashboard: Control, province_map: Control, provinces: Label) -> bool:
+    var original: Vector2 = province_map.call("ProvinceCenter", 101)
+    (dashboard.get_node("%ZoomMapIn") as Button).pressed.emit()
+    (dashboard.get_node("%ZoomMapIn") as Button).pressed.emit()
+    var zoomed: Vector2 = province_map.call("ProvinceCenter", 101)
+    if zoomed.is_equal_approx(original) or province_map.call("ProvinceAt", zoomed) != 101:
+        fail("Zooming the map did not update the province drawing and hit test together.")
+        return false
+
+    var before := provinces.text
+    var point := province_map.size / 2
+    var press := InputEventMouseButton.new()
+    press.button_index = MOUSE_BUTTON_LEFT
+    press.position = point
+    press.pressed = true
+    province_map.call("_GuiInput", press)
+    var drag := InputEventMouseMotion.new()
+    drag.position = point + Vector2(30, 18)
+    province_map.call("_GuiInput", drag)
+    press.position = drag.position
+    press.pressed = false
+    province_map.call("_GuiInput", press)
+    var panned: Vector2 = province_map.call("ProvinceCenter", 101)
+    if panned.is_equal_approx(zoomed) or provinces.text != before or province_map.call("ProvinceAt", panned) != 101:
+        fail("Dragging did not pan the zoomed map while preserving selection.")
+        return false
+
+    var first := InputEventScreenTouch.new()
+    first.index = 0
+    first.position = point - Vector2(30, 0)
+    first.pressed = true
+    province_map.call("_GuiInput", first)
+    var second := InputEventScreenTouch.new()
+    second.index = 1
+    second.position = point + Vector2(30, 0)
+    second.pressed = true
+    province_map.call("_GuiInput", second)
+    var spread := InputEventScreenDrag.new()
+    spread.index = 1
+    spread.position = point + Vector2(60, 0)
+    province_map.call("_GuiInput", spread)
+    first.pressed = false
+    province_map.call("_GuiInput", first)
+    second.pressed = false
+    province_map.call("_GuiInput", second)
+    var pinched: Vector2 = province_map.call("ProvinceCenter", 101)
+    if pinched.is_equal_approx(panned) or province_map.call("ProvinceAt", pinched) != 101:
+        fail("Pinching the map did not update the view around the touch points.")
+        return false
+
+    (dashboard.get_node("%FitMap") as Button).pressed.emit()
+    var fitted: Vector2 = province_map.call("ProvinceCenter", 101)
+    if not fitted.is_equal_approx(original):
+        fail("Fit map did not restore the opening view.")
+        return false
+    return true
+
+
+func measure_playable_views(dashboard: Control, screens: TabContainer, metrics: Control, month_picker: OptionButton) -> void:
+    var fit: Button = dashboard.get_node("%FitMap")
+    var zoom: Button = dashboard.get_node("%ZoomMapIn")
+    screens.current_tab = 0
+    await measure_view("province map", func(frame: int) -> void:
+        if frame % 3 == 0:
+            fit.pressed.emit()
+        else:
+            zoom.pressed.emit()
+    )
+    fit.pressed.emit()
+    screens.current_tab = screens.get_tab_idx_from_control(metrics)
+    await measure_view("metric chart", func(frame: int) -> void:
+        var index := frame % month_picker.item_count
+        month_picker.select(index)
+        month_picker.item_selected.emit(index)
+    )
+
+
+func measure_view(view_name: String, update_view: Callable) -> void:
+    const WARMUP_FRAMES := 12
+    const SAMPLES := 60
+    var intervals: Array[float] = []
+    await RenderingServer.frame_post_draw
+    var previous := Time.get_ticks_usec()
+    for frame in range(WARMUP_FRAMES + SAMPLES):
+        update_view.call(frame)
+        await RenderingServer.frame_post_draw
+        var current := Time.get_ticks_usec()
+        if frame >= WARMUP_FRAMES:
+            intervals.append((current - previous) / 1000.0)
+        previous = current
+    intervals.sort()
+    var p95 := ceili(SAMPLES * 0.95) - 1
+    print("Playable view performance: %s; p95 %.2f ms; max %.2f ms; engine static memory %d bytes." %
+        [view_name, intervals[p95], intervals[-1], int(Performance.get_monitor(Performance.MEMORY_STATIC))])
 
 
 func click_at(position: Vector2, target: String, completed: Callable) -> bool:

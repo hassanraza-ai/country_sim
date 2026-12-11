@@ -18,6 +18,7 @@ public partial class ProvinceMap : Control
     public delegate void ProvinceSelectedEventHandler(int provinceId);
 
     private static readonly Vector2 MapSize = new(455, 312);
+    private const float MaximumZoom = 3;
     private static readonly Color Water = new("#102b3b");
     private static readonly Color Grid = new("#234252");
     private static readonly Color Border = new("#142e2c");
@@ -28,6 +29,13 @@ public partial class ProvinceMap : Control
     private int selectedId;
     private int minPopulation;
     private int maxPopulation;
+    private float zoom = 1;
+    private Vector2 pan;
+    private Vector2? pointerStart;
+    private Vector2 lastPointer;
+    private bool dragging;
+    private readonly Dictionary<int, Vector2> touches = [];
+    private bool pinching;
 
     public override void _Ready()
     {
@@ -40,7 +48,17 @@ public partial class ProvinceMap : Control
             var center = vertices.Aggregate(Vector2.Zero, (sum, point) => sum + point) / vertices.Length;
             return new MapShape(province.Id, province.Label, province.Terrain, vertices, center);
         }).ToArray();
-        Resized += QueueRedraw;
+        Resized += () =>
+        {
+            ClampPan();
+            QueueRedraw();
+        };
+        VisibilityChanged += () =>
+        {
+            pointerStart = null;
+            touches.Clear();
+            pinching = false;
+        };
     }
 
     public void SetProvinces(IEnumerable<ProvinceSnapshot> entries)
@@ -125,15 +143,107 @@ public partial class ProvinceMap : Control
 
     public override void _GuiInput(InputEvent input)
     {
-        if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } click)
-            return;
+        switch (input)
+        {
+            case InputEventScreenTouch touch:
+                if (touch.Pressed)
+                    touches[touch.Index] = touch.Position;
+                else
+                    touches.Remove(touch.Index);
+                if (touches.Count >= 2)
+                {
+                    pinching = true;
+                    pointerStart = null;
+                }
+                break;
+            case InputEventScreenDrag touchDrag when touches.TryGetValue(touchDrag.Index, out var previous):
+                touches[touchDrag.Index] = touchDrag.Position;
+                if (touches.Count == 2)
+                {
+                    var other = touches.First(item => item.Key != touchDrag.Index).Value;
+                    float distance = previous.DistanceTo(other);
+                    if (distance > 1)
+                    {
+                        Vector2 midpoint = (previous + other) / 2;
+                        ZoomAt(touchDrag.Position.DistanceTo(other) / distance, midpoint);
+                        PanBy((touchDrag.Position - previous) / 2);
+                    }
+                    AcceptEvent();
+                }
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
+                ZoomAt(wheel.ButtonIndex == MouseButton.WheelUp ? 1.25f : 0.8f, wheel.Position);
+                AcceptEvent();
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } press:
+                if (touches.Count <= 1)
+                {
+                    pinching = false;
+                    pointerStart = lastPointer = press.Position;
+                    dragging = false;
+                }
+                break;
+            case InputEventMouseMotion motion when pointerStart is { } start && !pinching && zoom > 1:
+                dragging |= start.DistanceSquaredTo(motion.Position) > 36;
+                if (dragging)
+                {
+                    PanBy(motion.Position - lastPointer);
+                    AcceptEvent();
+                }
+                lastPointer = motion.Position;
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release:
+                bool wasPressed = pointerStart is not null;
+                pointerStart = null;
+                if (wasPressed && !pinching && !dragging)
+                    SelectAt(release.Position);
+                break;
+        }
+    }
 
-        int id = ProvinceAt(click.Position);
+    private void SelectAt(Vector2 point)
+    {
+        int id = ProvinceAt(point);
         if (id < 0)
             return;
 
         EmitSignal(SignalName.ProvinceSelected, id);
         AcceptEvent();
+    }
+
+    public void ZoomBy(float factor) => ZoomAt(factor, Size / 2);
+
+    public void ResetView()
+    {
+        zoom = 1;
+        pan = Vector2.Zero;
+        QueueRedraw();
+    }
+
+    private void ZoomAt(float factor, Vector2 anchor)
+    {
+        float scale = MapScale();
+        Vector2 location = (anchor - MapOrigin(scale)) / scale;
+        zoom = Math.Clamp(zoom * factor, 1, MaximumZoom);
+        float nextScale = MapScale();
+        pan = anchor - location * nextScale - CenteredOrigin(nextScale);
+        ClampPan();
+        QueueRedraw();
+    }
+
+    private void PanBy(Vector2 delta)
+    {
+        pan += delta;
+        ClampPan();
+        QueueRedraw();
+    }
+
+    private void ClampPan()
+    {
+        var overflow = (MapSize * MapScale() - Size) / 2;
+        float limitX = Math.Max(0, overflow.X);
+        float limitY = Math.Max(0, overflow.Y);
+        pan = new(Math.Clamp(pan.X, -limitX, limitX), Math.Clamp(pan.Y, -limitY, limitY));
     }
 
     public int ProvinceAt(Vector2 localPosition)
@@ -150,8 +260,9 @@ public partial class ProvinceMap : Control
         return MapOrigin(scale) + shapes.Single(shape => shape.Id == provinceId).Center * scale;
     }
 
-    private float MapScale() => Math.Max(0.01f, Math.Min(Size.X / MapSize.X, Size.Y / MapSize.Y));
-    private Vector2 MapOrigin(float scale) => (Size - MapSize * scale) / 2;
+    private float MapScale() => Math.Max(0.01f, Math.Min(Size.X / MapSize.X, Size.Y / MapSize.Y)) * zoom;
+    private Vector2 CenteredOrigin(float scale) => (Size - MapSize * scale) / 2;
+    private Vector2 MapOrigin(float scale) => CenteredOrigin(scale) + pan;
     private static Vector2[] ScreenPoints(MapShape shape, Vector2 origin, float scale) =>
         shape.Vertices.Select(point => origin + point * scale).ToArray();
 
