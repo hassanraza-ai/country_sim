@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Text.Json;
 using MessagePack;
 using Sovereign.Core;
 using ZstdSharp;
@@ -17,6 +18,7 @@ var ticks = ResolveCampaigns();
 Console.WriteLine($"Economy, trade, and politics · {countryCount} independent campaigns · {months} monthly samples");
 Report("Monthly campaign", ticks);
 BenchmarkMonthlyPhases();
+BenchmarkIntermediateInputs();
 BenchmarkWorldSnapshot();
 
 // Binary rows have three bytes of MessagePack framing each. The array header brings this to 8 MiB + 3 bytes.
@@ -109,6 +111,56 @@ static void BenchmarkMonthlyPhases()
         double p95 = values[(int)Math.Ceiling(values.Length * 0.95) - 1];
         Console.WriteLine($"{phases[phase].Label} · median {median:F2} µs · p95 {p95:F2} µs");
     }
+}
+
+static void BenchmarkIntermediateInputs()
+{
+    using var catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "launch-sectors-v1.json")));
+    string[] sectorIds = catalog.RootElement.GetProperty("sectors").EnumerateArray()
+        .Select(sector => sector.GetProperty("id").GetString()!).ToArray();
+    if (sectorIds.Length != 20 || sectorIds.Distinct(StringComparer.Ordinal).Count() != 20)
+        throw new InvalidDataException("The benchmark needs 20 unique launch sector IDs.");
+
+    InputRequirement[] inputs =
+    [
+        new("UTL", "AGR", 0.1m), new("AGR", "FOD", 0.7m), new("FOD", "HOR", 0.25m),
+        new("OIL", "UTL", 0.4m), new("OIL", "TRA", 0.3m), new("UTL", "MIN", 0.2m),
+        new("UTL", "CHM", 0.4m), new("MIN", "CHM", 0.1m), new("MIN", "MET", 0.5m),
+        new("CHM", "ELE", 0.15m), new("MET", "AUT", 0.3m), new("MET", "CON", 0.2m),
+        new("MET", "MAC", 0.4m), new("ELE", "AUT", 0.2m), new("ELE", "ICT", 0.1m),
+        new("MAN", "TRD", 0.4m), new("TRA", "TRD", 0.1m), new("ICT", "FIN", 0.15m),
+        new("ICT", "GOV", 0.1m), new("CON", "ART", 0.04m), new("TRA", "OTH", 0.1m),
+    ];
+    var random = new Random(2025);
+    var models = Enumerable.Range(0, countryCount)
+        .Select(_ => sectorIds.Select(id => new ProductionSector(
+            id, random.Next(50, 150), random.Next(0, 45))).ToArray()).ToArray();
+    int bottlenecks = 0;
+    foreach (var model in models)
+    {
+        foreach (var row in IntermediateProduction.Settle(model, inputs))
+        {
+            var opening = model.Single(sector => sector.Id == row.Id);
+            if (row.UnusedStock < 0 || row.Output > opening.PlannedOutput || row.UnusedStock + row.InputUsed != opening.InputStock)
+                throw new InvalidDataException("Intermediate production failed conservation in the benchmark.");
+            if (row.LimitingInput is not null)
+                bottlenecks++;
+        }
+    }
+    if (bottlenecks == 0)
+        throw new InvalidDataException("The inventory workload did not exercise any input constraints.");
+
+    var samples = new double[months];
+    for (int month = 0; month < months; month++)
+    {
+        long start = Stopwatch.GetTimestamp();
+        foreach (var model in models)
+            IntermediateProduction.Settle(model, inputs);
+        samples[month] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+    Console.WriteLine($"Synthetic intermediate allocation · {countryCount} countries · {sectorIds.Length} sectors · " +
+        $"{inputs.Length} input requirements · {bottlenecks} constrained outputs");
+    Report("Intermediate supply and production", samples);
 }
 
 static void BenchmarkWorldSnapshot()
