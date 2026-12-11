@@ -30,6 +30,9 @@ jobs:
           dotnet "$check" --scenario-matrix | tee "$RUNNER_TEMP/scenario-balance.txt"
           dotnet "$check" --scenario-matrix > "$RUNNER_TEMP/scenario-balance-repeat.txt"
           cmp "$RUNNER_TEMP/scenario-balance.txt" "$RUNNER_TEMP/scenario-balance-repeat.txt"
+          dotnet "$check" --monetary-matrix | tee "$RUNNER_TEMP/monetary-balance.txt"
+          dotnet "$check" --monetary-matrix > "$RUNNER_TEMP/monetary-balance-repeat.txt"
+          cmp "$RUNNER_TEMP/monetary-balance.txt" "$RUNNER_TEMP/monetary-balance-repeat.txt"
       - name: Test the dashboard in Godot
         timeout-minutes: 5
         run: |
