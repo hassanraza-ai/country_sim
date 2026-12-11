@@ -101,7 +101,10 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
           cat "$RUNNER_TEMP/apk-badging.txt"
           min_sdk=$(awk -F "'" '/^sdkVersion:/ { print $2 }' "$RUNNER_TEMP/apk-badging.txt")
-          [[ "$min_sdk" =~ ^[0-9]+$ ]] && (( min_sdk <= 28 ))
+          if ! [[ "$min_sdk" =~ ^[0-9]+$ ]] || (( min_sdk > 28 )); then
+            printf 'APK minimum SDK %s is incompatible with Android 9.\n' "${min_sdk:-missing}" >&2
+            exit 1
+          fi
           if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/apk-badging.txt"; then
             exit 1
           fi
