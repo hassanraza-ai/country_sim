@@ -639,6 +639,12 @@ public sealed class CampaignScenarioTests
         var restored = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
         Assert.Equal(july.Water, restored.Campaign.EconomySnapshot!.Water);
         Assert.Equal(campaign.ForecastDrought().ToArray(), restored.Campaign.ForecastDrought().ToArray());
+        var reading = restored.Campaign.MetricHistory[^1].Find(MetricId.AgriculturalReservoir)!;
+        Assert.Equal((double)july.Water.ClosingStock, reading.Value);
+        Assert.Equal((double)july.Water.OpeningStock, reading.PreviousValue);
+        Assert.Equal(MetricConfidence.Reconciled, reading.Provenance.Confidence);
+        Assert.Contains(reading.Contributors, factor => factor.Name == "Dry spell" && factor.Amount < 0);
+        Assert.Contains(reading.Contributors, factor => factor.Name == "Farm withdrawals" && factor.Amount < 0);
 
         campaign.EndMonth(baseline);
         var dry = campaign.EconomySnapshot!;

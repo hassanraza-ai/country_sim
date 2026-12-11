@@ -210,6 +210,7 @@ Sources [Diplomacy and intelligence](07-diplomacy-and-intelligence.md) · [War](
   - [x] Forecast a three-month reservoir range and unmet water under drier and wetter recharge assumptions. Cap the outlook at the campaign handover. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792091183) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792109047)
   - [x] Apply a forecast dry spell and rainfall recovery to reservoir recharge. Verify farm losses, recovery, and save replay. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792312865) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792351948)
 - [ ] **R04** Implement environmental policies, carbon and energy levers, resource and risk maps, historical charts, events, and balance and attribution checks.
+  - [x] Chart the agricultural reservoir with its opening stock, seasonal recharge, rainfall anomalies, spill, and withdrawals. Reconcile the recorded levels after loading. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792464623) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792478951)
 
 Sources [Environment and resources](09-environment-and-resources.md) · [Formulas](appendix-a-formulas.md) · [Systems map](18-systems-map.md)
 

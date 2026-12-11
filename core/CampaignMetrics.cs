@@ -27,6 +27,7 @@ public enum MetricId
     MonthlyEmissions,
     AirPollution,
     DomesticFoodCoverage,
+    AgriculturalReservoir,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -100,6 +101,20 @@ internal static class CampaignMetrics
                 AddBanking(readings, report?.Banking, previous?.LastReport?.Banking);
             if (rulesVersion >= Campaign.WageRulesVersion)
                 AddWages(readings, transitionEconomy, previous?.Economy);
+            if (transitionEconomy.Water is { } water)
+            {
+                decimal seasonal = water.Anomaly?.SeasonalRecharge ?? water.Recharge;
+                ImmutableArray<MetricContributor> contributors =
+                    [new("Opening reservoir", (double)water.OpeningStock), new("Seasonal recharge", (double)seasonal),
+                        new("Spill", -(double)water.Spill), new("Farm withdrawals", -(double)water.Used)];
+                if (water.Anomaly is { } anomaly)
+                    contributors = contributors.Insert(2, new(anomaly.Multiplier < 1 ? "Dry spell" : "Rainfall recovery",
+                        (double)(water.Recharge - seasonal)));
+                readings.Add(new(MetricId.AgriculturalReservoir, (double)water.ClosingStock, (double)water.OpeningStock,
+                    contributors, ExplainsLevel: true));
+            }
+            else if (report is null && rulesVersion >= Campaign.AgriculturalWaterRulesVersion)
+                readings.Add(new(MetricId.AgriculturalReservoir, (double)AgriculturalWaterRules.V1.OpeningStock, null, []));
             if (report is not null && transitionEconomy.Water is not null && current.Trade is { } trade)
             {
                 var food = FoodSupply.Account(transitionEconomy, trade);
@@ -135,7 +150,7 @@ internal static class CampaignMetrics
                 MetricId.Revenue or MetricId.Spending or MetricId.BudgetBalance or MetricId.PublicDebt
                     or MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate => MetricOwner.Treasury,
                 MetricId.BankDeposits or MetricId.BankLoans or MetricId.LoanToDepositRatio => MetricOwner.Banking,
-                MetricId.MonthlyEmissions or MetricId.AirPollution => MetricOwner.Environment,
+                MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.AgriculturalReservoir => MetricOwner.Environment,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);
