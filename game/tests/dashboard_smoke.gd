@@ -903,6 +903,9 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Reserved from output" in economy.text and "Stock " in economy.text):
         fail("The Green Transition did not report industrial inventories.")
         return false
+    if not ("Nominal wage index 100.00" in economy.text and "Real wage index" in economy.text and "Core inflation" in economy.text):
+        fail("The Green Transition did not report wages, purchasing power, and core inflation.")
+        return false
     var loan_ratio_metric := metric_picker.get_item_index(16)
     if loan_ratio_metric < 0:
         fail("The Green Transition did not expose banking history in Why?.")

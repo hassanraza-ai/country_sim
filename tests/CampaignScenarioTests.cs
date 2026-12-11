@@ -328,6 +328,40 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionWagesRespondToInflationAndAffectDemandTheNextMonth()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var earlier = new Campaign(2025, Campaign.IndustrialInputsRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var first = campaign.AdvanceMonth(baseline).PlayerCountry.Systems!;
+        var january = first.Economy!.Wages!;
+        Assert.Equal(100, january.NominalIndex);
+        Assert.Equal(january.NominalIndex / first.Economy.ConsumerPriceIndex * 100, january.RealIndex, 6);
+        var realWages = campaign.MetricHistory[^1].Find(MetricId.RealWages)!;
+        Assert.Equal(january.RealIndex, realWages.Value);
+        Assert.Equal(MetricConfidence.Reconciled, realWages.Provenance.Confidence);
+        Assert.Contains(realWages.Contributors, contributor => contributor.Name == "Consumer prices" && contributor.Amount != 0);
+        var core = campaign.MetricHistory[^1].Find(MetricId.CoreInflation)!;
+        Assert.Equal(first.Economy.CorePrices!.MonthlyInflation * 100, core.Value);
+        Assert.Equal(MetricConfidence.Reconciled, core.Provenance.Confidence);
+        Assert.DoesNotContain(core.Contributors, contributor => contributor.Name is "Agriculture" or "Utilities");
+        Assert.Equal(0, first.LastReport!.WageDemandEffect);
+
+        var reopened = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
+        var second = campaign.AdvanceMonth(baseline).PlayerCountry.Systems!;
+        var expected = Math.Round(january.RealGrowth * 0.25, 6);
+        Assert.NotEqual(0, expected);
+        Assert.Equal(expected, second.LastReport!.WageDemandEffect);
+        Assert.Contains(campaign.MetricHistory[^1].DemandDrivers, driver =>
+            driver.Name == "Household purchasing power" && driver.Amount == expected * 100);
+        Assert.Equal(campaign.Snapshot, reopened.Campaign.EndMonth(reopened.PendingDecision));
+
+        earlier.EndMonth(baseline);
+        Assert.Null(CampaignSave.Read(CampaignSave.Write(earlier, baseline)).Campaign.EconomySnapshot!.Wages);
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

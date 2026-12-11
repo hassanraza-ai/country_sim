@@ -21,6 +21,9 @@ public enum MetricId
     BankDeposits,
     BankLoans,
     LoanToDepositRatio,
+    NominalWages,
+    RealWages,
+    CoreInflation,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -62,10 +65,16 @@ internal static class CampaignMetrics
             demandDrivers = demandDrivers.Add(new("Central bank policy", monetary.DemandEffect * 100));
         if (report?.Banking is { DemandEffect: not 0 } banking)
             demandDrivers = demandDrivers.Add(new("Bank lending restrictions", banking.DemandEffect * 100));
+        if (report is { WageDemandEffect: not 0 } income)
+            demandDrivers = demandDrivers.Add(new("Household purchasing power", income.WageDemandEffect * 100));
 
         var readings = ImmutableArray.CreateBuilder<MetricReading>(10);
         if (current.Economy is { } economy)
+        {
             AddEconomy(readings, scenario.Economy, economy, previous, report is not null);
+            if (economy.CorePrices is { } prices && previous?.Economy is { } priorEconomy)
+                AddCoreInflation(readings, scenario.Economy, economy, prices, priorEconomy);
+        }
         else
         {
             ImmutableArray<MetricContributor> contributions = previous is null ? [] : demandDrivers.Select(driver =>
@@ -78,6 +87,8 @@ internal static class CampaignMetrics
             AddTransitionMetrics(readings, scenario.Economy, transitionEconomy, previous?.Economy);
             if (rulesVersion >= Campaign.BankingRulesVersion)
                 AddBanking(readings, report?.Banking, previous?.LastReport?.Banking);
+            if (rulesVersion >= Campaign.WageRulesVersion)
+                AddWages(readings, transitionEconomy, previous?.Economy);
         }
 
         if (current.Politics is { } politics)
@@ -116,6 +127,45 @@ internal static class CampaignMetrics
             };
         }
         return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
+    }
+
+    private static void AddCoreInflation(
+        ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition, EconomySnapshot current,
+        CorePriceReport prices, EconomySnapshot previous)
+    {
+        double openingIndex = previous.CorePrices?.Index ?? 100;
+        double totalWeight = definition.Sectors.Where(sector => Economy.InCoreBasket(sector.Id)).Sum(sector => sector.ConsumerWeight);
+        var contributors = ImmutableArray.CreateBuilder<MetricContributor>();
+        for (int index = 0; index < current.Sectors.Length; index++)
+        {
+            var sector = current.Sectors[index];
+            if (Economy.InCoreBasket(sector.Id))
+            {
+                double change = sector.PriceIndex - previous.Sectors[index].PriceIndex;
+                contributors.Add(new(sector.Name, change * definition.Sectors[index].ConsumerWeight / totalWeight / openingIndex * 100));
+            }
+        }
+        readings.Add(new(MetricId.CoreInflation, prices.MonthlyInflation * 100, previous.CorePrices?.MonthlyInflation * 100,
+            contributors.ToImmutable(), ExplainsLevel: true));
+    }
+
+    private static void AddWages(ImmutableArray<MetricReading>.Builder readings, EconomySnapshot current, EconomySnapshot? previous)
+    {
+        if (current.Wages is not { } wages)
+        {
+            readings.Add(new(MetricId.NominalWages, 100, null, []));
+            readings.Add(new(MetricId.RealWages, 100, null, []));
+            return;
+        }
+
+        double priorNominal = previous?.Wages?.NominalIndex ?? 100;
+        double priorReal = previous?.Wages?.RealIndex ?? 100;
+        double nominalChange = wages.NominalIndex - priorNominal;
+        double purchasingPowerAtPriorPrices = wages.NominalIndex / (previous?.ConsumerPriceIndex ?? 100) * 100;
+        readings.Add(new(MetricId.NominalWages, wages.NominalIndex, priorNominal, [new("Sector pay", nominalChange)]));
+        readings.Add(new(MetricId.RealWages, wages.RealIndex, priorReal,
+            [new("Nominal wages", purchasingPowerAtPriorPrices - priorReal),
+                new("Consumer prices", wages.RealIndex - purchasingPowerAtPriorPrices)]));
     }
 
     private static void AddBanking(ImmutableArray<MetricReading>.Builder readings, BankingReport? current, BankingReport? previous)

@@ -186,6 +186,8 @@ w_t = w_{t-1} * (1 + π_expected + productivityGrowth + Phillips(unemploymentGap
 - Public sector wages set a benchmark.
 - Wage catch-up after inflation.
 
+The Green Transition adjusts sector wages using last month’s inflation and hiring relative to each sector’s opening level. Pay can rise by at most 1.5% or fall by at most 0.3% per month. Opening employment shares weight the national wage index. Real wages divide that index by consumer prices, and the resulting change contributes to household demand the next month. [Wage balance values](../data/balance/wages-v1.json)
+
 ### 4.4 NAIRU
 - Estimated per country from institutions, demographics, and history.
 - Rises with long-term unemployment, informality, and mismatch.
@@ -215,6 +217,8 @@ price_t = price_{t-1} + adjustmentSpeed * (desiredPrice - price_{t-1}) + demandP
 CPI = Σ_s weight_s * price_s
 ```
 Weights from household consumption basket, updated slowly.
+
+The Green Transition displays headline inflation for the full basket and core inflation for the basket excluding agriculture and food, and utilities. The Why? screen attributes changes in core inflation to each included sector.
 
 ### 5.3 Inflation
 ```

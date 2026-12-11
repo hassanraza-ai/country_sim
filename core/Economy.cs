@@ -32,7 +32,8 @@ public sealed record SectorSnapshot(
     double JobsThousands,
     double PriceIndex,
     double DomesticPriceIndex = 100,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IndustrialInventory? Inventory = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IndustrialInventory? Inventory = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? NominalWageIndex = null)
 {
     [JsonIgnore]
     public double MarketOutput => Output - (double)(Inventory?.Added ?? 0);
@@ -45,7 +46,11 @@ public sealed record EconomySnapshot(
     double EmploymentThousands,
     double UnemploymentRate,
     double ConsumerPriceIndex,
-    double MonthlyInflation);
+    double MonthlyInflation,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WageReport? Wages = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CorePriceReport? CorePrices = null);
+
+public sealed record CorePriceReport(double Index, double MonthlyInflation);
 
 public sealed record SeasonalAdjustment(int Month, string SectorId, double CapacityChange = 0, double DemandChange = 0);
 
@@ -61,7 +66,7 @@ internal static class Economy
     public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth,
         TradeMonth? trade, PolicyDefinition? program,
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
-        ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null)
+        ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -136,11 +141,35 @@ internal static class Economy
                 PriceIndex = consumerPriceIndex,
                 DomesticPriceIndex = nextDomesticPriceIndex,
                 Inventory = inventory,
+                NominalWageIndex = wageRules?.SettleNominalWage(sector, old, previous.MonthlyInflation),
             };
         }
 
-        return Summarize(definition, sectors, previous.ConsumerPriceIndex);
+        var economy = Summarize(definition, sectors, previous.ConsumerPriceIndex);
+        if (wageRules is null)
+            return economy;
+
+        double coreWeight = 0, corePrices = 0;
+        for (int index = 0; index < sectors.Length; index++)
+        {
+            if (!InCoreBasket(sectors[index].Id))
+                continue;
+            double weight = definition.Sectors[index].ConsumerWeight;
+            corePrices += sectors[index].PriceIndex * weight;
+            coreWeight += weight;
+        }
+        double coreIndex = Round(corePrices / coreWeight);
+        var core = new CorePriceReport(coreIndex, Round(coreIndex / (previous.CorePrices?.Index ?? 100) - 1));
+
+        // Hold the sector weights fixed so a shift in jobs cannot masquerade as a pay rise.
+        double openingJobs = definition.Sectors.Sum(sector => sector.OpeningJobsThousands);
+        double nominal = Round(sectors.Select((sector, index) =>
+            sector.NominalWageIndex!.Value * definition.Sectors[index].OpeningJobsThousands).Sum() / openingJobs);
+        double real = Round(nominal / economy.ConsumerPriceIndex * 100);
+        return economy with { Wages = new(nominal, real, Round(real / (previous.Wages?.RealIndex ?? 100) - 1)), CorePrices = core };
     }
+
+    internal static bool InCoreBasket(string sectorId) => sectorId is not ("AGR" or "UTL");
 
     private static EconomySnapshot Summarize(
         EconomyDefinition definition, SectorSnapshot[] sectors, double previousPriceIndex)

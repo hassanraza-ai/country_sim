@@ -651,18 +651,22 @@ public partial class Dashboard : Control
                 {
                     var adjustment = season.FirstOrDefault(effect => effect.SectorId == sector.Id);
                     string effect = adjustment is null ? "" : $" · seasonal {DescribeSeasonalAdjustment(adjustment)}";
-                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{DescribeInventory(sector.Inventory)}";
+                    string wages = sector.NominalWageIndex is { } index ? $" · Wage index {index:F2}" : "";
+                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{wages}{DescribeInventory(sector.Inventory)}";
                 }));
             economyDetails.Text = $"""
                 Employment  {economy.EmploymentThousands:F1} thousand
                 Unemployment  {economy.UnemploymentRate:P1}
                 Consumer price index  {economy.ConsumerPriceIndex:F2}
-                Monthly inflation  {economy.MonthlyInflation:P2}
+                Monthly inflation  {economy.MonthlyInflation:P2}{(economy.CorePrices is { } core ? $"\nCore inflation  {core.MonthlyInflation:0.00%}" : "")}
                 Unmet domestic demand  {(systems.Trade?.UnmetDomesticDemand ?? economy.TotalDemand - economy.Output):F2}
 
                 Sector output / capacity
                 {sectorOutput}
                 """;
+            if (economy.Wages is { } pay)
+                economyDetails.Text += $"\n\nNominal wage index {pay.NominalIndex:F2} · Real wage index {pay.RealIndex:F2}" +
+                    $"\nPurchasing power this month {pay.RealGrowth:+0.00%;-0.00%;0.00%}";
         }
         var upcomingSeason = calendar.IsComplete ? [] : campaign.GetSeasonalAdjustments(calendar.Month);
         seasonalOutlook.Visible = economy is not null && upcomingSeason.Length > 0;
