@@ -971,6 +971,15 @@ func verify_autosaves(dashboard: Control, post_overview: String, pre_overview: S
     if not "Recovery available" in picker.get_item_text(0):
         fail("The save manager did not identify the truncated autosave and available recovery.")
         return false
+    (panel.get_node("%ExportSaveDiagnostics") as Button).pressed.emit()
+    var diagnostics: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://save-diagnostics.json"))
+    if not diagnostics is Dictionary or diagnostics.get("schemaVersion") != 1 or diagnostics.get("slots", []).size() != 6:
+        fail("The exported save diagnostic report did not list its six locations.")
+        return false
+    var automatic: Dictionary = diagnostics["slots"][0]
+    if automatic.get("state") != "backup" or automatic.get("phase") != "BeforeTurn" or automatic.get("bytes", 0) <= 0:
+        fail("The diagnostic report did not identify the recoverable backup.")
+        return false
     load_slot.pressed.emit()
     var notice: Label = dashboard.get_node("%CheckpointNotice")
     var policy: OptionButton = dashboard.get_node("%TaxPolicy")

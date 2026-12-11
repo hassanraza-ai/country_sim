@@ -13,6 +13,7 @@ public partial class SavePanel : ColorRect
     private Button save = null!;
     private Button close = null!;
     private SlotRead?[] previews = [];
+    private string[] slotStates = [];
     private string[] descriptions = [];
 
     internal event Action<SaveLocation>? SaveRequested;
@@ -36,6 +37,7 @@ public partial class SavePanel : ColorRect
         save.Pressed += () => SaveRequested?.Invoke(files.Locations[picker.Selected]);
         close.Pressed += Hide;
         GetNode<Button>("%CreateFromSaves").Pressed += () => NewCampaignRequested?.Invoke();
+        GetNode<Button>("%ExportSaveDiagnostics").Pressed += ExportDiagnostics;
     }
 
     internal void Open(CampaignSaveFiles saveFiles)
@@ -66,6 +68,7 @@ public partial class SavePanel : ColorRect
         int current = picker.Selected;
         picker.Clear();
         previews = new SlotRead?[files.Locations.Count];
+        slotStates = new string[previews.Length];
         descriptions = new string[previews.Length];
         for (int index = 0; index < files.Locations.Count; index++)
         {
@@ -87,22 +90,68 @@ public partial class SavePanel : ColorRect
                 string recovery = result.RecoveredBackup ? "\nThe current file is unavailable. Loading will use its previous copy." : "";
                 string challenge = campaign.Options.Challenge == CampaignChallenge.NoBorrowing ? " · No Borrowing" : "";
                 tag = result.RecoveredBackup ? "Recovery available" : date;
+                slotStates[index] = result.RecoveredBackup ? "backup" : "ready";
                 descriptions[index] = $"{campaign.Snapshot.Scenario} · {campaign.Snapshot.Country}\n" +
                     $"{campaign.Snapshot.DurationMonths} months · {campaign.Options.Difficulty}{challenge}\n{date}{recovery}";
             }
             catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
             {
                 tag = "Empty";
+                slotStates[index] = "empty";
                 descriptions[index] = "No campaign has been saved here.";
             }
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
             {
                 tag = "Unavailable";
+                slotStates[index] = "unreadable";
                 descriptions[index] = "This save could not be read. Choose another slot or checkpoint.";
             }
             picker.AddItem($"{location.Name} · {tag}");
         }
         picker.Select(Math.Max(0, current));
+    }
+
+    private void ExportDiagnostics()
+    {
+        Reload();
+        var slots = new Godot.Collections.Array<Godot.Collections.Dictionary>();
+        for (int index = 0; index < previews.Length; index++)
+        {
+            var row = new Godot.Collections.Dictionary
+            {
+                ["location"] = files.Locations[index].Name,
+                ["state"] = slotStates[index],
+            };
+            if (previews[index] is { } preview)
+            {
+                var campaign = preview.Save.Campaign;
+                row["scenario"] = campaign.World.ScenarioId;
+                row["rulesVersion"] = campaign.RulesVersion;
+                row["month"] = campaign.Snapshot.Month.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+                row["monthsResolved"] = campaign.Snapshot.MonthsResolved;
+                row["durationMonths"] = campaign.Snapshot.DurationMonths;
+                row["phase"] = preview.Phase?.ToString() ?? "Manual";
+                row["bytes"] = preview.Bytes;
+            }
+            slots.Add(row);
+        }
+        string report = Json.Stringify(new Godot.Collections.Dictionary
+        {
+            ["schemaVersion"] = 1,
+            ["platform"] = OS.GetName(),
+            ["slots"] = slots,
+        }, "  ");
+        const string file = "user://save-diagnostics.json";
+        try
+        {
+            File.WriteAllText(ProjectSettings.GlobalizePath(file), report);
+            DisplayServer.ClipboardSet(report);
+            ReportStatus("Save diagnostics exported to save-diagnostics.json.", refresh: false);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            ReportStatus("Could not export save diagnostics.", refresh: false);
+        }
     }
 
     private void ShowSelection()

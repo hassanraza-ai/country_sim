@@ -5,7 +5,7 @@ namespace Sovereign.Game;
 
 internal enum CheckpointPhase : byte { BeforeTurn = 1, AfterTurn, Handover }
 
-internal sealed record SlotRead(SavedCampaign Save, CheckpointPhase? Phase, bool RecoveredBackup);
+internal sealed record SlotRead(SavedCampaign Save, CheckpointPhase? Phase, bool RecoveredBackup, int Bytes);
 
 internal sealed class SaveSlot(string path, bool automatic = false)
 {
@@ -101,7 +101,7 @@ internal sealed class SaveSlot(string path, bool automatic = false)
             throw new InvalidDataException("The save file changed while it was being read.");
 
         if (!automatic)
-            return new SlotRead(CampaignSave.Read(contents), null, false);
+            return new SlotRead(CampaignSave.Read(contents), null, false, contents.Length);
 
         ReadOnlySpan<byte> bytes = contents;
         if (bytes.Length <= CheckpointOverhead || !bytes[..CheckpointMagic.Length].SequenceEqual(CheckpointMagic))
@@ -119,6 +119,6 @@ internal sealed class SaveSlot(string path, bool automatic = false)
             phase == CheckpointPhase.Handover && save.Campaign.World.Government is null)
             throw new InvalidDataException("The automatic checkpoint does not match its phase.");
 
-        return new SlotRead(save, phase, false);
+        return new SlotRead(save, phase, false, contents.Length);
     }
 }
