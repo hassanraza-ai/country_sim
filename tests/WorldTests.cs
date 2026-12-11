@@ -188,6 +188,7 @@ public sealed class WorldTests
                 player with { Systems = player.Systems! with { Conflict = version < 7 ? null : player.Systems.Conflict } }),
             Events = null,
             Diplomacy = null,
+            Governance = null,
         };
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         var buffer = new ArrayBufferWriter<byte>();
