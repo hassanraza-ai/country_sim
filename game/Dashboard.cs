@@ -679,6 +679,11 @@ public partial class Dashboard : Control
             if (economy.Wages is { } pay)
                 economyDetails.Text += $"\n\nNominal wage index {pay.NominalIndex:F2} · Real wage index {pay.RealIndex:F2}" +
                     $"\nPurchasing power this month {pay.RealGrowth:+0.00%;-0.00%;0.00%}";
+            var wageIncome = campaign.DescribeHouseholdWages();
+            if (!wageIncome.IsEmpty)
+                economyDetails.Text += "\n\nReal wage income by household group · Opening = 100\n" + string.Join("\n",
+                    wageIncome.Select(group => $"{group.Group}  " + (group.RealIncomeIndex is { } income
+                        ? $"{income:F2}" : "No wage income in this model")));
         }
         var upcomingSeason = calendar.IsComplete ? [] : campaign.GetSeasonalAdjustments(calendar.Month);
         seasonalOutlook.Visible = economy is not null && upcomingSeason.Length > 0;

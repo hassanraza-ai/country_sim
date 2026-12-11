@@ -196,6 +196,8 @@ w_t = w_{t-1} * (1 + π_expected + productivityGrowth + Phillips(unemploymentGap
 
 The Green Transition adjusts sector wages using last month’s inflation and hiring relative to each sector’s opening level. Pay can rise by at most 1.5% or fall by at most 0.3% per month. Opening employment shares weight the national wage index. Real wages divide that index by consumer prices, and the resulting change contributes to household demand the next month. [Wage balance values](../data/balance/wages-v1.json)
 
+The Nation screen also shows real wage income by household group, indexed to each group’s opening wage income. The calculation allocates all sector payroll using fixed shares, then adjusts for consumer prices. This measure covers employment income. Pensions, business profits, and other income sources are outside this calculation. [Household allocation values](../data/balance/household-wages-v1.json)
+
 ### 4.4 NAIRU
 - Estimated per country from institutions, demographics, and history.
 - Rises with long-term unemployment, informality, and mismatch.

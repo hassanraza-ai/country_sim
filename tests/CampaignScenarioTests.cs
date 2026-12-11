@@ -408,6 +408,26 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionAllocatesEverySectorsRealWageFundAcrossHouseholds()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        Assert.Empty(campaign.DescribeHouseholdWages());
+        campaign.EndMonth(baseline);
+        var economy = campaign.EconomySnapshot!;
+        var groups = campaign.DescribeHouseholdWages();
+        double payroll = economy.Sectors.Sum(sector => sector.JobsThousands * sector.NominalWageIndex!.Value / 100);
+        Assert.Equal(6, groups.Length);
+        Assert.Equal(payroll, groups.Sum(group => group.NominalWageFund), 6);
+        Assert.Equal(payroll / economy.ConsumerPriceIndex * 100, groups.Sum(group => group.RealWageFund), 6);
+        Assert.Null(groups.Single(group => group.Group == "Retired households").RealIncomeIndex);
+        Assert.NotEqual(groups.First().RealIncomeIndex, groups[1].RealIncomeIndex);
+        var reopened = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
+        Assert.Equal(groups.ToArray(), reopened.Campaign.DescribeHouseholdWages().ToArray());
+    }
+
+    [Fact]
     public void GreenTransitionRepairsLeaveCapacityThatCarriesOverAndWearsDown()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

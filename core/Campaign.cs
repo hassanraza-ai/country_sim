@@ -253,6 +253,8 @@ public sealed class Campaign
     private CapacityInvestment? InvestmentModel =>
         RulesVersion >= CapacityInvestmentRulesVersion && UsesIndustrialInputs ? CapacityInvestment.V1 : null;
     private LaborRules? LaborModel => RulesVersion >= LaborParticipationRulesVersion && UsesIndustrialInputs ? LaborRules.V1 : null;
+    public ImmutableArray<HouseholdWageIncome> DescribeHouseholdWages() =>
+        EconomySnapshot is { Wages: not null } economy ? HouseholdWageRules.V1.Describe(scenario, economy) : [];
     private bool UsesIndustrialImports => RulesVersion >= IndustrialImportsRulesVersion && UsesIndustrialInputs;
 
     public double PreviewCapacityInvestment(PolicyDefinition program)
