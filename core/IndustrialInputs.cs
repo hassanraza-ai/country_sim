@@ -17,7 +17,8 @@ internal sealed record IndustrialInputs(int Version, IndustrialStock[] Stocks, I
     public static IndustrialInputs V1 { get; } = Load();
 
     public (decimal Output, IndustrialInventory Inventory)[] Settle(
-        EconomySnapshot previous, double[] plans, double employmentShare, TradeMonth? trade = null, decimal importsShare = 0)
+        EconomySnapshot previous, double[] plans, double employmentShare, TradeMonth? trade = null, decimal importsShare = 0,
+        decimal fuelImportReserveShare = 0)
     {
         var stockBySector = Stocks.ToDictionary(stock => stock.SectorId, StringComparer.Ordinal);
         var sectors = previous.Sectors.Select((sector, index) => new ProductionSector(
@@ -32,7 +33,9 @@ internal sealed record IndustrialInputs(int Version, IndustrialStock[] Stocks, I
             {
                 var sector = sectors[index];
                 decimal required = requirements[sector.Id].Sum(input => planned[input.ConsumerId] * input.UnitsPerOutput);
-                imports[index] = trade.ImportIndustrialStock(sector.Id, required - sector.InputStock, importsShare);
+                decimal stockShare = sector.Id == GreenTransitionRules.Extraction
+                    ? importsShare * (1 - fuelImportReserveShare) : importsShare;
+                imports[index] = trade.ImportIndustrialStock(sector.Id, required - sector.InputStock, stockShare);
             }
         }
         var settled = IntermediateProduction.Settle(sectors.Select((sector, index) =>

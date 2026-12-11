@@ -35,6 +35,8 @@ Electricity = generated from coal, gas, oil, nuclear, hydro, wind, solar, biomas
 | Biomass | Low | Medium | High | Land competition |
 | Geothermal | Medium | Very low | High | Location-specific |
 
+In The Green Transition, available wind supplies the grid first. Thermal plants meet the remaining requirement within their generation capacity, available fuel, and the grid’s monthly limit. Wind availability varies by month. Extraction sets aside fuel for the following month. Power plants can buy up to the unused portion of the industrial import allowance, one fifth of which is reserved for fuel. Fuel shortages reduce domestic utility output, which can increase utility imports or put upward pressure on prices. [Power balance values](../data/balance/power-generation-v1.json)
+
 ### 2.3 Energy demand
 - Grows with income, population, industrialization, urbanization.
 - Efficiency reduces intensity.

@@ -13,7 +13,7 @@ public sealed record PowerGeneration(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record PowerRules(
     int Version, double WindCapacity, double ThermalCapacity, double[] WindAvailability,
-    decimal OpeningFuel, decimal FuelPerThermalUnit, decimal ExtractionFuelShare)
+    decimal OpeningFuel, decimal FuelPerThermalUnit, decimal ExtractionFuelShare, decimal FuelImportReserveShare)
 {
     public static PowerRules V1 { get; } = Load();
 
@@ -43,7 +43,8 @@ internal sealed record PowerRules(
             !double.IsFinite(rules.ThermalCapacity) || rules.ThermalCapacity <= 0 ||
             rules.WindAvailability is not { Length: 12 } ||
             rules.WindAvailability.Any(value => !double.IsFinite(value) || value is <= 0 or > 1) ||
-            rules.OpeningFuel <= 0 || rules.FuelPerThermalUnit <= 0 || rules.ExtractionFuelShare is <= 0 or >= 1)
+            rules.OpeningFuel <= 0 || rules.FuelPerThermalUnit <= 0 || rules.ExtractionFuelShare is <= 0 or >= 1 ||
+            rules.FuelImportReserveShare is <= 0 or >= 1)
             throw new InvalidDataException("The power generation balance values are invalid.");
         return rules;
     }

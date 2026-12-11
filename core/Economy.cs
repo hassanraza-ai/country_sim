@@ -127,7 +127,8 @@ internal static class Economy
         var labor = laborRules?.Settle(definition, previous, program);
         double availableLabor = (labor?.LaborForceThousands ?? definition.LaborForceThousands) * (1 - definition.StructuralUnemployment);
         double employmentShare = laborNeeded <= availableLabor ? 1 : availableLabor / laborNeeded;
-        var industrial = industrialInputs?.Settle(previous, capacityLimitedOutput, employmentShare, trade, industrialImportShare);
+        var industrial = industrialInputs?.Settle(previous, capacityLimitedOutput, employmentShare, trade, industrialImportShare,
+            powerRules?.FuelImportReserveShare ?? 0);
         PowerGeneration? power = null;
         decimal fuelReserved = 0;
         if (powerRules is not null && industrial is not null)
