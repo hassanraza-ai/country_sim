@@ -23,6 +23,7 @@ public enum MetricId
     LoanToDepositRatio,
     NominalWages,
     RealWages,
+    CoreInflation,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -69,7 +70,11 @@ internal static class CampaignMetrics
 
         var readings = ImmutableArray.CreateBuilder<MetricReading>(10);
         if (current.Economy is { } economy)
+        {
             AddEconomy(readings, scenario.Economy, economy, previous, report is not null);
+            if (economy.CorePrices is { } prices && previous?.Economy is { } priorEconomy)
+                AddCoreInflation(readings, scenario.Economy, economy, prices, priorEconomy);
+        }
         else
         {
             ImmutableArray<MetricContributor> contributions = previous is null ? [] : demandDrivers.Select(driver =>
@@ -122,6 +127,26 @@ internal static class CampaignMetrics
             };
         }
         return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
+    }
+
+    private static void AddCoreInflation(
+        ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition, EconomySnapshot current,
+        CorePriceReport prices, EconomySnapshot previous)
+    {
+        double openingIndex = previous.CorePrices?.Index ?? 100;
+        double totalWeight = definition.Sectors.Where(sector => Economy.InCoreBasket(sector.Id)).Sum(sector => sector.ConsumerWeight);
+        var contributors = ImmutableArray.CreateBuilder<MetricContributor>();
+        for (int index = 0; index < current.Sectors.Length; index++)
+        {
+            var sector = current.Sectors[index];
+            if (Economy.InCoreBasket(sector.Id))
+            {
+                double change = sector.PriceIndex - previous.Sectors[index].PriceIndex;
+                contributors.Add(new(sector.Name, change * definition.Sectors[index].ConsumerWeight / totalWeight / openingIndex * 100));
+            }
+        }
+        readings.Add(new(MetricId.CoreInflation, prices.MonthlyInflation * 100, previous.CorePrices?.MonthlyInflation * 100,
+            contributors.ToImmutable(), ExplainsLevel: true));
     }
 
     private static void AddWages(ImmutableArray<MetricReading>.Builder readings, EconomySnapshot current, EconomySnapshot? previous)

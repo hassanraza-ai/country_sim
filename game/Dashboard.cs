@@ -658,7 +658,7 @@ public partial class Dashboard : Control
                 Employment  {economy.EmploymentThousands:F1} thousand
                 Unemployment  {economy.UnemploymentRate:P1}
                 Consumer price index  {economy.ConsumerPriceIndex:F2}
-                Monthly inflation  {economy.MonthlyInflation:P2}
+                Monthly inflation  {economy.MonthlyInflation:P2}{(economy.CorePrices is { } core ? $"\nCore inflation  {core.MonthlyInflation:0.00%}" : "")}
                 Unmet domestic demand  {(systems.Trade?.UnmetDomesticDemand ?? economy.TotalDemand - economy.Output):F2}
 
                 Sector output / capacity

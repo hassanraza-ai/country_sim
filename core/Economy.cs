@@ -47,7 +47,10 @@ public sealed record EconomySnapshot(
     double UnemploymentRate,
     double ConsumerPriceIndex,
     double MonthlyInflation,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WageReport? Wages = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WageReport? Wages = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CorePriceReport? CorePrices = null);
+
+public sealed record CorePriceReport(double Index, double MonthlyInflation);
 
 public sealed record SeasonalAdjustment(int Month, string SectorId, double CapacityChange = 0, double DemandChange = 0);
 
@@ -146,13 +149,27 @@ internal static class Economy
         if (wageRules is null)
             return economy;
 
+        double coreWeight = 0, corePrices = 0;
+        for (int index = 0; index < sectors.Length; index++)
+        {
+            if (!InCoreBasket(sectors[index].Id))
+                continue;
+            double weight = definition.Sectors[index].ConsumerWeight;
+            corePrices += sectors[index].PriceIndex * weight;
+            coreWeight += weight;
+        }
+        double coreIndex = Round(corePrices / coreWeight);
+        var core = new CorePriceReport(coreIndex, Round(coreIndex / (previous.CorePrices?.Index ?? 100) - 1));
+
         // Hold the sector weights fixed so a shift in jobs cannot masquerade as a pay rise.
         double openingJobs = definition.Sectors.Sum(sector => sector.OpeningJobsThousands);
         double nominal = Round(sectors.Select((sector, index) =>
             sector.NominalWageIndex!.Value * definition.Sectors[index].OpeningJobsThousands).Sum() / openingJobs);
         double real = Round(nominal / economy.ConsumerPriceIndex * 100);
-        return economy with { Wages = new(nominal, real, Round(real / (previous.Wages?.RealIndex ?? 100) - 1)) };
+        return economy with { Wages = new(nominal, real, Round(real / (previous.Wages?.RealIndex ?? 100) - 1)), CorePrices = core };
     }
+
+    internal static bool InCoreBasket(string sectorId) => sectorId is not ("AGR" or "UTL");
 
     private static EconomySnapshot Summarize(
         EconomyDefinition definition, SectorSnapshot[] sectors, double previousPriceIndex)

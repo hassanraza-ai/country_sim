@@ -907,12 +907,13 @@ public sealed class Campaign
                 throw new InvalidDataException("The saved industrial production has an invalid decision.", error);
             }
             if (!savedEconomy.Sectors.SequenceEqual(reconstructed.Sectors) || savedEconomy.Wages != reconstructed.Wages ||
+                savedEconomy.CorePrices != reconstructed.CorePrices ||
                 lastReport.WageDemandEffect != (WageModel?.DemandFromWages(opening.Economy?.Wages) ?? 0))
                 throw new InvalidDataException("The saved industrial production does not match the settled inputs.");
             return replay.MetricHistory;
         }
         if (savedEconomy.Sectors.Any(sector => sector.Inventory is not null || sector.NominalWageIndex is not null) ||
-            savedEconomy.Wages is not null || lastReport.WageDemandEffect != 0)
+            savedEconomy.Wages is not null || savedEconomy.CorePrices is not null || lastReport.WageDemandEffect != 0)
             throw new InvalidDataException("The saved campaign does not support these production and wage rules.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(

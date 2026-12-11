@@ -342,6 +342,10 @@ public sealed class CampaignScenarioTests
         Assert.Equal(january.RealIndex, realWages.Value);
         Assert.Equal(MetricConfidence.Reconciled, realWages.Provenance.Confidence);
         Assert.Contains(realWages.Contributors, contributor => contributor.Name == "Consumer prices" && contributor.Amount != 0);
+        var core = campaign.MetricHistory[^1].Find(MetricId.CoreInflation)!;
+        Assert.Equal(first.Economy.CorePrices!.MonthlyInflation * 100, core.Value);
+        Assert.Equal(MetricConfidence.Reconciled, core.Provenance.Confidence);
+        Assert.DoesNotContain(core.Contributors, contributor => contributor.Name is "Agriculture" or "Utilities");
         Assert.Equal(0, first.LastReport!.WageDemandEffect);
 
         var reopened = CampaignSave.Read(CampaignSave.Write(campaign, baseline));

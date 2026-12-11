@@ -31,6 +31,7 @@ public partial class MetricPanel : ScrollContainer
         (MetricId.LoanToDepositRatio, "Loans to deposits", "Percent", "Loans divided by deposits. Banks restrict lending when they reach the funding limit."),
         (MetricId.NominalWages, "Nominal wages", "Wage index", "Sector pay adjusts gradually to prior inflation and hiring. Opening job shares determine the national index."),
         (MetricId.RealWages, "Real wages", "Wage index", "Nominal wages adjusted for consumer prices. Changes in purchasing power influence demand the following month."),
+        (MetricId.CoreInflation, "Core inflation", "Percent", "Monthly price change in the consumer basket excluding agriculture and food, and utilities."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -79,7 +80,8 @@ public partial class MetricPanel : ScrollContainer
                 MetricId.Inflation => MetricId.ConsumerPrices,
                 _ => metric.Id,
             };
-            var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate ? history[^1] : history[0];
+            var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate or MetricId.CoreInflation
+                ? history[^1] : history[0];
             if (availability.Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);
         }
@@ -134,7 +136,7 @@ public partial class MetricPanel : ScrollContainer
         var (month, reading) = series[index];
         bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval
             or MetricId.DomesticUtilityCoverage or MetricId.NonExtractionOutputGrowth or MetricId.AnnualDebtInterestRate
-            or MetricId.LoanToDepositRatio;
+            or MetricId.LoanToDepositRatio or MetricId.CoreInflation;
         string changeUnit = percent ? " pp" : "";
         value.Text = percent ? $"{reading.Value:F2}%" : $"{reading.Value:N2}";
         change.Text = reading.PreviousValue is { } previous
