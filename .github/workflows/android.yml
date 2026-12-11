@@ -43,7 +43,7 @@ jobs:
       OFFLINE_SESSION: ${{ inputs.offline_session && '1' || '0' }}
       DEVICE_MATRIX: ${{ inputs.device_matrix && '1' || '0' }}
       ARM64_APK: ${{ (inputs.device_matrix || inputs.arm64_playtest) && !inputs.offline_session && '1' || '0' }}
-      EMULATOR_GPU: ${{ inputs.device_matrix && !inputs.offline_session && 'swiftshader' || inputs.arm64_playtest && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
+      EMULATOR_GPU: ${{ inputs.arm64_playtest && !inputs.device_matrix && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
     steps:
       - uses: actions/checkout@v4
       - name: Isolate Godot settings and data
