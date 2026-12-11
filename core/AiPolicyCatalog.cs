@@ -7,7 +7,9 @@ public enum AiPolicyPriority { Balanced, Growth, Debt, Prices }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record AiPolicyProfile(
-    AiPolicyPriority Priority, double InflationThresholdMultiplier, double DebtThresholdMultiplier)
+    [property: JsonRequired] AiPolicyPriority Priority,
+    [property: JsonRequired] double InflationThresholdMultiplier,
+    [property: JsonRequired] double DebtThresholdMultiplier)
 {
     public static AiPolicyProfile Balanced { get; } = new(AiPolicyPriority.Balanced, 1, 1);
 
@@ -38,6 +40,7 @@ internal sealed class AiPolicyCatalog
         var ids = Scenario.HarborRecovery.World.Countries.Concat(Scenario.HarborRecovery.World.AdditionalCountries)
             .Where(country => country.OpeningAiEconomy is not null).Select(country => country.Id).Order();
         if (data.Version != 1 || data.Profiles is null || data.CountryPriorities is null ||
+            data.Profiles.Any(profile => profile is null) ||
             !data.Profiles.Select(profile => profile.Priority).Order().SequenceEqual(Enum.GetValues<AiPolicyPriority>()) ||
             data.Profiles.Any(profile => !ValidMultiplier(profile.InflationThresholdMultiplier) ||
                 !ValidMultiplier(profile.DebtThresholdMultiplier)) ||
