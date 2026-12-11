@@ -197,11 +197,13 @@ public partial class Dashboard : Control
         mapMode.AddItem("Political map", (int)ProvinceMapMode.Political);
         mapMode.AddItem("Population map", (int)ProvinceMapMode.Population);
         mapMode.AddItem("Terrain map", (int)ProvinceMapMode.Terrain);
+        mapMode.AddItem("Resource map", (int)ProvinceMapMode.Resources);
         mapMode.Select(0);
         mapMode.ItemSelected += _ =>
         {
             provinceMap.SetMode((ProvinceMapMode)mapMode.GetSelectedId());
             mapLegend.Text = provinceMap.DescribeMode();
+            ShowProvince();
         };
         provinceMap.ProvinceSelected += SelectProvince;
         GetNode<Button>("%BudgetPolicies").Pressed += () => screens.CurrentTab = 3;
@@ -704,6 +706,7 @@ public partial class Dashboard : Control
         }
         var upcomingSeason = calendar.IsComplete ? [] : campaign.GetSeasonalAdjustments(calendar.Month);
         var drought = campaign.ForecastDrought();
+        provinceMap.SetWaterWarning(drought.FirstOrDefault(month => month.DryShortfall > 0)?.Month);
         seasonalOutlook.Visible = economy is not null && (upcomingSeason.Length > 0 || !drought.IsEmpty);
         if (seasonalOutlook.Visible && economy is not null)
         {
@@ -1347,9 +1350,9 @@ public partial class Dashboard : Control
             var provinces = snapshot.Provinces.Where(province => province.CountryId == snapshot.PlayerCountryId).ToArray();
             provinceMap.SetProvinces(provinces);
             PopulatePicker(provincePicker, provinces.Select(province => (province.Id.Value, province.Name)));
-            mapLegend.Text = provinceMap.DescribeMode();
-            ShowProvince();
         }
+        mapLegend.Text = provinceMap.DescribeMode();
+        ShowProvince();
         var countries = snapshot.Countries.Select(country => (country.Id.Value, country.Name));
         if (previous is null || !countries.SequenceEqual(previous.Countries.Select(country => (country.Id.Value, country.Name))))
             PopulatePicker(countryPicker, countries);
@@ -1371,6 +1374,9 @@ public partial class Dashboard : Control
         var province = campaign.World.GetProvince(new ProvinceId(provincePicker.GetSelectedId()));
         provinceMap.SelectProvince(province.Id.Value);
         provinceDetails.Text = $"{province.Name} · {provinceMap.TerrainName(province.Id.Value)} · Population {province.Population:N0}";
+        string resources = provinceMap.DescribeResource(province.Id.Value);
+        if (resources.Length > 0)
+            provinceDetails.Text += $"\n{resources}";
     }
 
     private void SelectProvince(int provinceId)
@@ -1540,8 +1546,11 @@ public partial class Dashboard : Control
         string weather = water.Anomaly is { } anomaly
             ? $"{DescribeRainfall(anomaly.Multiplier)} ({anomaly.Multiplier:P0} of seasonal recharge)"
             : "";
+        string conservation = water.ConservationNextMonth > 0
+            ? $"\nInstalled meters reduce water per unit by {water.ConservationNextMonth:P1} next month"
+            : "";
         return $"Agricultural water · Reservoir {water.ClosingStock:F2} units · Recharged {water.Recharge:F2}{weather}" +
-            $" · Used {water.Used:F2}{shortage}";
+            $" · Used {water.Used:F2}{shortage}{conservation}";
     }
 
     private string DescribeInventory(IndustrialInventory? inventory)

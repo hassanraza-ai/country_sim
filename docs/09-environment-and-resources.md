@@ -145,6 +145,8 @@ The Green Transition tracks a shared agricultural reservoir. Seasonal rainfall r
 
 The reservoir chart in Why? traces changes from the opening stock through each settled month. It attributes the stock to recharge, weather anomalies, spill, and farm withdrawals.
 
+Water meter replacement also lowers the water required per unit of farm output in future months. Installed savings wear down gradually, and repeat investment can add capacity up to the balance limit. The drought outlook accounts for those installed savings. [Water efficiency balance values](../data/balance/water-efficiency-v1.json)
+
 ## 6. Climate
 
 ### 6.1 Emissions
@@ -182,7 +184,7 @@ Simplified:
 - Crop varieties, irrigation.
 - Early warning, insurance.
 
-The Green Transition's drought outlook projects the next three months under wetter and drier recharge assumptions. It keeps current food demand and standard water use fixed, shows the expected reservoir range and any unmet water, and stops at the campaign handover. [Drought outlook balance values](../data/balance/drought-outlook-v1.json)
+The Green Transition's drought outlook projects the next three months under wetter and drier recharge assumptions. It holds current farm demand constant, projects withdrawals at the installed efficiency, and stops at the campaign handover. [Drought outlook balance values](../data/balance/drought-outlook-v1.json)
 - Managed retreat.
 - Costs rise with warming.
 
@@ -278,7 +280,7 @@ risk = hazard * exposure * vulnerability
 - **Food:** production, imports, stocks, prices, security.
 - **Climate:** projections, impacts, adaptation, mitigation.
 - **Disasters:** risk map, preparedness, response.
-- **Map modes:** resources, energy infrastructure, climate risk, water, forests.
+- **Map modes:** resources, energy infrastructure, climate risk, water, forests. The Resource map marks cropland, the quarry, and ports in Lydora. When the national outlook shows a possible farm water shortage, cropland highlights the warning and the legend names the month.
 
 ## 12. Balance Targets
 

@@ -75,3 +75,5 @@ Version 42 records the opening air pollution stock, dispersion, emissions source
 Version 43 records cultivable land, conversion for construction, marketable yield, and the resulting farm output limit. Replay checks the saved land balance against the preceding month’s construction and the settled farm constraints. Earlier versions retain their original land rules.
 
 Version 44 tracks rainfall anomalies on the settled water report. Replay checks the scripted dry spell and recovery against the campaign calendar and verifies the resulting reservoir balance. Earlier versions continue with normal seasonal recharge.
+
+Version 45 records installed water conservation available in the following month. Replay checks the savings against the funded program and wear, and retains byte-stable resumed saves. Earlier versions apply meter replacement to the current month only.

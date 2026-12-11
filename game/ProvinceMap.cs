@@ -10,7 +10,11 @@ public enum ProvinceMapMode
     Political,
     Population,
     Terrain,
+    Resources,
 }
+
+[JsonConverter(typeof(JsonStringEnumConverter<ProvinceResource>))]
+internal enum ProvinceResource { None, Cropland, Quarry, Port }
 
 public partial class ProvinceMap : Control
 {
@@ -26,6 +30,7 @@ public partial class ProvinceMap : Control
     private readonly Dictionary<int, ProvinceSnapshot> provinces = [];
     private MapShape[] shapes = [];
     private ProvinceMapMode mode;
+    private DateOnly? waterWarning;
     private int selectedId;
     private int minPopulation;
     private int maxPopulation;
@@ -46,7 +51,7 @@ public partial class ProvinceMap : Control
         {
             var vertices = province.Points.Select(point => new Vector2(point[0], point[1])).ToArray();
             var center = vertices.Aggregate(Vector2.Zero, (sum, point) => sum + point) / vertices.Length;
-            return new MapShape(province.Id, province.Label, province.Terrain, vertices, center);
+            return new MapShape(province.Id, province.Label, province.Terrain, province.Resource, vertices, center);
         }).ToArray();
         Resized += () =>
         {
@@ -78,6 +83,15 @@ public partial class ProvinceMap : Control
         QueueRedraw();
     }
 
+    public void SetWaterWarning(DateOnly? month)
+    {
+        if (waterWarning == month)
+            return;
+        waterWarning = month;
+        if (mode == ProvinceMapMode.Resources)
+            QueueRedraw();
+    }
+
     public void SelectProvince(int id)
     {
         selectedId = id;
@@ -86,10 +100,27 @@ public partial class ProvinceMap : Control
 
     public string TerrainName(int id) => shapes.Single(shape => shape.Id == id).Terrain;
 
+    public string DescribeResource(int id)
+    {
+        if (mode != ProvinceMapMode.Resources)
+            return "";
+        return shapes.Single(shape => shape.Id == id).Resource switch
+        {
+            ProvinceResource.Cropland => waterWarning is { } month
+                ? $"Cropland · Lydora’s farm water supply may fall short in {month:MMMM}"
+                : "Cropland",
+            ProvinceResource.Quarry => "Quarry",
+            ProvinceResource.Port => "Port facilities",
+            _ => "No resource site shown",
+        };
+    }
+
     public string DescribeMode() => mode switch
     {
         ProvinceMapMode.Population => $"Population · {minPopulation:N0} light to {maxPopulation:N0} dark",
         ProvinceMapMode.Terrain => "Terrain · Coast teal, plains green, highlands ochre",
+        ProvinceMapMode.Resources => "Resources · Cropland green, quarry ochre, ports blue" +
+            (waterWarning is { } month ? $"\nAmber cropland · National water shortage possible in {month:MMMM}" : ""),
         _ => "Political · Lydora’s provincial boundaries",
     };
 
@@ -276,13 +307,22 @@ public partial class ProvinceMap : Control
             "Highlands" => new Color("#78634b"),
             _ => new Color("#536b4d"),
         },
+        ProvinceMapMode.Resources => shape.Resource switch
+        {
+            ProvinceResource.Cropland when waterWarning is not null => new Color("#bc8845"),
+            ProvinceResource.Cropland => new Color("#4c8359"),
+            ProvinceResource.Quarry => new Color("#8e6747"),
+            ProvinceResource.Port => new Color("#356f8e"),
+            _ => new Color("#415452"),
+        },
         _ => new Color("#3f665e"),
     };
 
-    private sealed record MapShape(int Id, string Label, string Terrain, Vector2[] Vertices, Vector2 Center);
+    private sealed record MapShape(int Id, string Label, string Terrain, ProvinceResource Resource, Vector2[] Vertices, Vector2 Center);
 }
 
-internal sealed record ProvinceGeometry(int Id, string Label, string Terrain, float[][] Points);
+internal sealed record ProvinceGeometry(int Id, string Label, string Terrain, float[][] Points,
+    ProvinceResource Resource = ProvinceResource.None);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ProvinceGeometry[]))]
