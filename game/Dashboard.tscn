@@ -113,6 +113,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="MapMode" type="OptionButton" parent="Margin/Shell/Screens/Map/Padding/Content/MapControls"]
+accessibility_name = "Province map mode"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -120,6 +121,7 @@ size_flags_horizontal = 3
 fit_to_longest_item = false
 
 [node name="ProvincePicker" type="OptionButton" parent="Margin/Shell/Screens/Map/Padding/Content/MapControls"]
+accessibility_name = "Province to inspect"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -252,6 +254,7 @@ layout_mode = 2
 text = "Country dossier"
 
 [node name="CountryPicker" type="OptionButton" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+accessibility_name = "Country to inspect"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
@@ -418,6 +421,7 @@ layout_mode = 2
 text = "One-month program"
 
 [node name="ProgramPicker" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel"]
+accessibility_name = "Government program"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -436,6 +440,7 @@ visible = false
 layout_mode = 2
 
 [node name="ScheduleMonth" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content/ProgramPanel/ProgramSchedule"]
+accessibility_name = "Month to schedule the program"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -464,6 +469,7 @@ layout_mode = 2
 text = "Income tax policy for this month"
 
 [node name="TaxPolicy" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+accessibility_name = "Income tax policy"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -483,6 +489,7 @@ theme_override_font_sizes/font_size = 17
 text = "Import tariff for this month"
 
 [node name="TariffPolicy" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+accessibility_name = "Import tariff policy"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -503,6 +510,7 @@ theme_override_font_sizes/font_size = 17
 text = "West Ridge orders"
 
 [node name="ConflictOrder" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+accessibility_name = "West Ridge order"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -515,12 +523,14 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="ConflictBookingDate" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content/ConflictSchedule"]
+accessibility_name = "Date to schedule the West Ridge order"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
 fit_to_longest_item = false
 
 [node name="DatedConflictOrder" type="OptionButton" parent="Margin/Shell/Screens/Policies/Padding/Content/ConflictSchedule"]
+accessibility_name = "West Ridge order to schedule"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -573,6 +583,7 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 17
 
 [node name="EventPicker" type="OptionButton" parent="Margin/Shell/Screens/Inbox/Padding/Content"]
+accessibility_name = "Inbox briefing"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)
@@ -680,6 +691,7 @@ size_flags_horizontal = 3
 autowrap_mode = 2
 
 [node name="EventChoice" type="OptionButton" parent="DecisionOverlay/Center/Card/Content"]
+accessibility_name = "Briefing response"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)

@@ -28,6 +28,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="DiplomaticPartner" type="OptionButton" parent="Padding/Content/PartnerRow"]
+accessibility_name = "Diplomatic partner"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
@@ -48,6 +49,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="DiplomaticAction" type="OptionButton" parent="Padding/Content/Controls"]
+accessibility_name = "Diplomatic action"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
@@ -56,6 +58,7 @@ fit_to_longest_item = false
 text_overrun_behavior = 3
 
 [node name="ProposedAgreement" type="OptionButton" parent="Padding/Content/Controls"]
+accessibility_name = "Proposed agreement"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
@@ -98,6 +101,7 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="DiplomaticMonth" type="OptionButton" parent="Padding/Content/DiplomaticSchedule"]
+accessibility_name = "Month to schedule the diplomatic order"
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 46)

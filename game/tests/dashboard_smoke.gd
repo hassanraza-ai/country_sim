@@ -26,6 +26,8 @@ func _run() -> void:
 
     if not verify_overlay_layout(dashboard.get_node("%Tutorial"), "%TutorialContinue"):
         return
+    if not verify_control_names(dashboard):
+        return
     if not await verify_reading_size(dashboard):
         return
     if not await verify_tutorial(dashboard):
@@ -802,6 +804,16 @@ func verify_diplomatic_booking(dashboard: Control) -> bool:
         fail("The booked visit did not settle in February or clear its commitment for March.")
         return false
     (dashboard.get_node("%Restart") as Button).pressed.emit()
+    return true
+
+
+func verify_control_names(node: Node) -> bool:
+    if (node is OptionButton or node is LineEdit) and node.get("accessibility_name") == "":
+        fail("%s has no accessible control name." % node.name)
+        return false
+    for child in node.get_children():
+        if not verify_control_names(child):
+            return false
     return true
 
 
