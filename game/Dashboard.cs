@@ -663,7 +663,10 @@ public partial class Dashboard : Control
                     string skills = sector.Skills is { } pool
                         ? $"\nQualified workers {pool.QualifiedThousands:F1} thousand" +
                             (pool.ConstrainsOutput ? $" · Skills limit output to {pool.OutputLimit:F2}" : "") : "";
-                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{wages}{investment}{skills}{DescribeInventory(sector.Inventory)}";
+                    string reserves = sector.Reserve is { } reserve
+                        ? $"\nExtractable reserve {reserve.Remaining:F2} units" +
+                            (reserve.ConstrainsOutput ? " · Reserve limits extraction" : "") : "";
+                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{wages}{investment}{skills}{reserves}{DescribeInventory(sector.Inventory)}";
                 }));
             economyDetails.Text = $"""
                 Employment  {economy.EmploymentThousands:F1} thousand

@@ -35,7 +35,8 @@ public sealed record SectorSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IndustrialInventory? Inventory = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? NominalWageIndex = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double NextCapacityBonus = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectorSkills? Skills = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectorSkills? Skills = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ResourceReserve? Reserve = null)
 {
     [JsonIgnore]
     public double MarketOutput => Output - (double)(Inventory?.Added ?? 0);
@@ -70,13 +71,15 @@ internal static class Economy
         TradeMonth? trade, PolicyDefinition? program,
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
-        CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0, SkillRules? skillRules = null)
+        CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0,
+        SkillRules? skillRules = null, ResourceRules? resources = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
         var capacityLimitedOutput = new double[demand.Length];
         var capacity = new double[demand.Length];
         var skills = skillRules is null ? null : new SectorSkills?[demand.Length];
+        var reserves = resources is null ? null : new ResourceReserve?[demand.Length];
         double laborNeeded = 0;
         for (int index = 0; index < demand.Length; index++)
         {
@@ -109,6 +112,12 @@ internal static class Economy
                 if (skillPool is { ConstrainsOutput: true })
                     capacityLimitedOutput[index] = skillPool.OutputLimit;
             }
+            if (reserves is not null && sector.Id == resources!.SectorId)
+            {
+                double reserve = previous.Sectors[index].Reserve?.Remaining ?? resources.OpeningReserve;
+                reserves[index] = new(reserve, 0, reserve < capacityLimitedOutput[index]);
+                capacityLimitedOutput[index] = Math.Min(capacityLimitedOutput[index], reserve);
+            }
             laborNeeded += capacityLimitedOutput[index] * sector.JobsPerUnit;
         }
 
@@ -123,6 +132,7 @@ internal static class Economy
             SectorSnapshot old = previous.Sectors[index];
             double output = industrial is null ? Round(capacityLimitedOutput[index] * employmentShare) : (double)industrial[index].Output;
             var inventory = industrial is null ? null : industrial[index].Inventory;
+            var reserve = reserves?[index];
             double marketOutput = output - (double)(inventory?.Added ?? 0);
             double demandChange = demand[index] / old.Demand - 1;
             double shortage = demand[index] - marketOutput;
@@ -159,6 +169,7 @@ internal static class Economy
                 NominalWageIndex = wageRules?.SettleNominalWage(sector, old, previous.MonthlyInflation),
                 NextCapacityBonus = investment?.BonusNextMonth(old.NextCapacityBonus, project) ?? 0,
                 Skills = skills?[index],
+                Reserve = reserve is null ? null : reserve with { Extracted = output },
             };
         }
 

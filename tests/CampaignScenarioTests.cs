@@ -490,6 +490,38 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionExtractionDepletesReservesAndLimitsLaterOutput()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        double remaining = 68;
+        bool constrained = false;
+        while (!campaign.Snapshot.IsComplete)
+        {
+            var sectors = campaign.AdvanceMonth(baseline).PlayerCountry.Systems!.Economy!.Sectors;
+            var extraction = sectors.Single(sector => sector.Id == "EXT");
+            var reserve = extraction.Reserve!;
+            Assert.Equal(remaining, reserve.Opening);
+            Assert.Equal(extraction.Output, reserve.Extracted);
+            Assert.InRange(reserve.Extracted, 0, remaining);
+            Assert.All(sectors.Where(sector => sector.Id != "EXT"), sector => Assert.Null(sector.Reserve));
+            remaining = reserve.Remaining;
+            constrained |= reserve.ConstrainsOutput;
+        }
+        Assert.True(constrained);
+        Assert.InRange(remaining, 0, 0.0001);
+
+        var saved = CampaignSave.Write(campaign, baseline);
+        var reopened = CampaignSave.Read(saved);
+        Assert.Equal(saved, CampaignSave.Write(reopened.Campaign, reopened.PendingDecision));
+        Assert.Equal(remaining, reopened.Campaign.EconomySnapshot!.Sectors.Single(sector => sector.Id == "EXT").Reserve!.Remaining);
+        var older = new Campaign(2025, Campaign.SectorSkillsRulesVersion, options: options);
+        older.EndMonth(baseline);
+        Assert.All(older.EconomySnapshot!.Sectors, sector => Assert.Null(sector.Reserve));
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);
