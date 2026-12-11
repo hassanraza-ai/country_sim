@@ -100,6 +100,7 @@ public sealed class WorldTests
         reader.ReadArrayHeader();
         reader.ReadString();
         reader.ReadUInt64();
+        reader.Skip(); // Campaign settings.
         reader.Skip(); // Pending decision.
         reader.Skip(); // Resolved decision history.
         int snapshotHeaderOffset = checked((int)reader.Consumed);
