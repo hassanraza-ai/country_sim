@@ -68,6 +68,8 @@ public partial class Dashboard : Control
     private OptionButton provincePicker = null!;
     private OptionButton countryPicker = null!;
     private OptionButton taxPolicy = null!;
+    private Button previewTrade = null!;
+    private Label tradePreview = null!;
     private Control monetaryPolicy = null!;
     private OptionButton monetaryStance = null!;
     private Label monetaryBriefing = null!;
@@ -217,6 +219,11 @@ public partial class Dashboard : Control
         countryPicker.ItemSelected += _ => ShowCountry();
         tariffPolicy = GetNode<OptionButton>("%TariffPolicy");
         taxPolicy = GetNode<OptionButton>("%TaxPolicy");
+        previewTrade = GetNode<Button>("%PreviewTrade");
+        tradePreview = GetNode<Label>("%TradePreview");
+        previewTrade.Pressed += ShowTradePreview;
+        tariffPolicy.ItemSelected += _ => tradePreview.Hide();
+        taxPolicy.ItemSelected += _ => tradePreview.Hide();
         programPanel = GetNode<Control>("%ProgramPanel");
         programPicker = GetNode<OptionButton>("%ProgramPicker");
         programDetails = GetNode<Label>("%ProgramDetails");
@@ -695,6 +702,8 @@ public partial class Dashboard : Control
         RefreshGovernancePreview();
         screens.SetTabHidden(diplomacyTab, snapshot.Diplomacy is null);
         tariffPolicy.Visible = campaign.SupportsTrade;
+        previewTrade.Visible = campaign.SupportsTrade;
+        previewTrade.Disabled = calendar.IsComplete;
         GetNode<Label>("%TariffHeading").Visible = campaign.SupportsTrade;
         GetNode<Label>("%TariffHelp").Visible = campaign.SupportsTrade;
         tariffPolicy.Disabled = calendar.IsComplete;
@@ -763,6 +772,7 @@ public partial class Dashboard : Control
     private void RefreshGovernancePreview()
     {
         spendingPreview.Hide();
+        tradePreview.Hide();
         RefreshAgenda();
         var decision = SelectedDecision();
         var governance = campaign.PreviewGovernance(decision);
@@ -844,6 +854,32 @@ public partial class Dashboard : Control
             spendingPreview.Text = UnavailableDecision;
         }
         spendingPreview.Show();
+    }
+
+    private void ShowTradePreview()
+    {
+        if (!campaign.SupportsTrade || campaign.World.Calendar.IsComplete)
+            return;
+
+        try
+        {
+            var forecast = campaign.ForecastTrade(SelectedDecision());
+            var trade = forecast.Trade;
+            var routes = trade.Flows.ToLookup(flow => flow.SectorId, StringComparer.Ordinal);
+            var supply = forecast.Economy.Sectors.Select(sector => SectorSupplyLine(sector, routes[sector.Id]));
+            tradePreview.Text = $"{campaign.World.Calendar.Month:MMMM} trade forecast before the demand shock\n" +
+                $"Exports {trade.Exports:F2} · Imports {trade.Imports:F2} · Duties {trade.TariffRevenue:F2}\n" +
+                $"Unmet domestic demand {trade.UnmetDomesticDemand:F2} units\n\n" + string.Join("\n", supply);
+        }
+        catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
+        {
+            tradePreview.Text = error.Message;
+        }
+        catch (ArgumentException)
+        {
+            tradePreview.Text = UnavailableDecision;
+        }
+        tradePreview.Show();
     }
 
     private static string DescribeTaxCollection(IncomeTaxCollection? collection) => collection is null ? "" :

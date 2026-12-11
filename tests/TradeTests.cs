@@ -52,6 +52,26 @@ public sealed class TradeTests
     }
 
     [Fact]
+    public void TradeForecastUsesTheBudgetDecisionAndPreservesTheOpeningWorld()
+    {
+        var campaign = new Campaign(2025);
+        var opening = campaign.World;
+        var reduced = new CampaignDecision(TaxPolicy.Relief, TariffPolicy.Reduced);
+        var raised = reduced with { Tariff = TariffPolicy.Raised };
+        for (int turn = 0; turn < 6; turn++)
+            campaign.EndMonth(reduced);
+        var current = campaign.World;
+        var lowDuty = campaign.ForecastTrade(reduced);
+        var highDuty = campaign.ForecastTrade(raised);
+        Assert.Same(current, campaign.World);
+        Assert.NotSame(opening, campaign.World);
+        Assert.Equal(campaign.ForecastBudget(reduced).ImportDuties, lowDuty.Trade.TariffRevenue);
+        Assert.True(lowDuty.Trade.Imports > highDuty.Trade.Imports);
+        Assert.True(lowDuty.Trade.UnmetDomesticDemand < highDuty.Trade.UnmetDomesticDemand);
+        Assert.True(lowDuty.Economy.TotalDemand > 0);
+    }
+
+    [Fact]
     public void SaveRestoresTradeRoutesAndThePendingTariff()
     {
         var campaign = new Campaign(2025);

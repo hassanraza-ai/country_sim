@@ -40,6 +40,8 @@ public sealed record TradeSnapshot(
     public double Balance => Math.Round(Exports - Imports, 6);
 }
 
+public sealed record TradeForecast(TradeSnapshot Trade, EconomySnapshot Economy);
+
 internal sealed class TradeMonth
 {
     private sealed record Offer(

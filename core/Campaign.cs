@@ -646,6 +646,17 @@ public sealed class Campaign
             report.IncomeTaxCollection, report.Financing);
     }
 
+    public TradeForecast ForecastTrade(CampaignDecision decision)
+    {
+        if (!SupportsTrade)
+            throw new InvalidOperationException("This campaign does not support trade.");
+
+        var before = World;
+        var prepared = PrepareDecisions(before, decision);
+        var (_, economy, trade, _) = ResolveDomesticMonth(before, prepared, demandShock: 0);
+        return new(trade!, economy!);
+    }
+
     private DebtFinancing? SettleFinancing(CountrySystems opening, double balance) =>
         RulesVersion >= DebtRestructuringRulesVersion && Options.Scenario == CampaignScenario.DebtTrap
             ? DebtRestructuringRules.V1.Settle(opening.MonthlyOutput, Round(opening.PublicDebt - balance))
