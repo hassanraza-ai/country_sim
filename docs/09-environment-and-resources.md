@@ -218,7 +218,7 @@ The Green Transition tracks local air pollution from fuel-fired generation and m
 ### 8.1 Types
 - Geophysical: earthquake, volcano, tsunami.
 - Meteorological: hurricane, tornado, storm, heatwave, cold wave.
-- Hydrological: flood, drought, landslide. The Green Transition includes a forecast dry spell from May to August and a recovery in September and October. The anomaly changes reservoir recharge, which can reduce farm output and leave more food demand to imports. [Dry spell balance values](../data/balance/dry-spell-v1.json)
+- Hydrological: flood, drought, landslide. The Green Transition includes a forecast dry spell from May to August and a recovery in September and October. The anomaly changes reservoir recharge, which can reduce farm output and leave more food demand to imports. The Lydora Herald reports unusual recharge alongside domestic food coverage. [Dry spell balance values](../data/balance/dry-spell-v1.json)
 - Biological: pandemic, crop disease, locusts.
 - Technological: industrial accident, nuclear.
 - Conflict-related.
