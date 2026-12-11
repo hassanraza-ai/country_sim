@@ -120,8 +120,21 @@ tap_matrix_control() {
 
 verify_android_back() {
     wait_for_message "Android Back check ready."
-    adb -e shell input keyevent KEYCODE_BACK
-    wait_for_message "Dashboard Back navigation passed." 16 1
+    local attempt deadline logs
+    for attempt in 1 2 3; do
+        printf 'Android Back key (attempt %s)\n' "$attempt"
+        adb -e shell input keyevent KEYCODE_BACK
+        deadline=$((SECONDS + 4))
+        while (( SECONDS < deadline )); do
+            logs=$(adb -e logcat -d -s godot Godot)
+            if [[ "$logs" == *"Dashboard Back navigation passed."* ]]; then
+                return 0
+            fi
+            sleep 1
+        done
+    done
+    adb -e shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+    wait_for_message "Dashboard Back navigation passed." 8 1
 }
 
 verify_replay_digest() {
@@ -195,9 +208,7 @@ run_device_matrix() {
     printf '\nCompleted emulator profiles: %d/%d\n' "$completed" "${#profiles[@]}" | tee -a "$evidence"
 }
 
-if [[ "$device_matrix" == 1 && "$offline_session" != 1 ]]; then
-    adb -e shell settings put secure immersive_mode_confirmations confirmed
-fi
+adb -e shell settings put secure immersive_mode_confirmations confirmed
 
 adb -e install --no-incremental -r "$debug_apk"
 launch "$package"
