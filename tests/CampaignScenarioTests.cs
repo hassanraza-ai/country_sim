@@ -338,6 +338,10 @@ public sealed class CampaignScenarioTests
         var january = first.Economy!.Wages!;
         Assert.Equal(100, january.NominalIndex);
         Assert.Equal(january.NominalIndex / first.Economy.ConsumerPriceIndex * 100, january.RealIndex, 6);
+        var realWages = campaign.MetricHistory[^1].Find(MetricId.RealWages)!;
+        Assert.Equal(january.RealIndex, realWages.Value);
+        Assert.Equal(MetricConfidence.Reconciled, realWages.Provenance.Confidence);
+        Assert.Contains(realWages.Contributors, contributor => contributor.Name == "Consumer prices" && contributor.Amount != 0);
         Assert.Equal(0, first.LastReport!.WageDemandEffect);
 
         var reopened = CampaignSave.Read(CampaignSave.Write(campaign, baseline));

@@ -21,6 +21,8 @@ public enum MetricId
     BankDeposits,
     BankLoans,
     LoanToDepositRatio,
+    NominalWages,
+    RealWages,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -80,6 +82,8 @@ internal static class CampaignMetrics
             AddTransitionMetrics(readings, scenario.Economy, transitionEconomy, previous?.Economy);
             if (rulesVersion >= Campaign.BankingRulesVersion)
                 AddBanking(readings, report?.Banking, previous?.LastReport?.Banking);
+            if (rulesVersion >= Campaign.WageRulesVersion)
+                AddWages(readings, transitionEconomy, previous?.Economy);
         }
 
         if (current.Politics is { } politics)
@@ -118,6 +122,25 @@ internal static class CampaignMetrics
             };
         }
         return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
+    }
+
+    private static void AddWages(ImmutableArray<MetricReading>.Builder readings, EconomySnapshot current, EconomySnapshot? previous)
+    {
+        if (current.Wages is not { } wages)
+        {
+            readings.Add(new(MetricId.NominalWages, 100, null, []));
+            readings.Add(new(MetricId.RealWages, 100, null, []));
+            return;
+        }
+
+        double priorNominal = previous?.Wages?.NominalIndex ?? 100;
+        double priorReal = previous?.Wages?.RealIndex ?? 100;
+        double nominalChange = wages.NominalIndex - priorNominal;
+        double purchasingPowerAtPriorPrices = wages.NominalIndex / (previous?.ConsumerPriceIndex ?? 100) * 100;
+        readings.Add(new(MetricId.NominalWages, wages.NominalIndex, priorNominal, [new("Sector pay", nominalChange)]));
+        readings.Add(new(MetricId.RealWages, wages.RealIndex, priorReal,
+            [new("Nominal wages", purchasingPowerAtPriorPrices - priorReal),
+                new("Consumer prices", wages.RealIndex - purchasingPowerAtPriorPrices)]));
     }
 
     private static void AddBanking(ImmutableArray<MetricReading>.Builder readings, BankingReport? current, BankingReport? previous)
