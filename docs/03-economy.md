@@ -375,6 +375,8 @@ reserves_t = reserves_{t-1} + currentAccount + capitalInflows - intervention + a
 ## 8. Financial Sector
 
 ### 8.1 Banks (aggregate)
+The Green Transition now tracks bank equity. Banks retain a share of loan income and write off more loans when opening unemployment or policy rates are high. A 10% equity requirement can limit lending before the deposit funding limit binds. The Budget explains which limit restricts lending and forecasts equity and write-offs. [Bank capital balance values](../data/balance/bank-capital-v1.json)
+
 ```
 assets = loans + securities
 liabilities = deposits + wholesale funding + equity
