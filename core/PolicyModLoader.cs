@@ -52,7 +52,17 @@ public static class PolicyModLoader
         PolicyModDefinition? mod;
         try
         {
-            mod = JsonSerializer.Deserialize(source.Json.Span, ScenarioJsonContext.Default.PolicyModDefinition);
+            using var document = JsonDocument.Parse(source.Json);
+            var definition = document.RootElement;
+            RejectDuplicateFields(definition, "$");
+            if (definition.ValueKind == JsonValueKind.Object &&
+                definition.TryGetProperty("policyOverrides", out var overrides) && overrides.ValueKind == JsonValueKind.Array)
+            {
+                int index = 0;
+                foreach (var policy in overrides.EnumerateArray())
+                    RejectDuplicateFields(policy, $"$.policyOverrides[{index++}]");
+            }
+            mod = definition.Deserialize(ScenarioJsonContext.Default.PolicyModDefinition);
         }
         catch (JsonException error)
         {
@@ -63,4 +73,15 @@ public static class PolicyModLoader
             throw new InvalidDataException($"{source.Name}: A mod needs schema version 1, base content version {SliceContent.Version}, an ID, and overrides.");
         return mod;
     }
+    private static void RejectDuplicateFields(JsonElement element, string path)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+            return;
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var field in element.EnumerateObject())
+            if (!seen.Add(field.Name))
+                throw new JsonException($"Duplicate field '{field.Name}' in {path}.");
+    }
+
 }
