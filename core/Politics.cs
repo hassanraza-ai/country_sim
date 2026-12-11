@@ -49,6 +49,7 @@ internal static class Politics
         double expectedInflation = scenario.Economy.MonthlyPriceTrend * scenario.Economy.PriceAdjustmentSpeed;
         double priceChange = (expectedInflation - after.MonthlyInflation) * 100;
         double budgetBalance = report.BudgetBalance / report.Spending;
+        double restructuringLoss = report.Financing?.ApprovalLoss ?? 0;
         double taxChange = (scenario.DefaultTaxRate - report.TaxRate) * 100;
 
         var groups = new GroupApproval[definition.Groups.Length];
@@ -59,7 +60,7 @@ internal static class Politics
             double prices = Round(priceChange * group.PriceSensitivity);
             double budget = Round(budgetBalance * group.BudgetSensitivity);
             double tax = Round(taxChange * group.TaxSensitivity);
-            double approval = Round(Math.Clamp(previous.Groups[index].Approval + jobs + prices + budget + tax, 0, 100));
+            double approval = Round(Math.Clamp(previous.Groups[index].Approval + jobs + prices + budget + tax - restructuringLoss, 0, 100));
             groups[index] = new GroupApproval(group.Id, group.Name, approval, jobs, prices, budget, tax);
         }
 

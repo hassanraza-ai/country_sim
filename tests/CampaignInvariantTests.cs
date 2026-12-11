@@ -44,7 +44,8 @@ public sealed class CampaignInvariantTests
             Assert.InRange(Math.Abs(systems.Economy.EmploymentThousands - systems.Economy.Sectors.Sum(sector => sector.JobsThousands)), 0, 0.000002);
             Assert.Equal(report.Spending, forecast.Total);
             Assert.Equal(report.BudgetBalance, report.Revenue - report.Spending, 6);
-            Assert.Equal(systems.PublicDebt, before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance, 6);
+            Assert.Equal(systems.PublicDebt,
+                before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance - (report.Financing?.WriteDown ?? 0), 6);
             Assert.Equal(report.TariffRevenue, trade.Flows.Sum(flow => flow.TariffRevenue), 6);
             Assert.Equal(trade.Exports, trade.Flows.Sum(flow => flow.ExportValue), 6);
             Assert.Equal(trade.Imports, trade.Flows.Sum(flow => flow.ImportValue), 6);

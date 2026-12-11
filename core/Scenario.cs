@@ -136,6 +136,7 @@ public sealed record DossierReference(
 [JsonSerializable(typeof(PolicyModDefinition))]
 [JsonSerializable(typeof(DebtTrapRules))]
 [JsonSerializable(typeof(DebtPricingRules))]
+[JsonSerializable(typeof(DebtRestructuringRules))]
 [JsonSerializable(typeof(TaxComplianceRules))]
 [JsonSerializable(typeof(GreenTransitionRules))]
 [JsonSerializable(typeof(AiPolicyCatalogDefinition))]

@@ -162,6 +162,62 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void TheDebtTrapRestructuresWhenItRunsOutOfBorrowingHeadroom()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.DebtTrap);
+        var campaign = new Campaign(2025, options);
+        var earlier = new Campaign(2025, Campaign.TaxComplianceRulesVersion, options: options);
+        var relief = new CampaignDecision(TaxPolicy.Relief);
+        BudgetForecast forecast;
+        CampaignSnapshot before;
+        MonthlyReport report;
+        do
+        {
+            before = campaign.Snapshot;
+            forecast = campaign.ForecastBudget(relief);
+            report = campaign.EndMonth(relief).LastReport!;
+            earlier.EndMonth(relief);
+        } while (report.Financing is { WriteDown: 0 } && !campaign.Snapshot.IsComplete);
+
+        var financing = Assert.IsType<DebtFinancing>(report.Financing);
+        Assert.True(financing.WriteDown > 0);
+        Assert.True(financing.DebtBeforeRestructuring > financing.BorrowingLimit);
+        Assert.Equal(before.MonthlyOutput * 12 * 0.18, financing.BorrowingLimit, 6);
+        Assert.Equal(financing.BorrowingLimit, forecast.Financing!.BorrowingLimit);
+        Assert.Equal(before.MonthlyOutput * 12 * 0.165, campaign.Snapshot.PublicDebt, 6);
+        Assert.Equal(report.BudgetBalance, earlier.Snapshot.LastReport!.BudgetBalance);
+        Assert.Null(earlier.Snapshot.LastReport.Financing);
+        Assert.Equal(financing.DebtBeforeRestructuring, earlier.Snapshot.PublicDebt, 6);
+        Assert.Equal(8, earlier.PoliticsSnapshot!.NationalApproval - campaign.PoliticsSnapshot!.NationalApproval, 5);
+
+        var metrics = campaign.MetricHistory[^1];
+        var debt = metrics.Find(MetricId.PublicDebt)!;
+        var approval = metrics.Find(MetricId.Approval)!;
+        Assert.Equal(MetricConfidence.Reconciled, debt.Provenance.Confidence);
+        Assert.Equal(MetricConfidence.Reconciled, approval.Provenance.Confidence);
+        Assert.Contains(debt.Contributors, contributor =>
+            contributor.Name == "Debt restructuring" && contributor.Amount == -financing.WriteDown);
+        Assert.Contains(approval.Contributors, contributor =>
+            contributor.Name == "Debt restructuring" && contributor.Amount == -8);
+
+        var resumed = CampaignSave.Read(CampaignSave.Write(campaign, relief));
+        Assert.Equal(campaign.Snapshot, resumed.Campaign.Snapshot);
+        Assert.Equal(debt.Value, resumed.Campaign.MetricHistory[^1].Find(MetricId.PublicDebt)!.Value);
+        if (!campaign.Snapshot.IsComplete)
+            Assert.Equal(campaign.EndMonth(relief), resumed.Campaign.EndMonth(resumed.PendingDecision));
+    }
+
+    [Theory]
+    [InlineData(216, 0)]
+    [InlineData(217, 19)]
+    public void RestructuringStartsOnlyAboveTheBorrowingLimit(double debt, double writeDown)
+    {
+        var financing = DebtRestructuringRules.V1.Settle(100, debt);
+        Assert.Equal(216, financing.BorrowingLimit);
+        Assert.Equal(writeDown, financing.WriteDown);
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

@@ -812,8 +812,9 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Annual interest rate  4.80% (4.80% base + 0.00 pp premium)" in budget_preview.text
             and "Premium starts above 14%" in budget_preview.text
             and "Income tax assessed" in budget_preview.text and "Uncollected" in budget_preview.text
+            and "Borrowing limit  216.00" in budget_preview.text and "Headroom" in budget_preview.text
             and "Expected primary balance (before interest)" in budget_preview.text):
-        fail("The Debt Trap forecast omitted its interest, tax assessment, or primary balance.")
+        fail("The Debt Trap forecast omitted its interest, taxes, borrowing limit, or primary balance.")
         return false
     await resolve_turn(dashboard.get_node("%EndMonth"))
     var accounts: Label = dashboard.get_node("%BudgetSummary")
@@ -834,6 +835,21 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("4.80%" in (metrics.get_node("%MetricValue") as Label).text
             and "Base interest rate" in (metrics.get_node("%ContributorNames") as Label).text):
         fail("The Debt Trap interest-rate history did not explain the settled rate.")
+        return false
+    var end_month: Button = dashboard.get_node("%EndMonth")
+    var tax: OptionButton = dashboard.get_node("%TaxPolicy")
+    var restructuring_forecast := false
+    while not end_month.disabled and not "Debt restructuring" in accounts.text:
+        tax.select(tax.get_item_index(0))
+        (dashboard.get_node("%PreviewSpending") as Button).pressed.emit()
+        restructuring_forecast = restructuring_forecast or "Expected restructuring" in budget_preview.text
+        end_month.pressed.emit()
+        var outcome: Array = await Signal(dashboard, &"TurnFinished")
+        if not outcome[0]:
+            fail("The Debt Trap turn did not finish during the restructuring check.")
+            return false
+    if not (restructuring_forecast and "Debt restructuring" in accounts.text and "Approval penalty 8.0 pp" in accounts.text):
+        fail("The Debt Trap did not forecast and report restructuring after repeated tax relief.")
         return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(2))

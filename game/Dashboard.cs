@@ -602,6 +602,8 @@ public partial class Dashboard : Control
         {
             report.Text += $"\nEvents · Spending {eventReport.EventSpending:F2} · Demand {PercentagePoints(eventReport.EventDemandEffect)}";
         }
+        if (systems.LastReport?.Financing is { WriteDown: > 0 } restructuring)
+            report.Text += $"\nDebt restructuring · {restructuring.WriteDown:F2} written down · Approval penalty {restructuring.ApprovalLoss:F1} pp";
         if (systems.LastReport is { PolicyId: > 0 } settledProgram)
         {
             var program = campaign.Policies.Single(item => item.Id == settledProgram.PolicyId);
@@ -707,7 +709,7 @@ public partial class Dashboard : Control
             Total spending  {month.Spending:F2}
 
             Budget balance  {month.BudgetBalance:+0.00;-0.00;0.00}{primaryBalance}
-            Public debt  {systems.PublicDebt:F2}
+            Public debt  {systems.PublicDebt:F2}{DescribeFinancing(month.Financing, forecast: false)}
             """;
     }
 
@@ -782,7 +784,7 @@ public partial class Dashboard : Control
                 Total spending  {spending.Total:F2}
 
                 Expected balance  {forecast.Balance:+0.00;-0.00;0.00}{primaryBalance}
-                Expected public debt  {forecast.PublicDebt:F2}
+                Expected public debt  {forecast.PublicDebt:F2}{DescribeFinancing(forecast.Financing, forecast: true)}
                 Revenue and debt estimates exclude next turn’s demand shock.
                 """;
         }
@@ -800,6 +802,20 @@ public partial class Dashboard : Control
     private static string DescribeTaxCollection(IncomeTaxCollection? collection) => collection is null ? "" :
         $"\nIncome tax assessed  {collection.Assessed:F2} · Collected {collection.Compliance:0.0%} · Uncollected {collection.Uncollected:F2}" +
         "\nCompliance falls with low opening approval and when you select Tax increase.";
+
+    private static string DescribeFinancing(DebtFinancing? financing, bool forecast)
+    {
+        if (financing is null)
+            return "";
+
+        string limit = $"\nBorrowing limit  {financing.BorrowingLimit:F2}";
+        if (financing.WriteDown == 0)
+            return limit + $" · Headroom {financing.BorrowingLimit - financing.DebtBeforeRestructuring:F2}";
+
+        string action = forecast ? "Expected restructuring" : "Debt restructuring";
+        return limit + $"\n{action} · Debt before restructuring {financing.DebtBeforeRestructuring:F2}" +
+            $" · Write-down {financing.WriteDown:F2} · Approval penalty {financing.ApprovalLoss:F1} pp";
+    }
 
     private static string DescribeDebtPricing(DebtInterestQuote? pricing) => pricing is null ? "" :
         $"\nAnnual interest rate  {pricing.AnnualRate:0.00%} ({pricing.AnnualBaseRate:0.00%} base + {pricing.AnnualRiskPremium * 100:F2} pp premium)" +

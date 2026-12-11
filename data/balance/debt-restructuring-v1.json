@@ -1,0 +1,6 @@
+{
+    "version": 1,
+    "limitRatio": 0.18,
+    "targetRatio": 0.165,
+    "approvalLoss": 8.0
+}

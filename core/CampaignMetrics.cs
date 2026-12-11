@@ -71,13 +71,15 @@ internal static class CampaignMetrics
 
         if (current.Politics is { } politics)
             readings.Add(new(MetricId.Approval, politics.NationalApproval, previous?.Politics?.NationalApproval,
-                ApprovalEffects(scenario.Politics, politics, previous?.Politics)));
+                ApprovalEffects(scenario.Politics, politics, previous?.Politics, report?.Financing?.ApprovalLoss ?? 0)));
 
         if (report is not null)
             AddBudget(readings, report, previous?.LastReport);
 
         ImmutableArray<MetricContributor> debtEffects = report is null ? [] :
             [new("Revenue", -report.Revenue), new("Spending", report.Spending)];
+        if (report?.Financing is { WriteDown: > 0 } financing)
+            debtEffects = debtEffects.Add(new("Debt restructuring", -financing.WriteDown));
         readings.Add(new(MetricId.PublicDebt, current.PublicDebt, previous?.PublicDebt, debtEffects));
         bool opening = report is null;
         var recordedMonth = report?.Month ?? month;
@@ -173,7 +175,7 @@ internal static class CampaignMetrics
     }
 
     private static ImmutableArray<MetricContributor> ApprovalEffects(
-        PoliticsDefinition definition, PoliticsSnapshot current, PoliticsSnapshot? previous)
+        PoliticsDefinition definition, PoliticsSnapshot current, PoliticsSnapshot? previous, double restructuringLoss)
     {
         if (previous is null)
             return [];
@@ -189,11 +191,12 @@ internal static class CampaignMetrics
             weightedBudget += group.BudgetEffect * share;
             weightedTax += group.TaxEffect * share;
             weightedLimits += (group.Approval - previous.Groups[index].Approval -
-                group.JobsEffect - group.PricesEffect - group.BudgetEffect - group.TaxEffect) * share;
+                group.JobsEffect - group.PricesEffect - group.BudgetEffect - group.TaxEffect + restructuringLoss) * share;
         }
 
-        return [new("Employment", weightedJobs), new("Prices", weightedPrices),
+        ImmutableArray<MetricContributor> effects = [new("Employment", weightedJobs), new("Prices", weightedPrices),
             new("Budget balance", weightedBudget), new("Income tax policy", weightedTax), new("Approval limits", weightedLimits)];
+        return restructuringLoss == 0 ? effects : effects.Add(new("Debt restructuring", -restructuringLoss));
     }
 
     private static void AddBudget(ImmutableArray<MetricReading>.Builder readings, MonthlyReport current, MonthlyReport? previous)

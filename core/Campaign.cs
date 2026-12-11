@@ -34,7 +34,7 @@ public sealed record CampaignSpending(
 
 public sealed record BudgetForecast(
     CampaignSpending Spending, double IncomeTax, double ImportDuties, double Revenue, double Balance, double PublicDebt,
-    IncomeTaxCollection? IncomeTaxCollection = null)
+    IncomeTaxCollection? IncomeTaxCollection = null, DebtFinancing? Financing = null)
 {
     public double PrimaryBalance => Math.Round(Balance + Spending.DebtService, 6, MidpointRounding.ToEven);
 }
@@ -72,7 +72,9 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     DebtInterestQuote? DebtPricing = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    IncomeTaxCollection? IncomeTaxCollection = null)
+    IncomeTaxCollection? IncomeTaxCollection = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    DebtFinancing? Financing = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double PrimaryBalance => Math.Round(BudgetBalance + DebtService, 6, MidpointRounding.ToEven);
@@ -120,7 +122,8 @@ public sealed class Campaign
     internal const byte DebtServiceRulesVersion = 25;
     internal const byte DebtPricingRulesVersion = 26;
     internal const byte TaxComplianceRulesVersion = 27;
-    internal const byte CurrentRulesVersion = TaxComplianceRulesVersion;
+    internal const byte DebtRestructuringRulesVersion = 28;
+    internal const byte CurrentRulesVersion = DebtRestructuringRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -237,7 +240,8 @@ public sealed class Campaign
     {
         CampaignScenario.GreenTransition => GreenTransitionRules.V1.Description,
         CampaignScenario.DebtTrap => $"Lydora opens with higher public debt and operating costs. The base annual interest rate is " +
-            $"{DebtTrapRules.V1.AnnualInterestRate:0.0%}. Lenders charge a premium when debt exceeds {DebtPricingRules.V1.PremiumThreshold:0%} of annualized output.",
+            $"{DebtTrapRules.V1.AnnualInterestRate:0.0%}. Lenders charge a premium above {DebtPricingRules.V1.PremiumThreshold:0%} of annualized output " +
+            $"and force restructuring above {DebtRestructuringRules.V1.LimitRatio:0%}.",
         _ => null,
     };
     public ImmutableArray<CampaignObjective> Objectives => RulesVersion >= CampaignObjectiveRulesVersion
@@ -601,9 +605,17 @@ public sealed class Campaign
         var prepared = PrepareDecisions(before, decision);
         var (_, _, _, report) = ResolveDomesticMonth(before, prepared, demandShock: 0);
         return new(prepared.Spending, Round(report.Revenue - report.TariffRevenue), report.TariffRevenue,
-            report.Revenue, report.BudgetBalance, Round(before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance),
-            report.IncomeTaxCollection);
+            report.Revenue, report.BudgetBalance, ClosingDebt(before.PlayerCountry.Systems!, report),
+            report.IncomeTaxCollection, report.Financing);
     }
+
+    private DebtFinancing? SettleFinancing(CountrySystems opening, double balance) =>
+        RulesVersion >= DebtRestructuringRulesVersion && Options.Scenario == CampaignScenario.DebtTrap
+            ? DebtRestructuringRules.V1.Settle(opening.MonthlyOutput, Round(opening.PublicDebt - balance))
+            : null;
+
+    private static double ClosingDebt(CountrySystems opening, MonthlyReport report) =>
+        Round(opening.PublicDebt - report.BudgetBalance - (report.Financing?.WriteDown ?? 0));
 
     private IncomeTaxCollection? CollectIncomeTax(double assessed, CountrySystems opening, TaxPolicy policy) =>
         RulesVersion >= TaxComplianceRulesVersion && Options.Scenario == CampaignScenario.DebtTrap
@@ -671,11 +683,12 @@ public sealed class Campaign
         var collection = CollectIncomeTax(assessed, systems, decision.Tax);
         double revenue = Round((collection?.Collected ?? assessed) + tariffRevenue);
         double balance = Round(revenue - spending.Total);
+        var financing = SettleFinancing(systems, balance);
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
             spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial,
-            spending.DebtService, spending.DebtPricing, collection);
+            spending.DebtService, spending.DebtPricing, collection, financing);
         return (output, economy, trade, report);
     }
 
@@ -710,7 +723,7 @@ public sealed class Campaign
         }
         var updatedCountry = country with
         {
-            Systems = new CountrySystems(output, Round(systems.PublicDebt - report.BudgetBalance), report, economy, politics, trade, conflict),
+            Systems = new CountrySystems(output, ClosingDebt(systems, report), report, economy, politics, trade, conflict),
         };
 
         RecordPhase(timings, MonthlyPhase.Politics, ref start);
@@ -817,6 +830,11 @@ public sealed class Campaign
         if (lastReport.IncomeTaxCollection != collection ||
             collection is not null && lastReport.Revenue != Round(collection.Collected + lastReport.TariffRevenue))
             throw new InvalidDataException("The saved income tax collection does not match the resolved tax policy.");
+
+        var financing = SettleFinancing(opening, lastReport.BudgetBalance);
+        if (lastReport.Financing != financing ||
+            financing is not null && restored.PlayerCountry.Systems.PublicDebt != ClosingDebt(opening, lastReport))
+            throw new InvalidDataException("The saved financing result does not match the settled budget.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
