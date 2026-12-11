@@ -40,6 +40,10 @@ public partial class MetricPanel : ScrollContainer
             "Share of domestic food demand supplied by local farms and market imports."),
         (MetricId.AgriculturalReservoir, "Agricultural reservoir", "Scenario units",
             "Seasonal recharge and rainfall anomalies change the water available. Spill and farm withdrawals reduce the amount left at the end of a month."),
+        (MetricId.DomesticGeneration, "Domestic power generation", "Scenario units",
+            "Electricity supplied by wind and fuel-fired plants, within available grid capacity."),
+        (MetricId.PowerFuelStock, "Power plant fuel", "Scenario units",
+            "Fuel imports and domestic extraction replenish the stock. Thermal generation draws down the available fuel."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -89,7 +93,7 @@ public partial class MetricPanel : ScrollContainer
                 _ => metric.Id,
             };
             var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate or MetricId.CoreInflation
-                or MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.DomesticFoodCoverage
+                or MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.DomesticFoodCoverage or MetricId.DomesticGeneration
                 ? history[^1] : history[0];
             if (availability.Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);

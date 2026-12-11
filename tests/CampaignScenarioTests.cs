@@ -530,6 +530,12 @@ public sealed class CampaignScenarioTests
             var extraction = current.Economy.Sectors.Single(sector => sector.Id == "EXT");
             Assert.Equal(power.WindOutput + power.ThermalOutput, utilities.Output, 6);
             Assert.InRange(utilities.Output, 0, power.GridCapacity);
+            var generation = campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
+            var stock = campaign.MetricHistory[^1].Find(MetricId.PowerFuelStock)!;
+            Assert.Equal(utilities.Output, generation.Value);
+            Assert.Equal((double)power.ClosingFuel, stock.Value);
+            Assert.Equal(MetricConfidence.Reconciled, generation.Provenance.Confidence);
+            Assert.Equal(MetricConfidence.Reconciled, stock.Provenance.Confidence);
             Assert.InRange(power.WindOutput, 0, power.WindCapacity);
             Assert.InRange(power.ThermalOutput, 0, power.ThermalCapacity);
             Assert.Equal(openingFuel, power.OpeningFuel);
@@ -548,6 +554,8 @@ public sealed class CampaignScenarioTests
         var save = CampaignSave.Write(campaign, draft);
         var restored = CampaignSave.Read(save);
         Assert.Equal(campaign.EconomySnapshot!.Power, restored.Campaign.EconomySnapshot!.Power);
+        Assert.Equal(campaign.MetricHistory[^1].Find(MetricId.PowerFuelStock)!.Value,
+            restored.Campaign.MetricHistory[^1].Find(MetricId.PowerFuelStock)!.Value);
         Assert.Equal(save, CampaignSave.Write(restored.Campaign, restored.PendingDecision));
     }
 

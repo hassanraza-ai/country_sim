@@ -50,6 +50,8 @@ In The Green Transition, available wind supplies the grid first. Thermal plants 
 - Strategic reserves. In The Green Transition, Winter fuel landing slots reserve a larger share of the shared extraction import allowance for power plants. Factories and construction can draw less imported stock when they compete for the same shipments. [Fuel priority balance values](../data/balance/fuel-priority-v1.json)
 - Grid reliability.
 
+The Why? screen charts how wind and thermal plants share domestic generation. The power plant fuel chart accounts for opening stock, imports, fuel burned, and the amount reserved from domestic extraction.
+
 ### 2.5 Energy transition
 - Renewables buildout; storage; grid upgrades.
 - Nuclear option.
