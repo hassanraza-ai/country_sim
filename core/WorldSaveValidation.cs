@@ -90,6 +90,10 @@ internal static class WorldSaveValidation
         {
             if (systems.LastReport is not null || systems.Trade is not null)
                 throw new InvalidDataException("The save contains results before the first month.");
+            if (economy.Power is not null || economy.Emissions is not null || economy.Water is not null ||
+                economy.Air is not null || economy.Land is not null ||
+                economy.Sectors.Any(sector => sector.Reserve is not null || sector.FuelReserved != 0))
+                throw new InvalidDataException("The save contains settled resources before the first month.");
             return;
         }
 
