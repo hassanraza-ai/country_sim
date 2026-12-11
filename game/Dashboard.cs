@@ -338,14 +338,18 @@ public partial class Dashboard : Control
     {
         bool campaignWasOpen = activeCampaign.CanCampaign;
         var automatic = saveFiles.Automatic;
+        var nextDecision = new CampaignDecision(TaxPolicy.Baseline, pending.Tariff);
         Exception? beforeError;
+        Exception? afterError;
         WorldSnapshot next;
         try
         {
-            (beforeError, next) = await RunOnWorker(() =>
+            (beforeError, next, afterError) = await RunOnWorker(() =>
             {
-                var error = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.BeforeTurn, pending);
-                return (error, activeCampaign.AdvanceMonth(pending));
+                var before = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.BeforeTurn, pending);
+                var settled = activeCampaign.AdvanceMonth(pending);
+                var after = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.AfterTurn, nextDecision);
+                return (before, settled, after);
             });
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
@@ -367,15 +371,10 @@ public partial class Dashboard : Control
         programPicker.Select(0);
         taxPolicy.Select(1);
         conflictOrder.Select(0);
-        Refresh(next);
+        Refresh(next, nextDecision);
         if (campaign.HasElectionCampaign && (next.Calendar.IsComplete || campaign.CanCampaign && !campaignWasOpen))
             screens.CurrentTab = electionTab;
         saveStatus.Text = "";
-        var nextDecision = SelectedDecision();
-        resolutionStatus.Text = $"Saving {next.Calendar.Month.AddMonths(-1):MMMM} results…";
-        var afterError = await RunOnWorker(() => WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.AfterTurn, nextDecision));
-        if (!IsInstanceValid(this) || !IsInsideTree())
-            return true;
         LogCheckpointError(beforeError);
         LogCheckpointError(afterError);
         ShowCheckpointNotice((beforeError is null, afterError is null) switch
