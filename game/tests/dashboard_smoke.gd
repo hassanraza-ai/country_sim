@@ -682,15 +682,16 @@ func _run() -> void:
 func resolve_turn(end_month: Button, check_feedback := false) -> void:
     var dashboard := end_month.owner
     var resolution: Control = dashboard.get_node("%TurnResolution")
+    var surface: Control = dashboard.get_node("Margin")
     end_month.pressed.emit()
     if check_feedback:
         var status: Label = dashboard.get_node("%ResolutionStatus")
-        if not resolution.visible or not "Resolving January 2025" in status.text:
-            fail("The dashboard did not show the month being resolved.")
+        if not resolution.visible or surface.visible or not "Resolving January 2025" in status.text:
+            fail("The dashboard did not show the month being resolved on a dedicated screen.")
             return
         end_month.pressed.emit()
     var outcome: Array = await Signal(dashboard, &"TurnFinished")
-    if not outcome[0] or resolution.visible:
+    if not outcome[0] or resolution.visible or not surface.visible:
         fail("The requested turn did not finish and return control to the dashboard.")
         return
     if not (outcome[1] >= outcome[2] and outcome[2] >= outcome[3] and outcome[3] > 0.0):

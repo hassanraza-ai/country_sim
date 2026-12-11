@@ -321,6 +321,11 @@ public partial class Dashboard : Control
         turnResolution.Show();
         var viewport = GetViewport();
         bool inputWasDisabled = viewport.GuiDisableInput;
+        var surface = GetNode<Control>("Margin");
+        var focus = viewport.GuiGetFocusOwner();
+        bool restoreFocus = focus is not null && surface.IsAncestorOf(focus);
+        // The opaque overlay covers the dashboard throughout resolution.
+        surface.Hide();
         viewport.GuiDisableInput = true;
 
         (bool advanced, double workerMs, double simulationMs) = (false, 0.0, 0.0);
@@ -334,6 +339,10 @@ public partial class Dashboard : Control
                 viewport.GuiDisableInput = inputWasDisabled;
             if (IsInstanceValid(turnResolution))
                 turnResolution.Hide();
+            if (IsInstanceValid(surface))
+                surface.Show();
+            if (restoreFocus && IsInstanceValid(focus) && focus!.IsVisibleInTree() && focus is not BaseButton { Disabled: true })
+                focus.GrabFocus();
         }
 
         if (!IsInstanceValid(this) || !IsInsideTree())
