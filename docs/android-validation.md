@@ -2,7 +2,7 @@
 
 The [Android workflow](../.github/workflows/android.yml) exports a signed debug APK with Godot 4.6.3 .NET and publishes it as `sovereign-android-debug` on the workflow run. The debug APK includes ARM64 for phones and x86-64 for the emulator. CI checks the APK signature and both engine binaries, and checks that the manifest omits the Internet permission.
 
-The API 35 emulator launches the playable APK. A separate test APK opens the same dashboard and exercises tax selection, writing and loading a campaign, recovery after damage to the current save, deterministic continuation, and a full twelve-month run. The test fixture stays out of the playable APK.
+The standard API 35 emulator launches the playable APK. Dispatch with `android_9=true` to run the same smoke fixture on API 28. The APK check verifies that the manifest permits installation on API 28. A separate test APK opens the same dashboard and exercises tax selection, writing and loading a campaign, recovery after damage to the current save, deterministic continuation, and a full twelve-month run. The test fixture stays out of the playable APK.
 
 The optional `offline_session=true` run paces a 45-minute campaign under airplane mode and uploads elapsed time, turn timings, the West Ridge result, and the election outcome. The [S18 playtest packet](s18-playtest.md) covers the physical-device session and participant evidence.
 
