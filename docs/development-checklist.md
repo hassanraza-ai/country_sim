@@ -200,6 +200,7 @@ Sources [UI and UX](11-ui-ux.md) · [Technology](12-technology.md) · [Performan
 - [ ] **Q01** Calibrate plausible metrics and counterfactuals, record parameter ranges, and run 10,000 Monte Carlo campaigns with checked seeds and reproducible reports.
   - [x] Run 10,002 seeded Harbor Recovery campaigns across three tax strategies, record economic and political outcomes, and reproduce the full report byte for byte. [Balance sweep](https://github.com/hassanraza-ai/country_sim/actions/runs/48716961534)
 - [ ] **Q02** Assert population, budget, trade, reserve, and seat identities, valid ranges, finite state, cross-system ownership, seeded golden results, and save/mod fuzzing.
+  - [x] Reconcile populations, output, jobs, accounts, trade flows, governance spending, and seats across both slice scenarios. Reject altered or truncated saves and verify round-trip replay. [Verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718920720)
 - [ ] **Q03** Test difficulty, accessibility, onboarding, edge cases, AI exploits, dominant strategies, pacing, and deep campaign continuity across scenarios and devices.
 - [ ] **Q04** Operate issue triage, risk review, regression suites, performance monitoring, external playtesting, build reproducibility, and patch rollback.
 - [ ] **Q05** Complete Alpha with integrated systems, a playable 10-year campaign, at least 20 full-detail countries within the larger world, 120 policies, 200 events, and zero game-breaking bugs.
