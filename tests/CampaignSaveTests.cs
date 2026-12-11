@@ -149,6 +149,23 @@ public sealed class CampaignSaveTests
     }
 
     [Fact]
+    public void RejectsSettledResourcesInAnOpeningSave()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var opening = campaign.World;
+        var player = opening.PlayerCountry;
+        var systems = player.Systems!;
+        campaign.EndMonth(TaxPolicy.Baseline);
+        var settled = campaign.EconomySnapshot!;
+        var invalid = player with { Systems = systems with { Economy = systems.Economy! with { Water = settled.Water } } };
+        var save = opening with { Countries = opening.Countries.Replace(player, invalid) };
+        var error = Assert.Throws<InvalidDataException>(() =>
+            new Campaign(campaign.Seed, campaign.RulesVersion, save, [], options));
+        Assert.Contains("settled resources before the first month", error.Message);
+    }
+
+    [Fact]
     public void RejectsUnknownSaveVersions()
     {
         byte[] file = CampaignSave.Write(new Campaign(2025), TaxPolicy.Baseline);
