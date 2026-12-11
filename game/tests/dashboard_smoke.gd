@@ -21,7 +21,11 @@ func _run() -> void:
 
     if OS.get_name() == "Android" and FileAccess.file_exists(ANDROID_RELAUNCH_MARKER):
         var panel: Control = dashboard.get_node("%SavePanel")
-        if verify_overlay_layout(panel, "%LoadSelected") and await load_handover(dashboard, panel, true):
+        if not verify_overlay_layout(panel, "%LoadSelected"):
+            return
+        if use_android_taps and not await save_profile_screenshot("recovery"):
+            return
+        if await load_handover(dashboard, panel, true):
             print("Dashboard process restart restored the handover.")
             get_tree().quit(0)
         return
@@ -118,6 +122,8 @@ func _run() -> void:
     var center: Vector2 = province_map.call("ProvinceCenter", 112)
     var position := province_map.get_global_transform_with_canvas() * center
     if not await click_at(position, "province", func() -> bool: return "Cedar Basin" in provinces.text):
+        return
+    if use_android_taps and not await save_profile_screenshot("map"):
         return
     var opening_provinces := provinces.text
     if not "Cedar Basin" in opening_provinces:
@@ -1016,6 +1022,15 @@ func check_map_navigation(dashboard: Control, province_map: Control, provinces: 
     var fitted: Vector2 = province_map.call("ProvinceCenter", 101)
     if not fitted.is_equal_approx(original):
         fail("Fit map did not restore the opening view.")
+        return false
+    return true
+
+
+func save_profile_screenshot(mark: String) -> bool:
+    await RenderingServer.frame_post_draw
+    var screenshot := get_viewport().get_texture().get_image()
+    if screenshot.save_png("user://profile-%s.png" % mark) != OK:
+        fail("Could not save the %s screenshot for the Android profile." % mark)
         return false
     return true
 

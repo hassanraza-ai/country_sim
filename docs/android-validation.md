@@ -47,6 +47,8 @@ The API 35 matrix for build `652b6af` completed all four layouts in airplane mod
 | Tall phone | 1,727.59 ms | 416.49 ms | 389.50 ms | 47.7 MB |
 | Tablet | 1,744.24 ms | 577.20 ms | 535.83 ms | 56.6 MB |
 
+The later capture run archived the selected-province map and recovery panel at each of the four screen sizes. All four layouts again recovered the handover and matched the Linux replay digest. The slowest observed turn ranged from 754.97 ms to 1,220.25 ms under software rendering. [Screenshots and results](https://github.com/hassanraza-ai/country_sim/actions/runs/48723483496/artifacts/16490924379)
+
 The signed ARM64 playtest APK measured 45,859,913 bytes. Physical-device performance and memory checks remain open. [ARM64 APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941/artifacts/16489767736)
 
 ## Build locally
