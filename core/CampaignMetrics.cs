@@ -18,9 +18,18 @@ public enum MetricId
 
 public sealed record MetricContributor(string Name, double Amount);
 
+public enum MetricOwner { Economy, Politics, Treasury }
+
+public enum MetricOrigin { OpeningScenario, SettledTurn }
+
+public enum MetricConfidence { AuthoredBaseline, Reconciled, Unreconciled }
+
+public readonly record struct MetricProvenance(
+    MetricOwner Owner, MetricOrigin Origin, DateOnly Month, byte RulesVersion, MetricConfidence Confidence);
+
 public sealed record MetricReading(
     MetricId Id, double Value, double? PreviousValue, ImmutableArray<MetricContributor> Contributors,
-    bool ExplainsLevel = false);
+    bool ExplainsLevel = false, MetricProvenance Provenance = default);
 
 public sealed record MetricMonth(
     DateOnly Month, bool IsOpening, ImmutableArray<MetricReading> Readings,
@@ -31,7 +40,8 @@ public sealed record MetricMonth(
 
 internal static class CampaignMetrics
 {
-    public static MetricMonth Capture(Scenario scenario, CountrySystems current, DateOnly month, CountrySystems? previous = null)
+    public static MetricMonth Capture(Scenario scenario, byte rulesVersion,
+        CountrySystems current, DateOnly month, CountrySystems? previous = null)
     {
         var report = current.LastReport;
         var demandDrivers = report is null ? ImmutableArray<MetricContributor>.Empty :
@@ -62,7 +72,28 @@ internal static class CampaignMetrics
         ImmutableArray<MetricContributor> debtEffects = report is null ? [] :
             [new("Revenue", -report.Revenue), new("Spending", report.Spending)];
         readings.Add(new(MetricId.PublicDebt, current.PublicDebt, previous?.PublicDebt, debtEffects));
-        return new MetricMonth(report?.Month ?? month, report is null, readings.ToImmutable(), demandDrivers);
+        bool opening = report is null;
+        var recordedMonth = report?.Month ?? month;
+        for (int index = 0; index < readings.Count; index++)
+        {
+            var reading = readings[index];
+            var owner = reading.Id switch
+            {
+                MetricId.Approval => MetricOwner.Politics,
+                MetricId.Revenue or MetricId.Spending or MetricId.BudgetBalance or MetricId.PublicDebt => MetricOwner.Treasury,
+                _ => MetricOwner.Economy,
+            };
+            double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);
+            var confidence = opening ? MetricConfidence.AuthoredBaseline :
+                Math.Abs(explained - reading.Contributors.Sum(item => item.Amount)) <= 0.0002
+                    ? MetricConfidence.Reconciled : MetricConfidence.Unreconciled;
+            readings[index] = reading with
+            {
+                Provenance = new(owner, opening ? MetricOrigin.OpeningScenario : MetricOrigin.SettledTurn,
+                    recordedMonth, rulesVersion, confidence),
+            };
+        }
+        return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
     }
 
     private static void AddEconomy(ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition,

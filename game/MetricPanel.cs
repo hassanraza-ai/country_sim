@@ -15,7 +15,7 @@ public partial class MetricPanel : ScrollContainer
         (MetricId.Inflation, "Monthly inflation", "Percent", "Each sector’s weighted price change contributes to the monthly inflation rate."),
         (MetricId.Approval, "Government approval", "Percent", "Voter groups react to jobs, prices, the budget, and tax rates. Their population weights determine national approval."),
         (MetricId.Revenue, "Revenue", "Scenario units", "The government collects income tax on output and duties on imports."),
-        (MetricId.Spending, "Spending", "Scenario units", "Operating costs, event responses, and extra conflict supplies make up spending."),
+        (MetricId.Spending, "Spending", "Scenario units", "The accounts combine operations, programs, diplomacy, events, extra supplies, and ministerial work."),
         (MetricId.BudgetBalance, "Budget balance", "Scenario units", "Revenue adds to the balance. Spending reduces it."),
         (MetricId.PublicDebt, "Public debt", "Scenario units", "Spending raises public debt. Revenue lowers it."),
     ];
@@ -28,6 +28,7 @@ public partial class MetricPanel : ScrollContainer
     private Label historyHeading = null!;
     private Label breakdownHeading = null!;
     private Label explanation = null!;
+    private Label provenance = null!;
     private Label contributorNames = null!;
     private Label contributorAmounts = null!;
     private Label demand = null!;
@@ -43,6 +44,7 @@ public partial class MetricPanel : ScrollContainer
         historyHeading = GetNode<Label>("%HistoryHeading");
         breakdownHeading = GetNode<Label>("%BreakdownHeading");
         explanation = GetNode<Label>("%MetricExplanation");
+        provenance = GetNode<Label>("%MetricProvenance");
         contributorNames = GetNode<Label>("%ContributorNames");
         contributorAmounts = GetNode<Label>("%ContributorAmounts");
         demand = GetNode<Label>("%DemandDrivers");
@@ -104,6 +106,7 @@ public partial class MetricPanel : ScrollContainer
         var metric = Metrics.Single(item => item.Id == (MetricId)metricPicker.GetSelectedId());
         historyHeading.Text = $"Monthly history · {metric.Unit}";
         historyHeading.Visible = chart.Visible = series.Length > 0;
+        provenance.Visible = series.Length > 0;
         if (series.Length == 0)
         {
             value.Text = "—";
@@ -126,6 +129,14 @@ public partial class MetricPanel : ScrollContainer
         explanation.Text = reading.Id == MetricId.MonthlyOutput && month.Find(MetricId.Employment) is null
             ? "Underlying growth, tax policy, and demand shocks change output under these campaign rules."
             : metric.Explanation;
+        var source = reading.Provenance;
+        string basis = source.Confidence switch
+        {
+            MetricConfidence.AuthoredBaseline => "Opening scenario values",
+            MetricConfidence.Reconciled => "Settled turn · Contributors reconcile",
+            _ => "Settled turn · Contributors differ from the total",
+        };
+        provenance.Text = $"{source.Owner} · {source.Month:MMMM yyyy} · Rules v{source.RulesVersion}\n{basis}";
 
         var contributors = reading.Contributors.Where(item => Math.Abs(item.Amount) >= 0.005)
             .OrderByDescending(item => Math.Abs(item.Amount)).ToArray();
