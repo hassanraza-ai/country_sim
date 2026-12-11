@@ -325,11 +325,7 @@ public partial class Dashboard : Control
             return;
         if (advanced && OS.IsDebugBuild())
             GD.Print(FormattableString.Invariant($"SOVEREIGN turn resolved in {elapsed:F2} ms."));
-        Callable.From(() =>
-        {
-            if (IsInstanceValid(this) && IsInsideTree())
-                EmitSignal(SignalName.TurnFinished, advanced, elapsed);
-        }).CallDeferred();
+        EmitSignal(SignalName.TurnFinished, advanced, elapsed);
     }
 
     private async Task<bool> CommitMonth(Campaign activeCampaign, CampaignDecision pending)
@@ -340,7 +336,7 @@ public partial class Dashboard : Control
         WorldSnapshot next;
         try
         {
-            (beforeError, next) = await Task.Run(() =>
+            (beforeError, next) = await RunOnWorker(() =>
             {
                 var error = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.BeforeTurn, pending);
                 return (error, activeCampaign.AdvanceMonth(pending));
@@ -371,7 +367,7 @@ public partial class Dashboard : Control
         saveStatus.Text = "";
         var nextDecision = SelectedDecision();
         resolutionStatus.Text = $"Saving {next.Calendar.Month.AddMonths(-1):MMMM} results…";
-        var afterError = await Task.Run(() => WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.AfterTurn, nextDecision));
+        var afterError = await RunOnWorker(() => WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.AfterTurn, nextDecision));
         if (!IsInstanceValid(this) || !IsInsideTree())
             return true;
         LogCheckpointError(beforeError);
@@ -385,6 +381,16 @@ public partial class Dashboard : Control
         });
         tutorial.RefreshIfOpen(campaign, nextDecision);
         return true;
+    }
+
+    private async Task<T> RunOnWorker<T>(Func<T> work)
+    {
+        var tree = GetTree();
+        var operation = Task.Run(work);
+        // ProcessFrame resumes on the scene thread before touching dashboard controls.
+        while (!operation.IsCompleted)
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        return operation.GetAwaiter().GetResult();
     }
 
     private void CompleteGovernment(int partner)
