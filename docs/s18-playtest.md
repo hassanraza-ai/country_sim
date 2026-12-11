@@ -8,7 +8,7 @@ This packet covers S18. Use participant codes P01–P10 in the results. Keep con
 
 ## Setup
 
-1. Use a mid-range ARM64 Android phone for the physical gate. Record the APK commit, Android version, device model, and session code. Install the signed ARM64 playtest APK. [Current playtest build](android-validation.md#screen-profiles)
+1. Use a mid-range ARM64 Android phone for the physical gate. Record the APK commit, Android version, device model, and session code. Install the signed ARM64 playtest APK. [Current playtest build](android-validation.md#physical-device-check)
 2. Start with a fresh campaign. Enable airplane mode after installation, verify Wi-Fi is off, then launch the app. Leave the phone offline for the session.
 3. Offer the tutorial as the game presents it. Observe five sessions with permission to take notes. Ask each observed player to think aloud and avoid explaining outcomes until after they answer the comprehension questions.
 4. Start the 45-minute clock at the opening screen. Record when each milestone occurs, whether help was required, and any crash, stall, or lost decision. A session continues through 45 minutes even if the handover happens earlier. Players can review the archive and recover a checkpoint during remaining time.
