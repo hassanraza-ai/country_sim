@@ -161,11 +161,11 @@ internal static class CampaignMetrics
     {
         double incomeTax = current.Revenue - current.TariffRevenue;
         double operatingSpending = current.Spending - current.EventSpending - current.ConflictSpending -
-            current.PolicySpending - current.DiplomaticSpending - current.MinisterialSpending;
+            current.PolicySpending - current.DiplomaticSpending - current.MinisterialSpending - current.DebtService;
         double oldIncomeTax = previous is null ? 0 : previous.Revenue - previous.TariffRevenue;
         double oldOperatingSpending = previous is null ? 0 :
             previous.Spending - previous.EventSpending - previous.ConflictSpending - previous.PolicySpending -
-            previous.DiplomaticSpending - previous.MinisterialSpending;
+            previous.DiplomaticSpending - previous.MinisterialSpending - previous.DebtService;
         ImmutableArray<MetricContributor> revenue = [
             new("Income tax", incomeTax - oldIncomeTax),
             new("Import duties", current.TariffRevenue - (previous?.TariffRevenue ?? 0))];
@@ -177,6 +177,8 @@ internal static class CampaignMetrics
             new("Extra conflict supplies", current.ConflictSpending - (previous?.ConflictSpending ?? 0))];
         if (current.Ministers != default || previous is { Ministers: var priorTasks } && priorTasks != default)
             spending = spending.Add(new("Ministerial actions", current.MinisterialSpending - (previous?.MinisterialSpending ?? 0)));
+        if (current.DebtService != 0 || previous is { DebtService: > 0 })
+            spending = spending.Add(new("Debt service", current.DebtService - (previous?.DebtService ?? 0)));
 
         readings.Add(new(MetricId.Revenue, current.Revenue, previous?.Revenue, revenue));
         readings.Add(new(MetricId.Spending, current.Spending, previous?.Spending, spending));

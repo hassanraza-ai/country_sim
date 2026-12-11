@@ -22,7 +22,8 @@ public sealed class CampaignScenarioTests
         Assert.Equal(164, Assert.Single(campaign.Objectives, item => item.Id == CampaignObjectiveId.NoBorrowing).Target);
 
         var settled = campaign.EndMonth(baseline).LastReport!;
-        Assert.Equal(21.1, settled.Spending);
+        Assert.Equal(0.656, settled.DebtService);
+        Assert.Equal(21.756, settled.Spending);
         var file = CampaignSave.Write(campaign, baseline);
         var loaded = CampaignSave.Read(file);
         Assert.Equal(Campaign.CurrentRulesVersion, file[4]);
@@ -30,6 +31,26 @@ public sealed class CampaignScenarioTests
         Assert.Equal(campaign.Objectives.ToArray(), loaded.Campaign.Objectives.ToArray());
         Assert.Equal(file, CampaignSave.Write(loaded.Campaign, loaded.PendingDecision));
         Assert.Equal(campaign.EndMonth(baseline), loaded.Campaign.EndMonth(loaded.PendingDecision));
+    }
+
+    [Fact]
+    public void TheDebtTrapForecastsInterestAndRetainsInterestFreeOlderSaves()
+    {
+        var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.DebtTrap);
+        var current = new Campaign(2025, options);
+        var earlier = new Campaign(2025, Campaign.GreenTransitionRulesVersion, options: options);
+        var draft = new CampaignDecision(TaxPolicy.Increase);
+        Assert.Equal(0.656, current.ForecastBudget(draft).Spending.DebtService);
+        Assert.Equal(0, earlier.ForecastBudget(draft).Spending.DebtService);
+        var settled = current.EndMonth(draft);
+        Assert.Equal(164 - settled.LastReport!.BudgetBalance, settled.PublicDebt, 6);
+        double expected = Math.Round(settled.PublicDebt * 0.048 / 12, 6);
+        Assert.Equal(expected, current.ForecastBudget(draft).Spending.DebtService);
+        Assert.Contains(current.MetricHistory[^1].Find(MetricId.Spending)!.Contributors,
+            entry => entry.Name == "Debt service" && entry.Amount == 0.656);
+
+        var legacySave = CampaignSave.Read(CampaignSave.Write(earlier, draft));
+        Assert.Equal(0, legacySave.Campaign.EndMonth(legacySave.PendingDecision).LastReport!.DebtService);
     }
 
     [Fact]

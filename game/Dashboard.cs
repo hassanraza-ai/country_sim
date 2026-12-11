@@ -687,15 +687,16 @@ public partial class Dashboard : Control
         }
 
         double operating = month.Spending - month.EventSpending - month.ConflictSpending -
-            month.PolicySpending - month.DiplomaticSpending - month.MinisterialSpending;
+            month.PolicySpending - month.DiplomaticSpending - month.MinisterialSpending - month.DebtService;
         string ministerial = month.Ministers == default ? "" : $"\nMinisterial actions  {month.MinisterialSpending:F2}";
+        string debtService = month.DebtService == 0 ? "" : $"\nDebt service  {month.DebtService:F2}";
         budgetSummary.Text = $"""
             {month.Month:MMMM yyyy}
             Income tax  {month.Revenue - month.TariffRevenue:F2}
             Import duties  {month.TariffRevenue:F2}
             Total revenue  {month.Revenue:F2}
 
-            Operating spending  {operating:F2}
+            Operating spending  {operating:F2}{debtService}
             Policy spending  {month.PolicySpending:F2}
             Diplomatic spending  {month.DiplomaticSpending:F2}
             Event spending  {month.EventSpending:F2}
@@ -761,13 +762,14 @@ public partial class Dashboard : Control
             var forecast = campaign.ForecastBudget(SelectedDecision());
             var spending = forecast.Spending;
             string ministerial = cabinetPanel.PendingOrders == default ? "" : $"\nMinisterial actions  {spending.Ministerial:F2}";
+            string debtService = spending.DebtService == 0 ? "" : $"\nDebt service  {spending.DebtService:F2}";
             spendingPreview.Text = $"""
                 {campaign.World.Calendar.Month:MMMM} budget forecast
                 Income tax  {forecast.IncomeTax:F2}
                 Import duties  {forecast.ImportDuties:F2}
                 Expected revenue  {forecast.Revenue:F2}
 
-                Operations  {spending.Operating:F2}
+                Operations  {spending.Operating:F2}{debtService}
                 Program  {spending.Program:F2}
                 Diplomacy  {spending.Diplomacy:F2}
                 Events  {spending.Events:F2}

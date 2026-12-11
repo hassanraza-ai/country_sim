@@ -5,5 +5,6 @@
     "openingDebt": 164.0,
     "operatingSpending": 21.1,
     "outputGrowthTarget": 2.0,
-    "balancedMonthsTarget": 2
+    "balancedMonthsTarget": 2,
+    "annualInterestRate": 0.048
 }

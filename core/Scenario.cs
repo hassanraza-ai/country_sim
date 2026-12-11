@@ -77,7 +77,7 @@ internal sealed record Scenario(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record DebtTrapRules(
     int Version, string Id, string Name, double OpeningDebt, double OperatingSpending,
-    double OutputGrowthTarget, int BalancedMonthsTarget)
+    double OutputGrowthTarget, int BalancedMonthsTarget, double AnnualInterestRate)
 {
     public static DebtTrapRules V1 { get; } = Load();
 
@@ -95,7 +95,8 @@ internal sealed record DebtTrapRules(
             string.IsNullOrWhiteSpace(rules.Name) || !double.IsFinite(rules.OpeningDebt) ||
             rules.OpeningDebt <= harbor.PublicDebt || !double.IsFinite(rules.OperatingSpending) ||
             rules.OperatingSpending <= harbor.MonthlySpending || !double.IsFinite(rules.OutputGrowthTarget) ||
-            rules.OutputGrowthTarget <= 0 || rules.BalancedMonthsTarget is < 1 or > 6)
+            rules.OutputGrowthTarget <= 0 || rules.BalancedMonthsTarget is < 1 or > 6 ||
+            !double.IsFinite(rules.AnnualInterestRate) || rules.AnnualInterestRate is <= 0 or > 0.3)
             throw new InvalidDataException("The Debt Trap scenario is invalid.");
         return rules;
     }
