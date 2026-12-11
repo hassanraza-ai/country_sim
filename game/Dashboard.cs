@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Godot;
 using Sovereign.Core;
 
@@ -6,7 +7,8 @@ namespace Sovereign.Game;
 public partial class Dashboard : Control
 {
     [Signal]
-    public delegate void TurnFinishedEventHandler(bool advanced, double elapsedMilliseconds);
+    public delegate void TurnFinishedEventHandler(
+        bool advanced, double elapsedMilliseconds, double workerMilliseconds, double simulationMilliseconds);
 
     private enum TurnPhase { BeforeCheckpoint, Simulation, AfterCheckpoint }
 
@@ -308,6 +310,7 @@ public partial class Dashboard : Control
         if (calendar.IsComplete || turnResolution.Visible)
             return;
 
+        long started = Stopwatch.GetTimestamp();
         var pending = SelectedDecision();
         var activeCampaign = campaign;
         resolutionStatus.Text = $"Resolving {calendar.Month:MMMM yyyy}…";
@@ -316,17 +319,14 @@ public partial class Dashboard : Control
         bool inputWasDisabled = viewport.GuiDisableInput;
         viewport.GuiDisableInput = true;
 
-        bool advanced = false;
-        double elapsed = 0;
+        (bool advanced, double workerMs, double simulationMs) = (false, 0.0, 0.0);
         try
         {
             // Paint the resolution status before submitting work.
             var tree = GetTree();
             await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            ulong started = Time.GetTicksUsec();
-            advanced = await CommitMonth(activeCampaign, pending);
-            elapsed = (Time.GetTicksUsec() - started) / 1000.0;
+            (advanced, workerMs, simulationMs) = await CommitMonth(activeCampaign, pending);
         }
         finally
         {
@@ -338,12 +338,17 @@ public partial class Dashboard : Control
 
         if (!IsInstanceValid(this) || !IsInsideTree())
             return;
+        double elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         if (advanced && OS.IsDebugBuild())
+        {
             GD.Print(FormattableString.Invariant($"SOVEREIGN turn resolved in {elapsed:F2} ms."));
-        EmitSignal(SignalName.TurnFinished, advanced, elapsed);
+            GD.Print(FormattableString.Invariant(
+                $"SOVEREIGN turn worker {workerMs:F2} ms, including {simulationMs:F2} ms simulation."));
+        }
+        EmitSignal(SignalName.TurnFinished, advanced, elapsed, workerMs, simulationMs);
     }
 
-    private async Task<bool> CommitMonth(Campaign activeCampaign, CampaignDecision pending)
+    private async Task<(bool Advanced, double WorkerMs, double SimulationMs)> CommitMonth(Campaign activeCampaign, CampaignDecision pending)
     {
         bool campaignWasOpen = activeCampaign.CanCampaign;
         var automatic = saveFiles.Automatic;
@@ -353,16 +358,21 @@ public partial class Dashboard : Control
         Exception? beforeError;
         Exception? afterError;
         WorldSnapshot next;
+        double workerMs;
+        double simulationMs;
         try
         {
             var worker = Task.Run(() =>
             {
+                long workerStarted = Stopwatch.GetTimestamp();
                 var before = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.BeforeTurn, pending);
                 Volatile.Write(ref phase, (int)TurnPhase.Simulation);
+                long simulationStarted = Stopwatch.GetTimestamp();
                 var settled = activeCampaign.AdvanceMonth(pending);
+                double simulationTime = Stopwatch.GetElapsedTime(simulationStarted).TotalMilliseconds;
                 Volatile.Write(ref phase, (int)TurnPhase.AfterCheckpoint);
                 var after = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.AfterTurn, nextDecision);
-                return (before, settled, after);
+                return (before, settled, after, Stopwatch.GetElapsedTime(workerStarted).TotalMilliseconds, simulationTime);
             });
 
             var tree = GetTree();
@@ -383,22 +393,22 @@ public partial class Dashboard : Control
                 }
                 await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             }
-            (beforeError, next, afterError) = worker.GetAwaiter().GetResult();
+            (beforeError, next, afterError, workerMs, simulationMs) = worker.GetAwaiter().GetResult();
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
             if (IsInstanceValid(this) && IsInsideTree())
                 ShowCheckpointNotice(error.Message);
-            return false;
+            return default;
         }
         catch (ArgumentException)
         {
             if (IsInstanceValid(this) && IsInsideTree())
                 ShowCheckpointNotice(UnavailableDecision);
-            return false;
+            return default;
         }
         if (!IsInstanceValid(this) || !IsInsideTree())
-            return false;
+            return default;
 
         queuedEvent = null;
         programPicker.Select(0);
@@ -418,7 +428,7 @@ public partial class Dashboard : Control
             _ => "",
         });
         tutorial.RefreshIfOpen(campaign, nextDecision);
-        return true;
+        return (true, workerMs, simulationMs);
     }
 
     private void CompleteGovernment(int partner)
