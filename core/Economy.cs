@@ -33,7 +33,8 @@ public sealed record SectorSnapshot(
     double PriceIndex,
     double DomesticPriceIndex = 100,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IndustrialInventory? Inventory = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? NominalWageIndex = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? NominalWageIndex = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double NextCapacityBonus = 0)
 {
     [JsonIgnore]
     public double MarketOutput => Output - (double)(Inventory?.Added ?? 0);
@@ -66,7 +67,8 @@ internal static class Economy
     public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth,
         TradeMonth? trade, PolicyDefinition? program,
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
-        ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null)
+        ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
+        CapacityInvestment? investment = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -92,7 +94,8 @@ internal static class Economy
             double unadjustedDemand = previous.Sectors[index].Demand / (1 + (previousAdjustment?.DemandChange ?? 0));
             demand[index] = Round(unadjustedDemand * (1 + demandGrowth + (policy?.DemandGrowth ?? 0) + ministerialDemand) *
                 (1 + (adjustment?.DemandChange ?? 0)));
-            capacity[index] = sector.Capacity * (1 + (policy?.CapacityChange ?? 0) + ministerialCapacity) *
+            double storedCapacity = investment is null ? 0 : previous.Sectors[index].NextCapacityBonus;
+            capacity[index] = sector.Capacity * (1 + (policy?.CapacityChange ?? 0) + ministerialCapacity + storedCapacity) *
                 (1 + (adjustment?.CapacityChange ?? 0));
             double exportOrders = trade?.ExportOrders(sector.Id) ?? 0;
             capacityLimitedOutput[index] = Math.Min(demand[index] + exportOrders, capacity[index]);
@@ -131,6 +134,7 @@ internal static class Economy
             double consumerPriceIndex = imports.Imports > 0
                 ? Round((nextDomesticPriceIndex * Math.Min(marketOutput, demand[index]) + imports.ImportCostWithTariffs) / served)
                 : nextDomesticPriceIndex;
+            int project = program is { } funded && funded.SectorId == sector.Id ? funded.Id : 0;
 
             sectors[index] = old with
             {
@@ -142,6 +146,7 @@ internal static class Economy
                 DomesticPriceIndex = nextDomesticPriceIndex,
                 Inventory = inventory,
                 NominalWageIndex = wageRules?.SettleNominalWage(sector, old, previous.MonthlyInflation),
+                NextCapacityBonus = investment?.BonusNextMonth(old.NextCapacityBonus, project) ?? 0,
             };
         }
 
