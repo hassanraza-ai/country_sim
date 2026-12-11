@@ -11,6 +11,12 @@
 
 ---
 
+## Android playtest
+
+The playable build includes three scenarios. **Harbor Recovery** introduces governing Lydora, **The Debt Trap** adds pressure from debt and interest, and **The Green Transition** tests whether domestic utilities can meet demand as grid capacity falls.
+
+Open a successful [Android workflow run](https://github.com/hassanraza-ai/country_sim/actions/workflows/android.yml) and download `sovereign-android-debug` from **Artifacts**. When available, `sovereign-arm64-debug` is the smaller build for ARM64 phones. Extract the ZIP and install the APK on your device. See the [playtest guide](docs/s18-playtest.md) for feedback instructions.
+
 ## Development
 
 The first greybox is **Harbor Recovery**, a one-year scenario in Lydora. Set income tax and use the monthly report to track output, jobs, prices, and public debt. Set import tariffs and track exports, imports, and duties with two trading partners. Six voter groups react to those outcomes and vote in a three-party election at the end of the year. Inspect 12 Lydoran provinces, follow the economy of 20 AI countries, and read Lydora’s country dossier.
