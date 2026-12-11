@@ -124,6 +124,7 @@ Sources [Core loop](01-core-loop-and-time.md) · [Simulation architecture](02-si
 
 - [ ] **E01** Reconcile the launch 20-sector taxonomy, then implement input-output production, intermediate goods, inventories, bottlenecks, utilization, capital, productivity, technology, and investment.
   - [x] Reconcile the 24 draft categories to 20 launch sectors and map them to the eight slice sectors. Validate IDs, grouping, and documentation against the versioned catalog. [Launch catalog](../data/economy/launch-sectors-v1.json) · [Verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48721009628)
+  - [x] Prototype intermediate inputs with proportional stock allocation, per-sector output constraints, and unused inventory. Verify conservation and ordering on synthetic recipes. [Verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48721291833)
 - [ ] **E02** Model labor participation, employment, wage adjustment, skills mismatch, migration, informality, prosperity, and distribution by household group.
 - [ ] **E03** Model demand, price and wage stickiness, CPI baskets, core and headline inflation, scarcity, expectations, business cycles, and shocks.
 - [ ] **E04** Expand public finances to taxes and compliance, categorized spending, deficits, borrowing, debt service, fiscal constraints, and sovereign default.
