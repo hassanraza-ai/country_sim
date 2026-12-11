@@ -73,7 +73,8 @@ public sealed class Campaign
     internal const byte SeasonalCapacityRulesVersion = 13;
     internal const byte SeasonalDemandRulesVersion = 14;
     internal const byte GovernanceRulesVersion = 15;
-    internal const byte CurrentRulesVersion = GovernanceRulesVersion;
+    internal const byte ProgramScheduleRulesVersion = 16;
+    internal const byte CurrentRulesVersion = ProgramScheduleRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
@@ -120,6 +121,8 @@ public sealed class Campaign
             openingWorld = openingWorld with { Diplomacy = diplomacyRules.Open() };
         if (governanceRules is not null)
             openingWorld = openingWorld with { Governance = governanceRules.Open() };
+        if (SupportsProgramSchedule)
+            openingWorld = openingWorld with { ProgramSchedule = [] };
         if (restored is not null)
         {
             WorldSaveValidation.Validate(restored, openingWorld, balanceRules.Ai);
@@ -130,6 +133,7 @@ public sealed class Campaign
                 throw new InvalidDataException("The save contains unexpected event state.");
             if (restored.Events is { } events)
                 eventCatalog.ValidateState(events, restored.Calendar);
+            ValidateProgramSchedule(restored);
             if (restored.PlayerCountry.Systems?.LastReport is { } report &&
                 (report.PolicyId != 0 && !Policies.Any(item => item.Id == report.PolicyId && item.Spending == report.PolicySpending) ||
                  report.PolicyId == 0 && report.PolicySpending != 0))
@@ -166,6 +170,10 @@ public sealed class Campaign
         World.Calendar.Month.Month >= ConflictOpeningMonth;
 
     public ImmutableArray<PolicyDefinition> Policies => content?.Policies ?? [];
+    public bool SupportsProgramSchedule => RulesVersion >= ProgramScheduleRulesVersion;
+    public PolicyDefinition? ProgramDue => SupportsProgramSchedule
+        ? FindProgram(ScheduledProgramFor(World.Calendar.Month).PolicyId)
+        : null;
     public ImmutableArray<EventDefinition> EventDefinitions => SupportsEvents ? eventCatalog.Definitions : [];
     public int BalanceVersion => balanceRules.Version;
     public int ContentVersion => content is null ? 0 : SliceContent.Version;
@@ -182,7 +190,46 @@ public sealed class Campaign
     public EventDefinition GetEventDefinition(int id) => eventCatalog.Get(id);
     internal bool SupportsEvents => RulesVersion >= EventRulesVersion;
 
-    internal (PolicyDefinition? Program, GovernancePreview? Governance) ValidateDecision(CampaignDecision decision)
+    public void ScheduleProgram(DateOnly month, int policyId)
+    {
+        var calendar = World.Calendar;
+        if (!SupportsProgramSchedule || month.Day != 1 || month <= calendar.Month || month >= calendar.MonthAfterCampaign)
+            throw new ArgumentOutOfRangeException(nameof(month), "Choose a future month within this campaign.");
+        if (!Policies.Any(policy => policy.Id == policyId))
+            throw new ArgumentOutOfRangeException(nameof(policyId), "Choose a program to schedule.");
+
+        var schedule = World.ProgramSchedule.Remove(ScheduledProgramFor(month)).Add(new(month, policyId));
+        Publish(World with { ProgramSchedule = schedule.Sort((left, right) => left.Month.CompareTo(right.Month)) });
+    }
+
+    public void CancelScheduledProgram(DateOnly month)
+    {
+        if (!SupportsProgramSchedule || ScheduledProgramFor(month) is not { PolicyId: > 0 } scheduled)
+            throw new ArgumentOutOfRangeException(nameof(month), "There is no program scheduled for this month.");
+
+        Publish(World with { ProgramSchedule = World.ProgramSchedule.Remove(scheduled) });
+    }
+
+    private ScheduledProgram ScheduledProgramFor(DateOnly month) =>
+        World.ProgramSchedule.FirstOrDefault(entry => entry.Month == month);
+
+    private PolicyDefinition? FindProgram(int id) => id > 0 ? Policies.FirstOrDefault(policy => policy.Id == id) : null;
+
+    private void ValidateProgramSchedule(WorldSnapshot world)
+    {
+        var schedule = world.ProgramSchedule;
+        if (schedule.IsDefault == SupportsProgramSchedule || !schedule.IsDefault &&
+            (schedule.Any(entry => entry.Month.Day != 1 || entry.Month < world.Calendar.Month ||
+                entry.Month >= world.Calendar.MonthAfterCampaign || !Policies.Any(policy => policy.Id == entry.PolicyId)) ||
+             !schedule.Select(entry => entry.Month).SequenceEqual(schedule.Select(entry => entry.Month).Distinct().Order())))
+            throw new InvalidDataException("The saved program schedule is invalid.");
+    }
+
+    internal void ValidatePendingDecision(CampaignDecision decision) =>
+        ValidateDecision(decision, includeBooking: decision.Diplomacy is not null || decision.Conflict != ConflictOrder.Hold);
+
+    private (PolicyDefinition? Program, GovernancePreview? Governance) ValidateDecision(
+        CampaignDecision decision, bool includeBooking = true)
     {
         if (!Enum.IsDefined(decision.Tax) || !Enum.IsDefined(decision.Tariff) ||
             (!SupportsTrade && decision.Tariff != TariffPolicy.Standard) ||
@@ -192,8 +239,7 @@ public sealed class Campaign
         eventCatalog.ValidateResponse(World.Events, decision.Event);
         ValidateOutreach(decision.Outreach);
         ValidateDiplomacy(decision.Diplomacy);
-        var program = decision.PolicyId == 0 ? null :
-            Policies.FirstOrDefault(policy => policy.Id == decision.PolicyId)
+        var program = decision.PolicyId == 0 ? (includeBooking ? ProgramDue : null) : FindProgram(decision.PolicyId)
             ?? throw new ArgumentOutOfRangeException(nameof(decision), "Unknown policy.");
         var governance = PreviewGovernance(decision, program);
         if (governance?.BlockedReason is { } reason)
@@ -202,7 +248,7 @@ public sealed class Campaign
     }
 
     public GovernancePreview? PreviewGovernance(CampaignDecision decision) =>
-        PreviewGovernance(decision, Policies.FirstOrDefault(policy => policy.Id == decision.PolicyId));
+        PreviewGovernance(decision, decision.PolicyId == 0 ? ProgramDue : FindProgram(decision.PolicyId));
 
     private GovernancePreview? PreviewGovernance(CampaignDecision decision, PolicyDefinition? program)
     {
@@ -302,6 +348,7 @@ public sealed class Campaign
         var calendar = before.Calendar;
         var nextCalendar = calendar.Advance();
         var (program, eventTurn, diplomaticTurn, conflict, spending, governance) = PrepareDecisions(before, decision);
+        decision = decision with { PolicyId = program?.Id ?? 0 };
         double taxRate = IncomeTaxRate(decision.Tax);
         var country = before.PlayerCountry;
         var systems = country.Systems!;
@@ -361,6 +408,9 @@ public sealed class Campaign
         {
             Calendar = nextCalendar, Countries = countries.MoveToImmutable(), Diplomacy = diplomaticTurn?.Next,
             Governance = governanceRules?.Settle(governance!, politics!.NationalApproval),
+            ProgramSchedule = SupportsProgramSchedule
+                ? before.ProgramSchedule.Remove(ScheduledProgramFor(calendar.Month))
+                : default,
         };
         var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld);
         var metrics = CampaignMetrics.Capture(scenario, updatedCountry.Systems!, calendar.Month, systems);

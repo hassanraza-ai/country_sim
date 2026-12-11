@@ -132,6 +132,7 @@ public sealed class SliceContentTests
         {
             Diplomacy = null,
             Governance = null,
+            ProgramSchedule = default,
             Events = current with { Newspaper = [openingEdition with { Entries = [legacyEntry] }] },
         };
         var port = Assert.Single(world.Events!.Inbox);

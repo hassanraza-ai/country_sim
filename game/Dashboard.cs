@@ -56,6 +56,11 @@ public partial class Dashboard : Control
     private Control programPanel = null!;
     private OptionButton programPicker = null!;
     private Label programDetails = null!;
+    private Control programSchedule = null!;
+    private OptionButton scheduleMonth = null!;
+    private Button scheduleProgram = null!;
+    private Button cancelSchedule = null!;
+    private Label scheduleStatus = null!;
     private Label seasonalOutlook = null!;
     private Button endMonth = null!;
     private Button latestReport = null!;
@@ -149,11 +154,20 @@ public partial class Dashboard : Control
         programPanel = GetNode<Control>("%ProgramPanel");
         programPicker = GetNode<OptionButton>("%ProgramPicker");
         programDetails = GetNode<Label>("%ProgramDetails");
+        programSchedule = GetNode<Control>("%ProgramSchedule");
+        scheduleMonth = GetNode<OptionButton>("%ScheduleMonth");
+        scheduleProgram = GetNode<Button>("%ScheduleProgram");
+        cancelSchedule = GetNode<Button>("%CancelScheduledProgram");
+        scheduleStatus = GetNode<Label>("%ScheduleStatus");
+        scheduleMonth.ItemSelected += _ => RefreshScheduleButtons();
+        scheduleProgram.Pressed += ScheduleSelectedProgram;
+        cancelSchedule.Pressed += CancelSelectedSchedule;
         seasonalOutlook = GetNode<Label>("%SeasonalOutlook");
         programPicker.ItemSelected += _ =>
         {
             ShowProgram();
             RefreshGovernancePreview();
+            RefreshScheduleButtons();
         };
         conflictOrder.ItemSelected += _ => RefreshGovernancePreview();
         diplomacyPanel.PendingOrderChanged += RefreshGovernancePreview;
@@ -295,7 +309,6 @@ public partial class Dashboard : Control
         programPicker.Select(0);
         taxPolicy.Select(1);
         conflictOrder.Select(0);
-        ShowProgram();
         Refresh(next);
         if (campaign.HasElectionCampaign && (next.Calendar.IsComplete || campaign.CanCampaign && !campaignWasOpen))
             screens.CurrentTab = electionTab;
@@ -517,6 +530,8 @@ public partial class Dashboard : Control
         electionPanel.SetCampaign(campaign, pendingOutreach);
         screens.SetTabHidden(electionTab, !campaign.HasElectionCampaign || (!campaign.CanCampaign && !calendar.IsComplete));
         diplomacyPanel.SetCampaign(campaign, pendingDiplomacy);
+        scheduleStatus.Text = "";
+        RefreshProgramSchedule();
         RefreshGovernancePreview();
         screens.SetTabHidden(diplomacyTab, snapshot.Diplomacy is null);
         tariffPolicy.Visible = campaign.SupportsTrade;
@@ -633,7 +648,8 @@ public partial class Dashboard : Control
 
     private void ShowProgram()
     {
-        var program = campaign.Policies.FirstOrDefault(item => item.Id == programPicker.GetSelectedId());
+        int id = programPicker.GetSelectedId();
+        var program = id == 0 ? campaign.ProgramDue : campaign.Policies.FirstOrDefault(item => item.Id == id);
         if (program is null)
         {
             programDetails.Text = "Select one program to fund for this turn.";
@@ -651,6 +667,63 @@ public partial class Dashboard : Control
         if (program.ImportSupplyChange != 0)
             changes.Add($"{program.ImportSupplyChange:+0.0%;-0.0%} import availability");
         programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";
+    }
+
+    private void RefreshProgramSchedule(bool preserveSelection = false)
+    {
+        var calendar = campaign.World.Calendar;
+        var due = campaign.ProgramDue;
+        programPicker.SetItemText(0, due is null ? "No additional program" : $"Scheduled · {due.Title}");
+        ShowProgram();
+        programSchedule.Visible = campaign.SupportsProgramSchedule && !calendar.IsComplete &&
+            (calendar.MonthsRemaining > 1 || due is not null);
+        if (!programSchedule.Visible)
+            return;
+
+        int selectedDate = preserveSelection ? scheduleMonth.GetSelectedId() : -1;
+        scheduleMonth.Clear();
+        var schedule = campaign.World.ProgramSchedule;
+        for (int offset = due is null ? 1 : 0; offset < calendar.MonthsRemaining; offset++)
+        {
+            var month = calendar.Month.AddMonths(offset);
+            int id = schedule.FirstOrDefault(item => item.Month == month).PolicyId;
+            string title = id == 0 ? "" : $" · {campaign.Policies.Single(policy => policy.Id == id).Title}";
+            scheduleMonth.AddItem($"{month:MMMM yyyy}{title}", month.DayNumber);
+        }
+        scheduleMonth.Select(Math.Max(0, scheduleMonth.GetItemIndex(selectedDate)));
+        RefreshScheduleButtons();
+    }
+
+    private void RefreshScheduleButtons()
+    {
+        if (!programSchedule.Visible)
+            return;
+
+        var month = DateOnly.FromDayNumber(scheduleMonth.GetSelectedId());
+        bool booked = campaign.World.ProgramSchedule.Any(item => item.Month == month);
+        scheduleProgram.Text = booked ? "Replace scheduled program" : "Schedule selected program";
+        scheduleProgram.Disabled = programPicker.GetSelectedId() <= 0 || month <= campaign.World.Calendar.Month;
+        cancelSchedule.Visible = booked;
+    }
+
+    private void ScheduleSelectedProgram()
+    {
+        var month = DateOnly.FromDayNumber(scheduleMonth.GetSelectedId());
+        int id = programPicker.GetSelectedId();
+        campaign.ScheduleProgram(month, id);
+        programPicker.Select(0);
+        RefreshProgramSchedule(preserveSelection: true);
+        RefreshGovernancePreview();
+        scheduleStatus.Text = $"{campaign.Policies.Single(policy => policy.Id == id).Title} scheduled for {month:MMMM}.";
+    }
+
+    private void CancelSelectedSchedule()
+    {
+        var month = DateOnly.FromDayNumber(scheduleMonth.GetSelectedId());
+        campaign.CancelScheduledProgram(month);
+        RefreshProgramSchedule(preserveSelection: true);
+        RefreshGovernancePreview();
+        scheduleStatus.Text = $"Program cancelled for {month:MMMM}.";
     }
 
     private void RefreshEvents(WorldSnapshot snapshot)

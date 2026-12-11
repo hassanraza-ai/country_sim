@@ -27,7 +27,7 @@ public static class CampaignSave
 
     public static byte[] Write(Campaign campaign, CampaignDecision pendingDecision)
     {
-        campaign.ValidateDecision(pendingDecision);
+        campaign.ValidatePendingDecision(pendingDecision);
 
         var buffer = new ArrayBufferWriter<byte>();
         var writer = new MessagePackWriter(buffer);
@@ -125,7 +125,7 @@ public static class CampaignSave
 
             try
             {
-                campaign.ValidateDecision(pendingDecision);
+                campaign.ValidatePendingDecision(pendingDecision);
             }
             catch (ArgumentException error)
             {

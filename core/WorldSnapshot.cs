@@ -44,6 +44,8 @@ public sealed record CountrySnapshot(
     CountryId Id, string Code, string Name, int Population, CountrySystems? Systems,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AiEconomySnapshot? AiEconomy = null);
 
+public readonly record struct ScheduledProgram(DateOnly Month, int PolicyId);
+
 public sealed record WorldSnapshot(
     string ScenarioId,
     string Scenario,
@@ -54,7 +56,8 @@ public sealed record WorldSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CampaignEventsSnapshot? Events = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GovernmentTransition? Government = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DiplomacySnapshot? Diplomacy = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GovernanceSnapshot? Governance = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GovernanceSnapshot? Governance = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<ScheduledProgram> ProgramSchedule = default)
 {
     [JsonIgnore]
     public CountrySnapshot PlayerCountry => Countries.Single(country => country.Id == PlayerCountryId);

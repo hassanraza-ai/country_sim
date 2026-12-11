@@ -24,6 +24,8 @@ The Budget screen can preview the next month's spending. It includes operating c
 
 New campaigns start with 8 political capital and have a reserve cap of 30. At the end of a month, Lydora recovers 2 capital and earns 1 additional point for every full third of the approval range from 50 to 100. Each month opens with 7 administrative capacity. Programs, diplomatic orders, and available West Ridge orders share those two resources. The Policies and Budget screens tally commitments as orders change and show any shortfall that blocks the turn. The monthly report records capital spent and recovered and capacity used. Tax, tariff, event, and campaign choices keep their existing costs. Earlier saves continue under their original rules.
 
+The Policies screen lets players schedule one program for each future month. Booking moves the selected program out of this month's draft. Players can replace or cancel a booking and can choose a different program when a booking comes due. Scheduled programs draw against that month's government resources when they run.
+
 Ending a month displays the month being resolved and locks controls until the results are ready. The report shortcut opens the settled accounts. If a queued decision becomes unavailable, the dashboard keeps the current month open and asks the player to review their choices.
 
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).
