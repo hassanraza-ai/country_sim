@@ -32,7 +32,7 @@ public sealed record HarborBriefings(
         var pack = ScenarioData.Load("Sovereign.HarborRecovery.Briefings.V1.json", ScenarioJsonContext.Default.HarborBriefings);
         if (pack.Version != 1 || pack.MinimumCrisisGap is < 2 or > 3 || pack.InboxLimit <= 0 ||
             pack.Characters is not { IsDefault: false, Length: 10 } || pack.Hints is not { IsDefault: false, Length: 20 } ||
-            pack.Glossary is not { IsDefault: false, Length: 50 } || pack.Crises is not { IsDefault: false, Length: 10 } ||
+            pack.Glossary is not { IsDefault: false, Length: >= 50 } || pack.Crises is not { IsDefault: false, Length: 10 } ||
             pack.Templates.IsDefault)
             throw new InvalidDataException("Harbor Recovery briefing content has an invalid version or catalog size.");
 
@@ -42,7 +42,7 @@ public sealed record HarborBriefings(
             pack.Hints.Select(item => item.Id).Distinct().Count() != 20 ||
             pack.Hints.Any(item => item.Id <= 0 || !people.Contains(item.CharacterId) || !Enum.IsDefined(item.Signal) ||
                 item.Threshold < 0 || Empty(item.Title, item.Advice)) ||
-            pack.Glossary.Select(item => item.Term).Distinct(StringComparer.OrdinalIgnoreCase).Count() != 50 ||
+            pack.Glossary.Select(item => item.Term).Distinct(StringComparer.OrdinalIgnoreCase).Count() != pack.Glossary.Length ||
             pack.Glossary.Any(item => Empty(item.Term, item.Category, item.Definition)) ||
             pack.Crises.Any(item => item.Event.Id <= 30 || item.Event.EarliestTurn < 2 || item.Event.Trigger != EventTrigger.ScheduledBriefing ||
                 item.FallbackTurn < item.Event.EarliestTurn || item.FallbackTurn >= Scenario.HarborRecovery.DurationMonths ||

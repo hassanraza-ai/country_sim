@@ -163,8 +163,13 @@ func _run() -> void:
             fail("A character portrait was unavailable in the game package.")
             return
     guide_pages.current_tab = 2
-    if glossary.item_count != 50:
-        fail("The glossary did not contain fifty terms.")
+    if glossary.item_count != 53:
+        fail("The glossary did not contain the fifty-three expected terms.")
+        return
+    query.text = "tax compliance"
+    query.text_changed.emit(query.text)
+    if glossary.item_count != 1 or glossary.text != "Tax compliance" or not "assessed income tax" in term.text:
+        fail("The glossary did not define tax compliance.")
         return
     query.text = "caretaker"
     query.text_changed.emit(query.text)
