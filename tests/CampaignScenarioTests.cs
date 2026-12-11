@@ -610,6 +610,46 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionDrySpellReducesRechargeAndRecovers()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var older = new Campaign(2025, Campaign.CultivableLandRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        for (int month = 1; month <= 4; month++)
+        {
+            campaign.EndMonth(baseline);
+            older.EndMonth(baseline);
+            Assert.Equal(older.EconomySnapshot!.Water, campaign.EconomySnapshot!.Water);
+        }
+        Assert.Equal(0.88m, campaign.ForecastDrought()[0].RechargeMultiplier);
+        Assert.Equal(1m, older.ForecastDrought()[0].RechargeMultiplier);
+        for (int month = 5; month <= 7; month++)
+        {
+            campaign.EndMonth(baseline);
+            older.EndMonth(baseline);
+            Assert.True(campaign.EconomySnapshot!.Water!.Recharge < older.EconomySnapshot!.Water!.Recharge);
+        }
+
+        var july = campaign.EconomySnapshot!;
+        Assert.Equal(new RechargeAnomaly(0.26m, 0.72m), july.Water!.Anomaly);
+        Assert.True(july.Water.ConstrainsOutput);
+        Assert.True(july.Sectors.Single(sector => sector.Id == "AGR").Output <
+            older.EconomySnapshot!.Sectors.Single(sector => sector.Id == "AGR").Output);
+        var restored = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
+        Assert.Equal(july.Water, restored.Campaign.EconomySnapshot!.Water);
+        Assert.Equal(campaign.ForecastDrought().ToArray(), restored.Campaign.ForecastDrought().ToArray());
+
+        campaign.EndMonth(baseline);
+        var dry = campaign.EconomySnapshot!;
+        campaign.EndMonth(baseline);
+        var recovery = campaign.EconomySnapshot!;
+        Assert.Equal(new RechargeAnomaly(0.40m, 1.25m), recovery.Water!.Anomaly);
+        Assert.True(recovery.Sectors.Single(sector => sector.Id == "AGR").Output >
+            dry.Sectors.Single(sector => sector.Id == "AGR").Output);
+    }
+
+    [Fact]
     public void GreenTransitionDroughtOutlookBoundsStorageAndWarnsOfShortages()
     {
         var campaign = new Campaign(2025, new CampaignOptions(Scenario: CampaignScenario.GreenTransition));

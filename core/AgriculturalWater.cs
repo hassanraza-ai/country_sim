@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace Sovereign.Core;
 
 public sealed record AgriculturalWater(
-    decimal OpeningStock, decimal Recharge, decimal Spill, decimal Used, decimal WaterPerUnit, double OutputLimit, bool ConstrainsOutput)
+    decimal OpeningStock, decimal Recharge, decimal Spill, decimal Used, decimal WaterPerUnit, double OutputLimit, bool ConstrainsOutput,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RechargeAnomaly? Anomaly = null)
 {
     [JsonIgnore]
     public decimal ClosingStock => OpeningStock + Recharge - Spill - Used;
@@ -16,14 +17,17 @@ internal sealed record AgriculturalWaterRules(
 {
     public static AgriculturalWaterRules V1 { get; } = Load();
 
-    public AgriculturalWater Allocate(AgriculturalWater? previous, int month, int policyId, double plannedOutput)
+    public AgriculturalWater Allocate(AgriculturalWater? previous, int month, int policyId, double plannedOutput,
+        decimal rechargeMultiplier)
     {
         decimal opening = previous?.ClosingStock ?? OpeningStock;
-        decimal recharge = MonthlyRecharge[month - 1];
+        decimal seasonal = MonthlyRecharge[month - 1];
+        decimal recharge = seasonal * rechargeMultiplier;
+        var anomaly = rechargeMultiplier == 1 ? null : new RechargeAnomaly(seasonal, rechargeMultiplier);
         decimal spill = Math.Max(0, opening + recharge - StorageCapacity);
         decimal waterPerUnit = WaterPerOutput * (1 - Gain(policyId));
         decimal outputLimit = decimal.Round((opening + recharge - spill) / waterPerUnit, 6, MidpointRounding.ToZero);
-        return new(opening, recharge, spill, 0, waterPerUnit, (double)outputLimit, (double)outputLimit < plannedOutput);
+        return new(opening, recharge, spill, 0, waterPerUnit, (double)outputLimit, (double)outputLimit < plannedOutput, anomaly);
     }
 
     public decimal Gain(int policyId) => policyId == ConservationPolicyId ? ConservationGain : 0;

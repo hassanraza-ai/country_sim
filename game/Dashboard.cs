@@ -712,7 +712,7 @@ public partial class Dashboard : Control
                     $"{economy.Sectors.Single(sector => sector.Id == adjustment.SectorId).Name} · {DescribeSeasonalAdjustment(adjustment)}"));
             string waterOutlook = drought.IsEmpty ? "" : "Drought outlook at current farm demand\n" +
                 string.Join("\n", drought.Select(month =>
-                    $"{month.Month:MMMM} · Reservoir {month.DryClosingStock:F2}–{month.WetClosingStock:F2}" +
+                    $"{month.Month:MMMM}{DescribeRainfall(month.RechargeMultiplier)} · Reservoir {month.DryClosingStock:F2}–{month.WetClosingStock:F2}" +
                     (month.DryShortfall > 0 ? $" · Unmet water {month.WetShortfall:F2}–{month.DryShortfall:F2}" : "")));
             seasonalOutlook.Text = string.Join("\n\n", new[] { seasonal, waterOutlook }.Where(text => text.Length > 0));
         }
@@ -1527,10 +1527,20 @@ public partial class Dashboard : Control
         $"\nFood price index {food.PriceIndex:F2}" +
         (food.WagePurchasingPower is { } purchasingPower ? $" · What wages buy {purchasingPower:F2} (opening = 100)" : "");
 
+    private static string DescribeRainfall(decimal multiplier) => multiplier switch
+    {
+        < 1 => " · Dry spell",
+        > 1 => " · Rainfall recovery",
+        _ => "",
+    };
+
     private static string DescribeWater(AgriculturalWater water)
     {
         string shortage = water.ConstrainsOutput ? $"\nWater limits agricultural output to {water.OutputLimit:F2} units." : "";
-        return $"Agricultural water · Reservoir {water.ClosingStock:F2} units · Recharged {water.Recharge:F2}" +
+        string weather = water.Anomaly is { } anomaly
+            ? $"{DescribeRainfall(anomaly.Multiplier)} ({anomaly.Multiplier:P0} of seasonal recharge)"
+            : "";
+        return $"Agricultural water · Reservoir {water.ClosingStock:F2} units · Recharged {water.Recharge:F2}{weather}" +
             $" · Used {water.Used:F2}{shortage}";
     }
 
