@@ -6,6 +6,29 @@ namespace Sovereign.Tests;
 public sealed class CampaignTests
 {
     [Fact]
+    public void BudgetForecastUsesQueuedEffectsWithoutDrawingOrApplyingTheDemandShock()
+    {
+        var campaign = new Campaign(2025);
+        var decision = new CampaignDecision(TaxPolicy.Increase, TariffPolicy.Raised, PolicyId: 1,
+            Ministers: new MinisterialOrders(Finance: 1));
+        byte[] saved = CampaignSave.Write(campaign, decision);
+        var forecast = campaign.ForecastBudget(decision);
+        Assert.Equal(forecast, new Campaign(2001).ForecastBudget(decision));
+        Assert.Equal(forecast.Revenue, forecast.IncomeTax + forecast.ImportDuties, 6);
+        Assert.Equal(forecast.Balance, forecast.Revenue - forecast.Spending.Total, 6);
+        Assert.Equal(forecast.PublicDebt, campaign.Snapshot.PublicDebt - forecast.Balance, 6);
+        Assert.Equal(forecast.Spending, campaign.PreviewSpending(decision));
+        Assert.True(forecast.IncomeTax > campaign.ForecastBudget(decision with { Tax = TaxPolicy.Relief }).IncomeTax);
+        Assert.Equal(saved, CampaignSave.Write(campaign, decision));
+
+        var report = campaign.EndMonth(decision).LastReport!;
+        Assert.NotEqual(0, report.DemandShock);
+        Assert.Equal(forecast.Spending.Total, report.Spending);
+        Assert.Equal(forecast.Spending.Program, report.PolicySpending);
+        Assert.Equal(forecast.Spending.Ministerial, report.MinisterialSpending);
+    }
+
+    [Fact]
     public void CampaignResolvesExactlyTwelveMonths()
     {
         var campaign = new Campaign(2025);
