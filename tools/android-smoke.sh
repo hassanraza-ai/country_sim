@@ -161,6 +161,8 @@ run_device_matrix() {
         metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
         printf '%s\n' "$metrics" | tee -a "$evidence"
         adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:' | tee -a "$evidence"
+        adb -e logcat -d -s godot Godot | grep -F 'Playable view performance: province map;' | tee -a "$evidence"
+        adb -e logcat -d -s godot Godot | grep -F 'Playable view performance: metric chart;' | tee -a "$evidence"
         if ! [[ "$metrics" =~ slowest\ ([0-9]+)\.[0-9]+\ ms\; ]] || (( BASH_REMATCH[1] >= 500 )); then
             printf 'The %s run did not meet the 500 ms turn target.\n' "$profile" >&2
             return 1
