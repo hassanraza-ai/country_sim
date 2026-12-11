@@ -790,6 +790,8 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(1))
+    length.select(length.get_item_index(0))
+    difficulty.select(difficulty.get_item_index(0))
     scenario.item_selected.emit(scenario.selected)
     start.pressed.emit()
     if not ("The Debt Trap" in overview.text and "Public debt  164.00" in overview.text
