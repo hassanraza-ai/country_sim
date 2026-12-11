@@ -145,6 +145,8 @@ emissions = Σ sources (energy, industry, agriculture, land use, waste)
 - Per capita and per GDP intensity.
 - Historical responsibility vs current emissions.
 
+The Green Transition reports modeled emissions from thermal fuel use, manufacturing, and agriculture. Each source has a scenario coefficient, and the Why? chart shows how those contributions add up over the campaign. These values use scenario units. [Emissions balance values](../data/balance/emissions-v1.json)
+
 ### 6.2 Concentration & temperature
 Simplified:
 ```
