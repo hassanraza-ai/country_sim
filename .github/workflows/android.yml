@@ -23,12 +23,16 @@ on:
         description: Run the standard dashboard fixture on Android 9 (leave the other options off)
         type: boolean
         default: false
+      arm64_playtest:
+        description: Publish a compact signed ARM64 playtest APK alongside the standard smoke check
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}-${{ inputs.offline_session && 'offline' || inputs.device_matrix && 'matrix' || inputs.android_9 && 'android-9' || 'smoke' }}
+  group: android-${{ github.ref }}-${{ inputs.offline_session && 'offline' || inputs.device_matrix && 'matrix' || inputs.android_9 && 'android-9' || inputs.arm64_playtest && 'arm64' || 'smoke' }}
   cancel-in-progress: true
 
 jobs:
@@ -38,13 +42,14 @@ jobs:
     env:
       OFFLINE_SESSION: ${{ inputs.offline_session && '1' || '0' }}
       DEVICE_MATRIX: ${{ inputs.device_matrix && '1' || '0' }}
+      ARM64_APK: ${{ (inputs.device_matrix || inputs.arm64_playtest) && !inputs.offline_session && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Isolate Godot settings and data
         run: |
           echo "XDG_CONFIG_HOME=$RUNNER_TEMP/godot-config" >> "$GITHUB_ENV"
           echo "XDG_DATA_HOME=$RUNNER_TEMP/godot-data" >> "$GITHUB_ENV"
-          if [[ "$DEVICE_MATRIX" == 1 && "$OFFLINE_SESSION" != 1 ]]; then
+          if [[ "$ARM64_APK" == 1 ]]; then
             echo "GRADLE_USER_HOME=$RUNNER_TEMP/sovereign-gradle" >> "$GITHUB_ENV"
           fi
       - uses: actions/setup-dotnet@v4
@@ -74,7 +79,7 @@ jobs:
           template_dir="$XDG_DATA_HOME/godot/export_templates/4.6.3.stable.mono"
           mkdir -p "$template_dir"
           mv "$RUNNER_TEMP/godot-templates/templates/android_debug.apk" "$template_dir/"
-          if [[ "$DEVICE_MATRIX" == 1 && "$OFFLINE_SESSION" != 1 ]]; then
+          if [[ "$ARM64_APK" == 1 ]]; then
             unzip -jq "$RUNNER_TEMP/godot-templates.zip" templates/android_source.zip -d "$template_dir"
           fi
           rm -f "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot-templates.zip"
@@ -91,7 +96,7 @@ jobs:
           dotnet build game/Sovereign.Game.sln -m:1 --disable-build-servers
           "$GODOT_EDITOR" --headless --path game --editor --import
           template_args=()
-          if [[ "$DEVICE_MATRIX" == 1 && "$OFFLINE_SESSION" != 1 ]]; then
+          if [[ "$ARM64_APK" == 1 ]]; then
             sed -i '/^gradle_build\/use_gradle_build=false$/c\gradle_build/use_gradle_build=true\ngradle_build/compress_native_libraries=true' game/export_presets.cfg
             template_args=(--install-android-build-template)
           fi
@@ -115,7 +120,7 @@ jobs:
           name: sovereign-android-debug
           path: ${{ runner.temp }}/sovereign-debug.apk
       - name: Export the ARM64 playtest APK
-        if: ${{ inputs.device_matrix && !inputs.offline_session }}
+        if: ${{ env.ARM64_APK == '1' }}
         run: |
           cp game/export_presets.cfg "$RUNNER_TEMP/original-export-presets.cfg"
           trap 'mv "$RUNNER_TEMP/original-export-presets.cfg" game/export_presets.cfg' EXIT
@@ -133,7 +138,7 @@ jobs:
           printf 'ARM64 debug APK: %s bytes\n' "$(wc -c < "$apk")"
           echo "MATRIX_PHONE_APK=$apk" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
-        if: ${{ inputs.device_matrix && !inputs.offline_session }}
+        if: ${{ env.ARM64_APK == '1' }}
         with:
           name: sovereign-arm64-debug
           path: ${{ runner.temp }}/sovereign-arm64-debug.apk
@@ -168,7 +173,7 @@ jobs:
             sudo apt-get install -y python3-pil
           fi
       - name: Free Android build space before testing
-        if: ${{ inputs.device_matrix && !inputs.offline_session }}
+        if: ${{ env.ARM64_APK == '1' }}
         run: |
           rm -rf "$RUNNER_TEMP/sovereign-gradle" "$RUNNER_TEMP/godot" "$RUNNER_TEMP/godot-data" game/android
           df -h "$RUNNER_TEMP"
