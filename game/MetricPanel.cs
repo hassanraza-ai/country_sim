@@ -26,6 +26,9 @@ public partial class MetricPanel : ScrollContainer
             "Revenue minus all spending except interest. It shows whether current policy would balance the budget before debt costs."),
         (MetricId.AnnualDebtInterestRate, "Annual debt interest rate", "Percent",
             "The base annual rate plus the risk premium on the opening debt ratio. The budget charges one twelfth of this annual rate on opening public debt."),
+        (MetricId.BankDeposits, "Bank deposits", "Scenario units", "Deposits fund lending. Higher policy rates attract more deposits in this scenario."),
+        (MetricId.BankLoans, "Bank loans", "Scenario units", "Lower rates stimulate lending. Deposits determine how much banks can lend."),
+        (MetricId.LoanToDepositRatio, "Loans to deposits", "Percent", "Loans divided by deposits. Banks restrict lending when they reach the funding limit."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -128,7 +131,8 @@ public partial class MetricPanel : ScrollContainer
         int index = monthPicker.Selected;
         var (month, reading) = series[index];
         bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval
-            or MetricId.DomesticUtilityCoverage or MetricId.NonExtractionOutputGrowth or MetricId.AnnualDebtInterestRate;
+            or MetricId.DomesticUtilityCoverage or MetricId.NonExtractionOutputGrowth or MetricId.AnnualDebtInterestRate
+            or MetricId.LoanToDepositRatio;
         string changeUnit = percent ? " pp" : "";
         value.Text = percent ? $"{reading.Value:F2}%" : $"{reading.Value:N2}";
         change.Text = reading.PreviousValue is { } previous

@@ -343,6 +343,8 @@ creditGrowth = f(M2, bank capital, risk appetite, regulation)
 - Credit boom → asset prices, investment, imports, inflation.
 - Credit crunch → recession, NPLs, bank failures.
 
+In The Green Transition, higher policy rates attract deposits and reduce demand for loans. Banks limit loans to 85% of deposits. Unfilled loan demand reduces monthly demand growth. The Budget forecasts deposits, loans, and restrictions from the rate already in force. The Why? screen explains changes in bank balances and the funding ratio. [Banking balance values](../data/balance/banking-v1.json)
+
 ### 7.4 Exchange rate
 Uncovered interest parity with frictions:
 ```

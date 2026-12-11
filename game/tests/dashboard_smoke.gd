@@ -894,6 +894,16 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Current annual rate 2.0%" in rates.text and "This month’s demand +0.24 pp" in rates.text):
         fail("The announced policy rate did not take effect in the next month.")
         return false
+    var loan_ratio_metric := metric_picker.get_item_index(16)
+    if loan_ratio_metric < 0:
+        fail("The Green Transition did not expose banking history in Why?.")
+        return false
+    metric_picker.select(loan_ratio_metric)
+    metric_picker.item_selected.emit(loan_ratio_metric)
+    if not ("Banking · January 2025" in (metrics.get_node("%MetricProvenance") as Label).text
+            and "Bank lending" in (metrics.get_node("%ContributorNames") as Label).text):
+        fail("Loan-to-deposit history did not explain the settled ratio.")
+        return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(0))
     length.select(length.get_item_index(0))

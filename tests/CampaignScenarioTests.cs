@@ -276,6 +276,12 @@ public sealed class CampaignScenarioTests
         Assert.True(settled.DemandEffect < 0);
         Assert.Contains(eased.MetricHistory[^1].DemandDrivers, driver =>
             driver.Name == "Bank lending restrictions" && driver.Amount == settled.DemandEffect * 100);
+        var history = eased.MetricHistory[^1];
+        Assert.Equal(75, eased.MetricHistory[0].Find(MetricId.LoanToDepositRatio)!.Value);
+        Assert.Equal(settled.Deposits, history.Find(MetricId.BankDeposits)!.Value);
+        Assert.Contains(history.Find(MetricId.BankLoans)!.Contributors,
+            driver => driver.Name == "Lending limit" && driver.Amount == -settled.CreditRestricted);
+        Assert.Equal(MetricConfidence.Reconciled, history.Find(MetricId.LoanToDepositRatio)!.Provenance.Confidence);
         var resumed = CampaignSave.Read(CampaignSave.Write(eased, maintain));
         Assert.Equal(settled, resumed.Campaign.Snapshot.LastReport!.Banking);
         if (!eased.Snapshot.IsComplete)
