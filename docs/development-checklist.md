@@ -13,6 +13,7 @@ Use this checklist to work through the draft plan in dependency order. Each ID i
 - [ ] **A05** Review the whole plan with the team, assign system owners and advisers, and record disagreements and handoffs.
 - [ ] **A06** Reconcile the first-90-days plan with the discovery, slice, alpha, beta, and launch schedule. Set funding, staffing, outsourcing, contingency, and review milestones.
 - [ ] **A07** Set up issue templates, review and branching conventions, code style and analyzers, repeatable builds, and work-in-progress visibility.
+  - [x] Add bug and playtest issue templates and document branch, verification, and save-compatibility conventions. [Contributor guide](../CONTRIBUTING.md) · [Verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48718868924)
 - [ ] **A08** Maintain the risk register, decision log and dependency map. Set weekly planning, playable review and retrospective, daily standups, and monthly balance reports and external playtests.
 - [ ] **A09** Apply each item’s completion standard and update the schedule as gate results, staffing, or funding change. Record trade-offs against the draft cut lists.
 
