@@ -104,6 +104,9 @@ func _run() -> void:
             fail("A province polygon could not be hit-tested.")
             return
 
+    if not check_map_navigation(dashboard, province_map, provinces):
+        return
+
     var center: Vector2 = province_map.call("ProvinceCenter", 112)
     var position := province_map.get_global_transform_with_canvas() * center
     if not await click_at(position, "province", func() -> bool: return "Cedar Basin" in provinces.text):
@@ -821,6 +824,64 @@ func verify_overlay_layout(overlay: Control, action_path: NodePath) -> bool:
         return false
     if not action.is_visible_in_tree() or not bounds.encloses(action.get_global_rect()):
         fail("%s clips its primary action." % overlay.name)
+        return false
+    return true
+
+
+func check_map_navigation(dashboard: Control, province_map: Control, provinces: Label) -> bool:
+    var original: Vector2 = province_map.call("ProvinceCenter", 101)
+    (dashboard.get_node("%ZoomMapIn") as Button).pressed.emit()
+    (dashboard.get_node("%ZoomMapIn") as Button).pressed.emit()
+    var zoomed: Vector2 = province_map.call("ProvinceCenter", 101)
+    if zoomed.is_equal_approx(original) or province_map.call("ProvinceAt", zoomed) != 101:
+        fail("Zooming the map did not update the province drawing and hit test together.")
+        return false
+
+    var before := provinces.text
+    var point := province_map.size / 2
+    var press := InputEventMouseButton.new()
+    press.button_index = MOUSE_BUTTON_LEFT
+    press.position = point
+    press.pressed = true
+    province_map.call("_GuiInput", press)
+    var drag := InputEventMouseMotion.new()
+    drag.position = point + Vector2(30, 18)
+    province_map.call("_GuiInput", drag)
+    press.position = drag.position
+    press.pressed = false
+    province_map.call("_GuiInput", press)
+    var panned: Vector2 = province_map.call("ProvinceCenter", 101)
+    if panned.is_equal_approx(zoomed) or provinces.text != before or province_map.call("ProvinceAt", panned) != 101:
+        fail("Dragging did not pan the zoomed map while preserving selection.")
+        return false
+
+    var first := InputEventScreenTouch.new()
+    first.index = 0
+    first.position = point - Vector2(30, 0)
+    first.pressed = true
+    province_map.call("_GuiInput", first)
+    var second := InputEventScreenTouch.new()
+    second.index = 1
+    second.position = point + Vector2(30, 0)
+    second.pressed = true
+    province_map.call("_GuiInput", second)
+    var spread := InputEventScreenDrag.new()
+    spread.index = 1
+    spread.position = point + Vector2(60, 0)
+    province_map.call("_GuiInput", spread)
+    first.pressed = false
+    province_map.call("_GuiInput", first)
+    second.pressed = false
+    province_map.call("_GuiInput", second)
+    var pinched: Vector2 = province_map.call("ProvinceCenter", 101)
+    if pinched.is_equal_approx(panned) or province_map.call("ProvinceAt", pinched) != 101:
+        fail("Pinching the map did not update the view around the touch points.")
+        return false
+
+    (dashboard.get_node("%FitMap") as Button).pressed.emit()
+    var fitted: Vector2 = province_map.call("ProvinceCenter", 101)
+    if not fitted.is_equal_approx(original):
+        fail("Fit map did not restore the opening view.")
         return false
     return true
 
