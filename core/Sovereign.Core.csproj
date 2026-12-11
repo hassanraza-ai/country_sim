@@ -16,6 +16,7 @@
         <EmbeddedResource Include="../data/balance/monetary-policy-v1.json" LogicalName="Sovereign.Monetary.V1.json" />
         <EmbeddedResource Include="../data/balance/banking-v1.json" LogicalName="Sovereign.Banking.V1.json" />
         <EmbeddedResource Include="../data/balance/industrial-inputs-v1.json" LogicalName="Sovereign.IndustrialInputs.V1.json" />
+        <EmbeddedResource Include="../data/balance/industrial-imports-v1.json" LogicalName="Sovereign.IndustrialImports.V1.json" />
         <EmbeddedResource Include="../data/balance/wages-v1.json" LogicalName="Sovereign.Wages.V1.json" />
         <EmbeddedResource Include="../data/balance/capacity-investment-v1.json" LogicalName="Sovereign.CapacityInvestment.V1.json" />
         <EmbeddedResource Include="../data/balance/labor-participation-v1.json" LogicalName="Sovereign.Labor.V1.json" />

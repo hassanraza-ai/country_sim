@@ -136,7 +136,8 @@ public sealed class Campaign
     internal const byte WageRulesVersion = 32;
     internal const byte CapacityInvestmentRulesVersion = 33;
     internal const byte LaborParticipationRulesVersion = 34;
-    internal const byte CurrentRulesVersion = LaborParticipationRulesVersion;
+    internal const byte IndustrialImportsRulesVersion = 35;
+    internal const byte CurrentRulesVersion = IndustrialImportsRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -250,6 +251,7 @@ public sealed class Campaign
     private CapacityInvestment? InvestmentModel =>
         RulesVersion >= CapacityInvestmentRulesVersion && UsesIndustrialInputs ? CapacityInvestment.V1 : null;
     private LaborRules? LaborModel => RulesVersion >= LaborParticipationRulesVersion && UsesIndustrialInputs ? LaborRules.V1 : null;
+    private bool UsesIndustrialImports => RulesVersion >= IndustrialImportsRulesVersion && UsesIndustrialInputs;
 
     public double PreviewCapacityInvestment(PolicyDefinition program)
     {
@@ -748,7 +750,7 @@ public sealed class Campaign
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
                 GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null,
-                wageRules, InvestmentModel, LaborModel)
+                wageRules, InvestmentModel, LaborModel, UsesIndustrialImports ? IndustrialImportRules.V1.MaximumShare : 0)
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
@@ -921,20 +923,29 @@ public sealed class Campaign
         var savedEconomy = restored.PlayerCountry.Systems.Economy!;
         if (UsesIndustrialInputs)
         {
-            EconomySnapshot reconstructed;
+            CountrySystems reconstructedSystems;
             try
             {
-                reconstructed = replay.AdvanceMonth(resolvedDecisions[^1]).PlayerCountry.Systems!.Economy!;
+                reconstructedSystems = replay.AdvanceMonth(resolvedDecisions[^1]).PlayerCountry.Systems!;
             }
             catch (ArgumentException error)
             {
                 throw new InvalidDataException("The saved industrial production has an invalid decision.", error);
             }
+            var reconstructed = reconstructedSystems.Economy!;
             if (!savedEconomy.Sectors.SequenceEqual(reconstructed.Sectors) || savedEconomy.Wages != reconstructed.Wages ||
                 savedEconomy.CorePrices != reconstructed.CorePrices ||
                 savedEconomy.Labor != reconstructed.Labor || savedEconomy.UnemploymentRate != reconstructed.UnemploymentRate ||
                 lastReport.WageDemandEffect != (WageModel?.DemandFromWages(opening.Economy?.Wages) ?? 0))
                 throw new InvalidDataException("The saved industrial production does not match the settled inputs.");
+            if (UsesIndustrialImports)
+            {
+                var savedTrade = restored.PlayerCountry.Systems.Trade!;
+                var reconstructedTrade = reconstructedSystems.Trade!;
+                if ((savedTrade with { Flows = [] }) != (reconstructedTrade with { Flows = [] }) ||
+                    !savedTrade.Flows.SequenceEqual(reconstructedTrade.Flows))
+                    throw new InvalidDataException("The saved trade does not match industrial imports.");
+            }
             return replay.MetricHistory;
         }
         if (savedEconomy.Sectors.Any(sector =>

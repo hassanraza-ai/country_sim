@@ -293,7 +293,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionCarriesIndustrialStockAndAccountsForReservedOutput()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.IndustrialInputsRulesVersion, options: options);
         var prior = new Campaign(2025, Campaign.BankingRulesVersion, options: options);
         var draft = new CampaignDecision(TaxPolicy.Baseline);
         bool bottleneck = false;
@@ -325,6 +325,37 @@ public sealed class CampaignScenarioTests
         var restored = CampaignSave.Read(checkpoint);
         Assert.Equal(checkpoint, CampaignSave.Write(restored.Campaign, restored.PendingDecision));
         Assert.Equal(campaign.EndMonth(draft), restored.Campaign.EndMonth(restored.PendingDecision));
+    }
+
+    [Fact]
+    public void GreenTransitionIndustrialImportsFundProductionWithoutCountingAsHouseholdSupply()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var relief = new CampaignDecision(TaxPolicy.Relief, TariffPolicy.Reduced);
+        bool imported = false;
+        for (int month = 0; month < 6; month++)
+        {
+            var forecast = campaign.ForecastTrade(relief);
+            Assert.Equal(campaign.ForecastBudget(relief).ImportDuties, forecast.Trade.TariffRevenue);
+            var settled = campaign.AdvanceMonth(relief).PlayerCountry.Systems!;
+            var trade = settled.Trade!;
+            imported |= trade.Flows.Any(flow => flow.IntermediateImportQuantity > 0);
+            double unmet = 0;
+            foreach (var sector in settled.Economy!.Sectors)
+            {
+                var inventory = sector.Inventory!;
+                var flows = trade.Flows.Where(flow => flow.SectorId == sector.Id).ToArray();
+                Assert.Equal((double)inventory.Imported, flows.Sum(flow => flow.IntermediateImportQuantity), 6);
+                Assert.InRange(inventory.Used, 0, inventory.OpeningStock + inventory.Imported);
+                unmet += Math.Max(0, sector.Demand - sector.MarketOutput - flows.Sum(flow => flow.MarketImportQuantity));
+            }
+            Assert.InRange(Math.Abs(unmet - trade.UnmetDomesticDemand), 0, 0.00001);
+        }
+        Assert.True(imported);
+        var reopened = CampaignSave.Read(CampaignSave.Write(campaign, relief));
+        Assert.Equal(campaign.TradeSnapshot!.Flows.ToArray(), reopened.Campaign.TradeSnapshot!.Flows.ToArray());
+        Assert.Equal(campaign.EndMonth(relief), reopened.Campaign.EndMonth(reopened.PendingDecision));
     }
 
     [Fact]

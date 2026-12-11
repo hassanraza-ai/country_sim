@@ -69,7 +69,7 @@ internal static class Economy
         TradeMonth? trade, PolicyDefinition? program,
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
-        CapacityInvestment? investment = null, LaborRules? laborRules = null)
+        CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -106,7 +106,7 @@ internal static class Economy
         var labor = laborRules?.Settle(definition, previous, program);
         double availableLabor = (labor?.LaborForceThousands ?? definition.LaborForceThousands) * (1 - definition.StructuralUnemployment);
         double employmentShare = laborNeeded <= availableLabor ? 1 : availableLabor / laborNeeded;
-        var industrial = industrialInputs?.Settle(previous, capacityLimitedOutput, employmentShare);
+        var industrial = industrialInputs?.Settle(previous, capacityLimitedOutput, employmentShare, trade, industrialImportShare);
         var sectors = new SectorSnapshot[demand.Length];
         for (int index = 0; index < sectors.Length; index++)
         {

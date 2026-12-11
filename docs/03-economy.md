@@ -109,6 +109,8 @@ M_s = Σ_j a_{s,j} * Y_j
 
 The Green Transition clears industrial inputs from stock carried over from the previous month. Manufacturing and construction compete for extraction materials, and construction also uses manufactured goods. Extraction and manufacturing reserve a share of current production for next month. Only the rest can meet domestic orders or go to exports. The Nation screen reports stock changes and binding inputs. [Industrial balance values](../data/balance/industrial-inputs-v1.json)
 
+When local stock falls short, factories can import materials using up to 25% of foreign supply available on each route. The normal tariff and diplomatic restrictions apply. Stock imported for industry goes into production or inventory, and any unused share of foreign supply stays available to the consumer market. [Industrial import balance values](../data/balance/industrial-imports-v1.json)
+
 ### 3.3 Capacity and utilization
 ```
 capacity = capitalStock * capacityPerUnitCapital * infrastructureQuality

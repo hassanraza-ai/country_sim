@@ -55,3 +55,5 @@ Version 32 records sector wage levels, aggregate real wages, and the core consum
 Version 33 stores restored capacity in The Green Transition’s sector snapshots. The replay checks how much earlier work carried over after depreciation and any new investment. The decision tuple stays the same. Earlier campaigns apply the original monthly program effects.
 
 Version 34 stores The Green Transition’s labor-force participation, working-age population, and labor-force size. The replay checks participation against the previous month, the selected program, and settled unemployment. Earlier versions keep the fixed labor force.
+
+Version 35 records how much of each trade flow and industrial inventory came from imported inputs. The reader verifies the saved trade and production records against replay. Earlier versions retain their original import markets.
