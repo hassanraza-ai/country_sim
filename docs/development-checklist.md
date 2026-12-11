@@ -208,6 +208,7 @@ Sources [Diplomacy and intelligence](07-diplomacy-and-intelligence.md) · [War](
   - [x] Limit marketable farm yields by available land. Carry conversion from settled construction forward and show how grain storage and drying improve yields. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48791880318) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48791909863)
 - [ ] **R03** Implement climate indicators, model uncertainty, mitigation, adaptation, disasters, warnings, temporary shocks, recovery, and cascading effects.
   - [x] Forecast a three-month reservoir range and unmet water under drier and wetter recharge assumptions. Cap the outlook at the campaign handover. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792091183) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792109047)
+  - [x] Apply a forecast dry spell and rainfall recovery to reservoir recharge. Verify farm losses, recovery, and save replay. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792312865) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48792351948)
 - [ ] **R04** Implement environmental policies, carbon and energy levers, resource and risk maps, historical charts, events, and balance and attribution checks.
 
 Sources [Environment and resources](09-environment-and-resources.md) · [Formulas](appendix-a-formulas.md) · [Systems map](18-systems-map.md)

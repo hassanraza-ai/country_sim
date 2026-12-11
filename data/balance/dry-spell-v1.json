@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "firstMonth": 5,
+  "rechargeMultipliers": [0.88, 0.70, 0.72, 0.92, 1.25, 1.15]
+}

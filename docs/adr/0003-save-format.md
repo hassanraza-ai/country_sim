@@ -73,3 +73,5 @@ Version 41 records the agricultural reservoir’s opening stock, recharge, spill
 Version 42 records the opening air pollution stock, dispersion, emissions sources, and farm and factory exposure. Replay checks how settled production changes the closing stock. Earlier campaigns continue without local air pollution.
 
 Version 43 records cultivable land, conversion for construction, marketable yield, and the resulting farm output limit. Replay checks the saved land balance against the preceding month’s construction and the settled farm constraints. Earlier versions retain their original land rules.
+
+Version 44 tracks rainfall anomalies on the settled water report. Replay checks the scripted dry spell and recovery against the campaign calendar and verifies the resulting reservoir balance. Earlier versions continue with normal seasonal recharge.

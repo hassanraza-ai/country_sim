@@ -145,7 +145,8 @@ public sealed class Campaign
     internal const byte AgriculturalWaterRulesVersion = 41;
     internal const byte AirPollutionRulesVersion = 42;
     internal const byte CultivableLandRulesVersion = 43;
-    internal const byte CurrentRulesVersion = CultivableLandRulesVersion;
+    internal const byte DrySpellRulesVersion = 44;
+    internal const byte CurrentRulesVersion = DrySpellRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -265,13 +266,16 @@ public sealed class Campaign
     private AgriculturalWaterRules? WaterModel =>
         RulesVersion >= AgriculturalWaterRulesVersion && UsesIndustrialInputs ? AgriculturalWaterRules.V1 : null;
 
+    private DrySpellRules? DrySpellModel =>
+        RulesVersion >= DrySpellRulesVersion && UsesIndustrialInputs ? DrySpellRules.V1 : null;
+
     public ImmutableArray<DroughtOutlookMonth> ForecastDrought()
     {
         if (WaterModel is not { } water || EconomySnapshot is not { } economy || World.Calendar.IsComplete)
             return [];
         decimal farmDemand = (decimal)economy.Sectors.Single(sector => sector.Id == "AGR").Demand;
         return DroughtOutlookRules.V1.Project(World.Calendar, water,
-            economy.Water?.ClosingStock ?? water.OpeningStock, farmDemand * water.WaterPerOutput);
+            economy.Water?.ClosingStock ?? water.OpeningStock, farmDemand * water.WaterPerOutput, DrySpellModel);
     }
 
     public decimal PreviewWaterConservation(int policyId) => WaterModel?.Gain(policyId) ?? 0;
@@ -793,7 +797,8 @@ public sealed class Campaign
                 RulesVersion >= PowerGenerationRulesVersion && UsesIndustrialInputs ? PowerRules.V1 : null,
                 calendar.Month.Month, WaterModel,
                 RulesVersion >= AirPollutionRulesVersion && UsesIndustrialInputs ? AirPollutionRules.V1 : null,
-                RulesVersion >= CultivableLandRulesVersion && UsesIndustrialInputs ? CultivableLandRules.V1 : null)
+                RulesVersion >= CultivableLandRulesVersion && UsesIndustrialInputs ? CultivableLandRules.V1 : null,
+                DrySpellModel?.RechargeMultiplier(calendar.Month.Month) ?? 1)
             : null;
         if (RulesVersion >= EmissionsRulesVersion && economy?.Power is not null)
             economy = economy with { Emissions = EmissionsRules.V1.Account(economy) };

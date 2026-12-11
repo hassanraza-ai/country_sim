@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Sovereign.Core;
 
 public sealed record DroughtOutlookMonth(
-    DateOnly Month, decimal DryClosingStock, decimal WetClosingStock, decimal DryShortfall, decimal WetShortfall);
+    DateOnly Month, decimal DryClosingStock, decimal WetClosingStock, decimal DryShortfall, decimal WetShortfall, decimal RechargeMultiplier);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record DroughtOutlookRules(int Version, int Months, decimal DryRechargeShare, decimal WetRechargeShare)
@@ -12,7 +12,7 @@ internal sealed record DroughtOutlookRules(int Version, int Months, decimal DryR
     public static DroughtOutlookRules V1 { get; } = Load();
 
     public ImmutableArray<DroughtOutlookMonth> Project(CalendarSnapshot calendar,
-        AgriculturalWaterRules water, decimal openingStock, decimal requestedWater)
+        AgriculturalWaterRules water, decimal openingStock, decimal requestedWater, DrySpellRules? drySpell)
     {
         int months = Math.Min(Months, calendar.MonthsRemaining);
         var outlook = ImmutableArray.CreateBuilder<DroughtOutlookMonth>(months);
@@ -21,12 +21,13 @@ internal sealed record DroughtOutlookRules(int Version, int Months, decimal DryR
         for (int index = 0; index < months; index++)
         {
             DateOnly month = calendar.Month.AddMonths(index);
-            decimal typicalRecharge = water.MonthlyRecharge[month.Month - 1];
+            decimal multiplier = drySpell?.RechargeMultiplier(month.Month) ?? 1;
+            decimal typicalRecharge = water.MonthlyRecharge[month.Month - 1] * multiplier;
             (dryStock, decimal dryShortfall) =
                 ProjectMonth(dryStock, typicalRecharge * DryRechargeShare, water.StorageCapacity, requestedWater);
             (wetStock, decimal wetShortfall) =
                 ProjectMonth(wetStock, typicalRecharge * WetRechargeShare, water.StorageCapacity, requestedWater);
-            outlook.Add(new(month, dryStock, wetStock, dryShortfall, wetShortfall));
+            outlook.Add(new(month, dryStock, wetStock, dryShortfall, wetShortfall, multiplier));
         }
         return outlook.MoveToImmutable();
     }

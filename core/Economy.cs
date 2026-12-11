@@ -79,7 +79,7 @@ internal static class Economy
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
         CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0,
         SkillRules? skillRules = null, ResourceRules? resources = null, PowerRules? powerRules = null, int month = 1,
-        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null, CultivableLandRules? landRules = null)
+        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null, CultivableLandRules? landRules = null, decimal rechargeMultiplier = 1)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -137,7 +137,7 @@ internal static class Economy
             }
             if (waterRules is not null && sector.Id == "AGR")
             {
-                water = waterRules.Allocate(previous.Water, month, program?.Id ?? 0, capacityLimitedOutput[index]);
+                water = waterRules.Allocate(previous.Water, month, program?.Id ?? 0, capacityLimitedOutput[index], rechargeMultiplier);
                 capacityLimitedOutput[index] = Math.Min(capacityLimitedOutput[index], water.OutputLimit);
             }
             laborNeeded += capacityLimitedOutput[index] * sector.JobsPerUnit;
