@@ -1,6 +1,17 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 
 namespace Sovereign.Core;
+
+internal enum MonthlyPhase
+{
+    Decisions,
+    DomesticSettlement,
+    Politics,
+    ForeignEconomies,
+    Publication,
+    Count,
+}
 
 public enum TaxPolicy
 {
@@ -612,8 +623,14 @@ public sealed class Campaign
         return (output, economy, trade, report);
     }
 
-    public WorldSnapshot AdvanceMonth(CampaignDecision decision)
+    public WorldSnapshot AdvanceMonth(CampaignDecision decision) => AdvanceMonth(decision, Span<long>.Empty);
+
+    internal WorldSnapshot AdvanceMonth(CampaignDecision decision, Span<long> timings)
     {
+        if (!timings.IsEmpty && timings.Length != (int)MonthlyPhase.Count)
+            throw new ArgumentException("Provide one timing slot per monthly phase.", nameof(timings));
+
+        long start = timings.IsEmpty ? 0 : Stopwatch.GetTimestamp();
         var before = World;
         var calendar = before.Calendar;
         var nextCalendar = calendar.Advance();
@@ -622,8 +639,10 @@ public sealed class Campaign
         decision = effective;
         var country = before.PlayerCountry;
         var systems = country.Systems!;
+        RecordPhase(timings, MonthlyPhase.Decisions, ref start);
         double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock * Options.DemandVolatility);
         var (output, economy, trade, report) = ResolveDomesticMonth(before, prepared, demandShock);
+        RecordPhase(timings, MonthlyPhase.DomesticSettlement, ref start);
         var politics = systems.Politics is { } previousPolitics && systems.Economy is { } previousEconomy && economy is not null
             ? Politics.Resolve(scenario, previousPolitics, previousEconomy, economy, report,
                 electionDue: nextCalendar.IsComplete && electionRules is null)
@@ -638,6 +657,8 @@ public sealed class Campaign
             Systems = new CountrySystems(output, Round(systems.PublicDebt - report.BudgetBalance), report, economy, politics, trade, conflict),
         };
 
+        RecordPhase(timings, MonthlyPhase.Politics, ref start);
+
         var countries = before.Countries.ToBuilder();
         for (int index = 0; index < countries.Count; index++)
         {
@@ -651,6 +672,8 @@ public sealed class Campaign
                 countries[index] = AiEconomy.Advance(current, shock, balanceRules.Ai);
             }
         }
+
+        RecordPhase(timings, MonthlyPhase.ForeignEconomies, ref start);
 
         var nextWorld = before with
         {
@@ -670,7 +693,18 @@ public sealed class Campaign
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);
         Publish(nextWorld with { Events = nextEvents });
+        RecordPhase(timings, MonthlyPhase.Publication, ref start);
         return World;
+    }
+
+    private static void RecordPhase(Span<long> timings, MonthlyPhase phase, ref long start)
+    {
+        if (timings.IsEmpty)
+            return;
+
+        long now = Stopwatch.GetTimestamp();
+        timings[(int)phase] = now - start;
+        start = now;
     }
 
     private ImmutableArray<MetricMonth> RestoreMetricHistory(WorldSnapshot restored, DateOnly openingMonth)

@@ -16,6 +16,7 @@ ResolveCampaigns();
 var ticks = ResolveCampaigns();
 Console.WriteLine($"Economy, trade, and politics · {countryCount} independent campaigns · {months} monthly samples");
 Report("Monthly campaign", ticks);
+BenchmarkMonthlyPhases();
 BenchmarkWorldSnapshot();
 
 // Binary rows have three bytes of MessagePack framing each. The array header brings this to 8 MiB + 3 bytes.
@@ -64,6 +65,50 @@ static double[] ResolveCampaigns()
     }
 
     return samples;
+}
+
+static void BenchmarkMonthlyPhases()
+{
+    var phases = new (MonthlyPhase Phase, string Label)[]
+    {
+        (MonthlyPhase.Decisions, "Decision checks, event choices, diplomacy and conflict"),
+        (MonthlyPhase.DomesticSettlement, "Domestic economy, trade and accounts"),
+        (MonthlyPhase.Politics, "Politics and election"),
+        (MonthlyPhase.ForeignEconomies, "Foreign economies"),
+        (MonthlyPhase.Publication, "Events, metrics and snapshot publication"),
+    };
+    var samples = phases.Select(_ => new double[countryCount * months]).ToArray();
+    var unprofiled = new Campaign(2025);
+    CampaignDecision idle = new(TaxPolicy.Baseline);
+    Span<long> elapsed = stackalloc long[(int)MonthlyPhase.Count];
+    for (int run = 0; run < countryCount; run++)
+    {
+        var profiled = new Campaign((ulong)run + 2025);
+        for (int month = 0; month < months; month++)
+        {
+            var decision = new CampaignDecision((TaxPolicy)(month % 3));
+            profiled.AdvanceMonth(decision, elapsed);
+            for (int phase = 0; phase < phases.Length; phase++)
+                samples[phase][run * months + month] =
+                    Stopwatch.GetElapsedTime(0, elapsed[(int)phases[phase].Phase]).TotalMicroseconds;
+
+            if (run == 0)
+                unprofiled.AdvanceMonth(decision);
+        }
+
+        if (run == 0 && !CampaignSave.Write(profiled, idle).AsSpan().SequenceEqual(CampaignSave.Write(unprofiled, idle)))
+            throw new InvalidDataException("Phase timing changed the campaign save.");
+    }
+
+    Console.WriteLine($"Harbor Recovery phase timing · {countryCount * months:N0} turns · {unprofiled.World.Countries.Length} countries per campaign");
+    for (int phase = 0; phase < phases.Length; phase++)
+    {
+        double[] values = samples[phase];
+        Array.Sort(values);
+        double median = (values[(values.Length - 1) / 2] + values[values.Length / 2]) / 2;
+        double p95 = values[(int)Math.Ceiling(values.Length * 0.95) - 1];
+        Console.WriteLine($"{phases[phase].Label} · median {median:F2} µs · p95 {p95:F2} µs");
+    }
 }
 
 static void BenchmarkWorldSnapshot()
