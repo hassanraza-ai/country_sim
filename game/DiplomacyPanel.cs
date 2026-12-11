@@ -218,7 +218,7 @@ public partial class DiplomacyPanel : ScrollContainer
 
     private string PartnerName(CountryId id) => campaign.World.GetCountry(id).Name;
 
-    private string DescribeOrder(DiplomaticOrder order)
+    internal string DescribeOrder(DiplomaticOrder order)
     {
         string name = order.Agreement == AgreementKind.None
             ? campaign.DiplomaticActions.Single(item => item.Id == order.Action).Name

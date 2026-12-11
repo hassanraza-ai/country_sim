@@ -405,6 +405,12 @@ visible = false
 layout_mode = 2
 autowrap_mode = 2
 
+[node name="GovernmentAgenda" type="Label" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="OpenCabinet" type="Button" parent="Margin/Shell/Screens/Policies/Padding/Content"]
 unique_name_in_owner = true
 layout_mode = 2

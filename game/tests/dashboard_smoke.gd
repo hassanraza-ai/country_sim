@@ -291,6 +291,7 @@ func _run() -> void:
     if not ("North Farms" in program_details.text and "0.41 spending" in program_details.text and "capacity" in program_details.text):
         fail("The selected program did not show its description, cost, and effect.")
         return
+    var agenda: Label = dashboard.get_node("%GovernmentAgenda")
     var schedule_month: OptionButton = dashboard.get_node("%ScheduleMonth")
     var schedule_program: Button = dashboard.get_node("%ScheduleProgram")
     var cancel_schedule: Button = dashboard.get_node("%CancelScheduledProgram")
@@ -298,11 +299,12 @@ func _run() -> void:
         fail("The selected program could not be booked for the following month.")
         return
     schedule_program.pressed.emit()
-    if not ("Grain dryer repairs" in schedule_month.text and cancel_schedule.visible and programs.get_selected_id() == 0):
+    if not ("Grain dryer repairs" in schedule_month.text and cancel_schedule.visible and programs.get_selected_id() == 0
+            and agenda.visible and "March 2025 · Program · Grain dryer repairs" in agenda.text):
         fail("Booking the program did not move it to the selected future month.")
         return
     cancel_schedule.pressed.emit()
-    if "Grain dryer repairs" in schedule_month.text or cancel_schedule.visible:
+    if "Grain dryer repairs" in schedule_month.text or cancel_schedule.visible or agenda.visible:
         fail("Cancelling the booking did not clear the future month.")
         return
     programs.select(repair_index)
@@ -448,7 +450,8 @@ func _run() -> void:
         fail("The West Ridge scheduler did not open on the first eligible day.")
         return
     book_conflict.pressed.emit()
-    if not ("Booked · April 1 · Fund extra supplies" in booking_info.text and "3 of 7 committed" in policy_governance.text):
+    if not ("Booked · April 1 · Fund extra supplies" in booking_info.text and "3 of 7 committed" in policy_governance.text
+            and "April 1, 2025 · West Ridge · Fund extra supplies" in agenda.text):
         fail("The dated supply order did not appear in the schedule and current budget.")
         return
     programs.select(repair_index)

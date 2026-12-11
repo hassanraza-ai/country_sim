@@ -53,6 +53,7 @@ public partial class Dashboard : Control
     private Label spendingPreview = null!;
     private Label budgetGovernance = null!;
     private Label policyGovernance = null!;
+    private Label governmentAgenda = null!;
     private Label inboxStatus = null!;
     private Label eventTitle = null!;
     private Button openEvent = null!;
@@ -155,7 +156,12 @@ public partial class Dashboard : Control
         budgetGovernance = GetNode<Label>("%BudgetGovernance");
         policyGovernance = GetNode<Label>("%PolicyGovernance");
         previewSpending.Pressed += ShowSpendingPreview;
-        screens.TabChanged += _ => spendingPreview.Hide();
+        governmentAgenda = GetNode<Label>("%GovernmentAgenda");
+        screens.TabChanged += _ =>
+        {
+            spendingPreview.Hide();
+            RefreshAgenda();
+        };
         inboxStatus = GetNode<Label>("%InboxStatus");
         eventTitle = GetNode<Label>("%EventTitle");
         openEvent = GetNode<Button>("%OpenEvent");
@@ -678,6 +684,7 @@ public partial class Dashboard : Control
     private void RefreshGovernancePreview()
     {
         spendingPreview.Hide();
+        RefreshAgenda();
         var decision = SelectedDecision();
         var governance = campaign.PreviewGovernance(decision);
         policyGovernance.Visible = budgetGovernance.Visible = governance is not null;
@@ -694,6 +701,28 @@ public partial class Dashboard : Control
             summary += $"\nScheduled diplomatic order blocked. {blocked}";
         policyGovernance.Text = budgetGovernance.Text = summary;
         cabinetPanel.ShowBudget(summary);
+    }
+
+    private void RefreshAgenda()
+    {
+        var world = campaign.World;
+        var entries = new List<(DateOnly Date, string Row)>();
+        if (!world.ProgramSchedule.IsDefaultOrEmpty)
+            foreach (var booking in world.ProgramSchedule)
+            {
+                var program = campaign.Policies.Single(item => item.Id == booking.PolicyId);
+                entries.Add((booking.Month, $"{booking.Month:MMMM yyyy} · Program · {program.Title}"));
+            }
+        if (!world.DiplomaticSchedule.IsDefaultOrEmpty)
+            foreach (var booking in world.DiplomaticSchedule)
+                entries.Add((booking.Month, $"{booking.Month:MMMM yyyy} · Diplomacy · {diplomacyPanel.DescribeOrder(booking.Order)}"));
+        if (!world.ConflictSchedule.IsDefaultOrEmpty)
+            foreach (var booking in world.ConflictSchedule)
+                entries.Add((booking.Date, $"{booking.Date:MMMM d, yyyy} · West Ridge · {ConflictOrderName(booking.Order)}"));
+
+        governmentAgenda.Visible = entries.Count > 0;
+        governmentAgenda.Text = entries.Count == 0 ? "" :
+            "Government agenda\n" + string.Join("\n", entries.OrderBy(entry => entry.Date).Select(entry => entry.Row));
     }
 
     private void ShowSpendingPreview()
