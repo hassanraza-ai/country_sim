@@ -10,7 +10,7 @@ public partial class MetricPanel : ScrollContainer
     [
         (MetricId.MonthlyOutput, "Monthly output", "Scenario units", "Sector output changes as demand and export orders meet capacity and staffing limits."),
         (MetricId.Employment, "Employment", "Thousand jobs", "Each sector hires in proportion to its output."),
-        (MetricId.Unemployment, "Unemployment", "Percent of the labor force", "Gains in sector jobs lower unemployment. The labor force is fixed in this scenario."),
+        (MetricId.Unemployment, "Unemployment", "Percent of the labor force", "Gains in sector jobs lower unemployment. A larger labor force raises it if hiring stays the same."),
         (MetricId.ConsumerPrices, "Consumer prices", "Price index", "Each sector’s prices count according to its share of the consumer basket. Shortages and import costs can move prices."),
         (MetricId.Inflation, "Monthly inflation", "Percent", "Each sector’s weighted price change contributes to the monthly inflation rate."),
         (MetricId.Approval, "Government approval", "Percent", "Voter groups react to jobs, prices, the budget, and tax rates. Their population weights determine national approval."),

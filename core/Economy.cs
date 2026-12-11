@@ -49,7 +49,8 @@ public sealed record EconomySnapshot(
     double ConsumerPriceIndex,
     double MonthlyInflation,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WageReport? Wages = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CorePriceReport? CorePrices = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CorePriceReport? CorePrices = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LaborParticipation? Labor = null);
 
 public sealed record CorePriceReport(double Index, double MonthlyInflation);
 
@@ -68,7 +69,7 @@ internal static class Economy
         TradeMonth? trade, PolicyDefinition? program,
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
-        CapacityInvestment? investment = null)
+        CapacityInvestment? investment = null, LaborRules? laborRules = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -102,7 +103,8 @@ internal static class Economy
             laborNeeded += capacityLimitedOutput[index] * sector.JobsPerUnit;
         }
 
-        double availableLabor = definition.LaborForceThousands * (1 - definition.StructuralUnemployment);
+        var labor = laborRules?.Settle(definition, previous, program);
+        double availableLabor = (labor?.LaborForceThousands ?? definition.LaborForceThousands) * (1 - definition.StructuralUnemployment);
         double employmentShare = laborNeeded <= availableLabor ? 1 : availableLabor / laborNeeded;
         var industrial = industrialInputs?.Settle(previous, capacityLimitedOutput, employmentShare);
         var sectors = new SectorSnapshot[demand.Length];
@@ -150,7 +152,7 @@ internal static class Economy
             };
         }
 
-        var economy = Summarize(definition, sectors, previous.ConsumerPriceIndex);
+        var economy = Summarize(definition, sectors, previous.ConsumerPriceIndex, labor);
         if (wageRules is null)
             return economy;
 
@@ -177,7 +179,7 @@ internal static class Economy
     internal static bool InCoreBasket(string sectorId) => sectorId is not ("AGR" or "UTL");
 
     private static EconomySnapshot Summarize(
-        EconomyDefinition definition, SectorSnapshot[] sectors, double previousPriceIndex)
+        EconomyDefinition definition, SectorSnapshot[] sectors, double previousPriceIndex, LaborParticipation? labor = null)
     {
         double totalDemand = 0;
         double output = 0;
@@ -198,8 +200,8 @@ internal static class Economy
         double priceIndex = Round(weightedPrices / weights);
         return new EconomySnapshot(
             sectors.ToImmutableArray(), Round(totalDemand), Round(output), Round(jobs),
-            Round(1 - jobs / definition.LaborForceThousands), priceIndex,
-            Round(priceIndex / previousPriceIndex - 1));
+            Round(1 - jobs / (labor?.LaborForceThousands ?? definition.LaborForceThousands)), priceIndex,
+            Round(priceIndex / previousPriceIndex - 1), Labor: labor);
     }
 
     private static double Round(double value) => Math.Round(value, 6, MidpointRounding.ToEven);

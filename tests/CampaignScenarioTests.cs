@@ -389,6 +389,30 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionParticipationRespondsToTheReturnToWorkProgram()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var control = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var supported = campaign.AdvanceMonth(baseline with { PolicyId = 14 }).PlayerCountry.Systems!.Economy!;
+        var ordinary = control.AdvanceMonth(baseline).PlayerCountry.Systems!.Economy!;
+        var labor = supported.Labor!;
+        Assert.Equal(0.006, labor.ParticipationRate - ordinary.Labor!.ParticipationRate, 6);
+        Assert.Equal(labor.WorkingAgeThousands * labor.ParticipationRate, labor.LaborForceThousands, 6);
+        Assert.Equal(1 - supported.EmploymentThousands / labor.LaborForceThousands, supported.UnemploymentRate, 6);
+        var unemployment = campaign.MetricHistory[^1].Find(MetricId.Unemployment)!;
+        Assert.Equal(MetricConfidence.Reconciled, unemployment.Provenance.Confidence);
+        Assert.Contains(unemployment.Contributors, item => item.Name == "Labor force participation" && item.Amount > 0);
+
+        var reopened = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
+        Assert.Equal(labor, reopened.Campaign.EconomySnapshot!.Labor);
+        Assert.Equal(campaign.EndMonth(baseline), reopened.Campaign.EndMonth(reopened.PendingDecision));
+        var earlier = new Campaign(2025, Campaign.CapacityInvestmentRulesVersion, options: options);
+        Assert.Null(earlier.AdvanceMonth(baseline).PlayerCountry.Systems!.Economy!.Labor);
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

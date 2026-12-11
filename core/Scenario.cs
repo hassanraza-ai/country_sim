@@ -142,6 +142,7 @@ public sealed record DossierReference(
 [JsonSerializable(typeof(IndustrialInputs))]
 [JsonSerializable(typeof(WageRules))]
 [JsonSerializable(typeof(CapacityInvestment))]
+[JsonSerializable(typeof(LaborRules))]
 [JsonSerializable(typeof(TaxComplianceRules))]
 [JsonSerializable(typeof(GreenTransitionRules))]
 [JsonSerializable(typeof(AiPolicyCatalogDefinition))]
