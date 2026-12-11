@@ -659,7 +659,8 @@ public partial class Dashboard : Control
                     var adjustment = season.FirstOrDefault(effect => effect.SectorId == sector.Id);
                     string effect = adjustment is null ? "" : $" · seasonal {DescribeSeasonalAdjustment(adjustment)}";
                     string wages = sector.NominalWageIndex is { } index ? $" · Wage index {index:F2}" : "";
-                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{wages}{DescribeInventory(sector.Inventory)}";
+                    string investment = sector.NextCapacityBonus > 0 ? $" · Restored capacity next month {sector.NextCapacityBonus:+0.0%}" : "";
+                    return $"{sector.Name}  {sector.Output:F2} / {sector.Capacity:F2}{effect}{wages}{investment}{DescribeInventory(sector.Inventory)}";
                 }));
             economyDetails.Text = $"""
                 Employment  {economy.EmploymentThousands:F1} thousand
@@ -970,6 +971,9 @@ public partial class Dashboard : Control
             changes.Add($"{PercentagePoints(program.DemandGrowth)} demand growth");
         if (program.CapacityChange != 0)
             changes.Add($"{program.CapacityChange:+0.0%;-0.0%} capacity");
+        double investment = campaign.PreviewCapacityInvestment(program);
+        if (investment > 0)
+            changes.Add($"{investment:+0.0%} restored capacity from next month");
         if (program.ImportSupplyChange != 0)
             changes.Add($"{program.ImportSupplyChange:+0.0%;-0.0%} import availability");
         programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";

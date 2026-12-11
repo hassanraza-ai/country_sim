@@ -90,7 +90,7 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-The signed ARM64 build for commit `eaaac13` includes emergency debt restructuring in The Debt Trap and the central bank controls in The Green Transition. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48779260398/artifacts/16519359913)
+The signed ARM64 build for commit `77b2fd4` includes the trade forecast, industrial stocks, credit, wages, and core inflation. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48783443448/artifacts/16522198951)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 

@@ -119,6 +119,8 @@ output = min(demand, capacity * utilizationLimit)
 - Low utilization → layoffs, low investment.
 - High utilization → inflation pressure, investment boom.
 
+In The Green Transition, Machine tool maintenance, Quarry conveyor repair, and Water meter replacement add lasting capacity from the following month. Restored capacity loses 5% of its remaining bonus each month, and each sector can carry a bonus of up to 12%. The programs still provide their immediate operational effects. [Capacity balance values](../data/balance/capacity-investment-v1.json)
+
 ### 3.4 TFP growth
 ```
 Δlog(A) = g_tech + g_learning + g_institutions + g_trade + shock

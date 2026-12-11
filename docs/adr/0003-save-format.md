@@ -51,3 +51,5 @@ Version 30 records bank deposits, loans, and lending restrictions in The Green T
 Version 31 records opening stock, inputs used, new stock, and any bottleneck for each sector in The Green Transition. The reader reconstructs the settled production from replay and checks the saved sectors against it. Earlier saves retain their original production rules.
 
 Version 32 records sector wage levels, aggregate real wages, and the core consumer price index in The Green Transition. The report also stores the demand effect from the preceding month’s purchasing power. Loading validates the wage, price, and demand records against the replay. The decision tuple stays the same.
+
+Version 33 stores restored capacity in The Green Transition’s sector snapshots. The replay checks how much earlier work carried over after depreciation and any new investment. The decision tuple stays the same. Earlier campaigns apply the original monthly program effects.

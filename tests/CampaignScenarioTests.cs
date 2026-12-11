@@ -362,6 +362,33 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionRepairsLeaveCapacityThatCarriesOverAndWearsDown()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var previousRules = new Campaign(2025, Campaign.WageRulesVersion, options: options);
+        var project = campaign.Policies.Single(item => item.Id == 37);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var fund = baseline with { PolicyId = project.Id };
+        Assert.Equal(0.035, campaign.PreviewCapacityInvestment(project));
+        campaign.EndMonth(fund);
+        previousRules.EndMonth(fund);
+        Assert.Equal(Utilities(previousRules).Capacity, Utilities(campaign).Capacity, 6);
+        Assert.Equal(0.035, Utilities(campaign).NextCapacityBonus);
+
+        var reopened = CampaignSave.Read(CampaignSave.Write(campaign, baseline));
+        campaign.EndMonth(baseline);
+        previousRules.EndMonth(baseline);
+        reopened.Campaign.EndMonth(reopened.PendingDecision);
+        Assert.Equal(Utilities(campaign), Utilities(reopened.Campaign));
+        Assert.Equal(1.035, Utilities(campaign).Capacity / Utilities(previousRules).Capacity, 6);
+        Assert.Equal(0.03325, Utilities(campaign).NextCapacityBonus);
+        Assert.Equal(0, Utilities(previousRules).NextCapacityBonus);
+
+        static SectorSnapshot Utilities(Campaign candidate) => candidate.EconomySnapshot!.Sectors.Single(sector => sector.Id == "UTL");
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

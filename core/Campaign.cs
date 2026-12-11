@@ -134,7 +134,8 @@ public sealed class Campaign
     internal const byte BankingRulesVersion = 30;
     internal const byte IndustrialInputsRulesVersion = 31;
     internal const byte WageRulesVersion = 32;
-    internal const byte CurrentRulesVersion = WageRulesVersion;
+    internal const byte CapacityInvestmentRulesVersion = 33;
+    internal const byte CurrentRulesVersion = CapacityInvestmentRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -245,6 +246,16 @@ public sealed class Campaign
     private bool UsesIndustrialInputs =>
         RulesVersion >= IndustrialInputsRulesVersion && Options.Scenario == CampaignScenario.GreenTransition;
     private WageRules? WageModel => RulesVersion >= WageRulesVersion && UsesIndustrialInputs ? WageRules.V1 : null;
+    private CapacityInvestment? InvestmentModel =>
+        RulesVersion >= CapacityInvestmentRulesVersion && UsesIndustrialInputs ? CapacityInvestment.V1 : null;
+
+    public double PreviewCapacityInvestment(PolicyDefinition program)
+    {
+        if (InvestmentModel is not { } rules)
+            return 0;
+        double opening = EconomySnapshot!.Sectors.Single(sector => sector.Id == program.SectorId).NextCapacityBonus;
+        return Round(rules.BonusNextMonth(opening, program.Id) - rules.BonusNextMonth(opening, 0));
+    }
 
     public MonetaryReport? PreviewMonetaryPolicy(MonetaryStance stance)
     {
@@ -735,7 +746,7 @@ public sealed class Campaign
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
                 GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null,
-                wageRules)
+                wageRules, InvestmentModel)
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
@@ -923,7 +934,8 @@ public sealed class Campaign
                 throw new InvalidDataException("The saved industrial production does not match the settled inputs.");
             return replay.MetricHistory;
         }
-        if (savedEconomy.Sectors.Any(sector => sector.Inventory is not null || sector.NominalWageIndex is not null) ||
+        if (savedEconomy.Sectors.Any(sector =>
+                sector.Inventory is not null || sector.NominalWageIndex is not null || sector.NextCapacityBonus != 0) ||
             savedEconomy.Wages is not null || savedEconomy.CorePrices is not null || lastReport.WageDemandEffect != 0)
             throw new InvalidDataException("The saved campaign does not support these production and wage rules.");
 
