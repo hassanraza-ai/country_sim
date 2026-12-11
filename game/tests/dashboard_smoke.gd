@@ -796,12 +796,26 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Grow output outside extraction" in objectives.text):
         fail("The Green Transition did not open with its two economic objectives.")
         return false
+    var metrics: Control = dashboard.get_node("%Why")
+    var metric_picker: OptionButton = metrics.get_node("%MetricPicker")
+    var grid_metric := metric_picker.get_item_index(10)
+    if grid_metric < 0:
+        fail("The Green Transition did not expose its grid history in Why?.")
+        return false
+    metric_picker.select(grid_metric)
+    metric_picker.item_selected.emit(grid_metric)
+    if not "100.00" in (metrics.get_node("%MetricValue") as Label).text:
+        fail("The grid history did not start at full domestic coverage.")
+        return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(0))
     length.select(length.get_item_index(0))
     difficulty.select(difficulty.get_item_index(0))
     challenge.button_pressed = false
     start.pressed.emit()
+    if metric_picker.get_item_index(10) >= 0:
+        fail("Grid history stayed visible after switching to Harbor Recovery.")
+        return false
     return true
 
 

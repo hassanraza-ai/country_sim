@@ -52,10 +52,16 @@ public sealed class CampaignScenarioTests
             harbor.EconomySnapshot!.Sectors.Single(sector => sector.Id == "UTL").Capacity, 6);
         var before = Assert.Single(campaign.Objectives, item => item.Id == CampaignObjectiveId.UtilityCoverage);
         Assert.Equal(CampaignObjectiveStatus.InProgress, before.Status);
+        var grid = campaign.MetricHistory[^1].Find(MetricId.DomesticUtilityCoverage)!;
+        Assert.Equal(before.Value, grid.Value);
+        Assert.Equal(MetricConfidence.Reconciled, grid.Provenance.Confidence);
+        Assert.Contains(grid.Contributors, contributor => contributor.Name == "Domestic utility output" && contributor.Amount < 0);
+        Assert.Equal(MetricConfidence.Reconciled, campaign.MetricHistory[^1].Find(MetricId.NonExtractionOutputGrowth)!.Provenance.Confidence);
 
         var pending = new CampaignDecision(TaxPolicy.Baseline, PolicyId: 5);
         var save = CampaignSave.Read(CampaignSave.Write(campaign, pending));
         Assert.Equal(options, save.Campaign.Options);
+        Assert.Equal(grid.Value, save.Campaign.MetricHistory[^1].Find(MetricId.DomesticUtilityCoverage)!.Value);
         Assert.Equal(pending, save.PendingDecision);
         campaign.AdvanceMonth(pending);
         save.Campaign.AdvanceMonth(save.PendingDecision);

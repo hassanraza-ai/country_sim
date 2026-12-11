@@ -14,6 +14,8 @@ public enum MetricId
     Spending,
     BudgetBalance,
     PublicDebt,
+    DomesticUtilityCoverage,
+    NonExtractionOutputGrowth,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -62,6 +64,9 @@ internal static class CampaignMetrics
             readings.Add(new(MetricId.MonthlyOutput, current.MonthlyOutput, previous?.MonthlyOutput, contributions));
         }
 
+        if (current.Economy is { } transitionEconomy && scenario.Id == GreenTransitionRules.V1.Id)
+            AddTransitionMetrics(readings, scenario.Economy, transitionEconomy, previous?.Economy);
+
         if (current.Politics is { } politics)
             readings.Add(new(MetricId.Approval, politics.NationalApproval, previous?.Politics?.NationalApproval,
                 ApprovalEffects(scenario.Politics, politics, previous?.Politics)));
@@ -94,6 +99,37 @@ internal static class CampaignMetrics
             };
         }
         return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
+    }
+
+    private static void AddTransitionMetrics(ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition,
+        EconomySnapshot current, EconomySnapshot? previous)
+    {
+        var utilities = current.Sectors.Single(sector => sector.Id == GreenTransitionRules.Utilities);
+        var priorUtilities = previous?.Sectors.Single(sector => sector.Id == GreenTransitionRules.Utilities);
+        double coverage = Coverage(utilities.Output, utilities.Demand);
+        double? priorCoverage = priorUtilities is null ? null : Coverage(priorUtilities.Output, priorUtilities.Demand);
+        ImmutableArray<MetricContributor> utilityDrivers = [];
+        if (priorUtilities is not null && priorCoverage is { } previousValue)
+        {
+            double changedSupply = Coverage(utilities.Output, priorUtilities.Demand);
+            utilityDrivers = [new("Domestic utility output", changedSupply - previousValue),
+                new("Utility demand", coverage - changedSupply)];
+        }
+        readings.Add(new(MetricId.DomesticUtilityCoverage, coverage, priorCoverage, utilityDrivers));
+
+        var baseline = definition.Sectors.Where(sector => sector.Id != GreenTransitionRules.Extraction).ToArray();
+        double startingOutput = baseline.Sum(sector => sector.OpeningOutput);
+        double growth = NonExtractionGrowth(current);
+        double? priorGrowth = previous is null ? null : NonExtractionGrowth(previous);
+        ImmutableArray<MetricContributor> growthDrivers = previous is null ? [] : baseline.Select(sector =>
+            new MetricContributor(sector.Name, (OutputOf(current, sector.Id) - OutputOf(previous, sector.Id)) / startingOutput * 100))
+            .ToImmutableArray();
+        readings.Add(new(MetricId.NonExtractionOutputGrowth, growth, priorGrowth, growthDrivers));
+
+        double NonExtractionGrowth(EconomySnapshot snapshot) => Math.Round(
+            (baseline.Sum(sector => OutputOf(snapshot, sector.Id)) / startingOutput - 1) * 100, 6);
+        static double Coverage(double output, double demand) => Math.Round(Math.Min(1, output / demand) * 100, 6);
+        static double OutputOf(EconomySnapshot snapshot, string id) => snapshot.Sectors.Single(sector => sector.Id == id).Output;
     }
 
     private static void AddEconomy(ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition,
