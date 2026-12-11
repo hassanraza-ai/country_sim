@@ -290,6 +290,21 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void CapitalLossesCanRestrictLoansEvenWithAvailableDeposits()
+    {
+        var banks = BankingRules.V1;
+        var opening = new BankingReport(48, 36, 0, 0, 0, 0, new BankCapitalReport(3.7, 0, 0, 0.10, false));
+        var settlement = banks.Settle(opening, 0.06, 0.04, BankCapitalRules.V1, unemployment: 0.25);
+        var capital = settlement.Capital!;
+        Assert.True(capital.LoanLosses > 0);
+        Assert.Equal(opening.Capital.Equity + capital.RetainedEarnings - capital.LoanLosses, capital.Equity, 6);
+        Assert.True(capital.ConstrainsLending);
+        Assert.True(settlement.Loans <= capital.Equity / capital.MinimumRatio + 0.000002);
+        Assert.True(settlement.LoanToDepositRatio < 0.85);
+        Assert.True(settlement.DemandEffect < 0);
+    }
+
+    [Fact]
     public void GreenTransitionCarriesIndustrialStockAndAccountsForReservedOutput()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

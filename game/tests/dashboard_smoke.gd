@@ -891,7 +891,7 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     var stance: OptionButton = dashboard.get_node("%MonetaryStance")
     var rates: Label = dashboard.get_node("%MonetaryBriefing")
     if not bank_policy.visible or not ("Current annual rate 4.0%" in rates.text
-            and "Expected bank deposits 48.38 · Loans 36.29" in rates.text):
+            and "Expected bank deposits 48.38 · Loans 36.29" in rates.text and "Expected bank equity" in rates.text):
         fail("The Green Transition did not show its opening rate and bank balance forecast.")
         return false
     stance.select(stance.get_item_index(1))

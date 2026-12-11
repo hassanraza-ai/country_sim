@@ -768,11 +768,16 @@ public partial class Dashboard : Control
         monetaryBriefing.Text = $"Current annual rate {quote.OpeningRate:0.0%} · This month’s demand {PercentagePoints(quote.DemandEffect)}\n" +
             $"If announced, the {quote.AnnouncedRate:0.0%} rate affects demand next month by {PercentagePoints(quote.NextMonthDemandEffect)}.";
         if (campaign.ForecastBanking() is { } banking)
+        {
+            string limit = banking.Capital?.ConstrainsLending == true ? "Capital requirement" : "Deposit funding limit";
             monetaryBriefing.Text += $"\nExpected bank deposits {banking.Deposits:F2} · Loans {banking.Loans:F2}" +
                 $" · Loans to deposits {banking.LoanToDepositRatio:0.0%}" +
                 (banking.CreditRestricted > 0
-                    ? $"\nLending limit withholds {banking.CreditRestricted:F2} of credit · Demand {PercentagePoints(banking.DemandEffect)}"
+                    ? $"\n{limit} withholds {banking.CreditRestricted:F2} of credit · Demand {PercentagePoints(banking.DemandEffect)}"
                     : "");
+            if (banking.Capital is { } capital)
+                monetaryBriefing.Text += $"\nExpected bank equity {capital.Equity:F2} · Loan write-offs {capital.LoanLosses:F2}";
+        }
     }
 
     private void RefreshGovernancePreview()
