@@ -122,7 +122,8 @@ public partial class MetricPanel : ScrollContainer
 
         int index = monthPicker.Selected;
         var (month, reading) = series[index];
-        bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval;
+        bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval
+            or MetricId.DomesticUtilityCoverage or MetricId.NonExtractionOutputGrowth;
         string changeUnit = percent ? " pp" : "";
         value.Text = percent ? $"{reading.Value:F2}%" : $"{reading.Value:N2}";
         change.Text = reading.PreviousValue is { } previous

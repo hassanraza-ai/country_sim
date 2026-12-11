@@ -804,7 +804,7 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         return false
     metric_picker.select(grid_metric)
     metric_picker.item_selected.emit(grid_metric)
-    if not "100.00" in (metrics.get_node("%MetricValue") as Label).text:
+    if not "100.00%" in (metrics.get_node("%MetricValue") as Label).text:
         fail("The grid history did not start at full domestic coverage.")
         return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
