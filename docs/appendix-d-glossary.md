@@ -106,6 +106,8 @@
 | **Regime type** | Democracy, autocracy, hybrid, etc. |
 | **Legitimacy** | Belief that the government has the right to rule. |
 | **State capacity** | Ability to implement decisions and collect taxes. |
+| **Administrative capacity** | How much work the administration can carry out in a turn. |
+| **Political capital** | The political support a government can spend to advance its agenda. |
 | **Rule of law** | Everyone, including the state, is subject to law. |
 | **Corruption** | Abuse of public office for private gain. |
 | **Patronage** | Distributing jobs/favors for political support. |

@@ -194,6 +194,8 @@ The pack declares its content version and its required [balance revision](../dat
 
 Catalog loading checks counts, duplicate IDs and names, sector and import references, valid ranges, delays, and follow-up references. Follow-up IDs must increase along a chain, which prevents a branch from cycling back to its source. The core suite exercises all 40 programs and every option across the 30 events using reachable campaign states.
 
+Save rules 15 introduce a separate balance revision for political capital recovery, the monthly administrative capacity allowance, and action costs by program category, diplomatic action, and West Ridge order. [Harbor Recovery governance balance](../data/balance/harbor-governance-v1.json)
+
 ### 3.9 Harbor Recovery guide and crisis director
 
 The [briefing pack](../data/content/harbor-briefings-v1.json) adds ten crises with two responses each. The director checks the settled economy, conflict, diplomacy, and election calendar. It favors current pressure over fallback dates, leaves at least one full turn between alerts, and waits while another crisis is open or the inbox is crowded with recent briefings.
