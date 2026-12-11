@@ -254,6 +254,37 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionBankLendingCannotOutgrowDepositFunding()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var eased = new Campaign(2025, options);
+        var earlier = new Campaign(2025, Campaign.MonetaryPolicyRulesVersion, options: options);
+        var ease = new CampaignDecision(TaxPolicy.Baseline, Monetary: MonetaryStance.Ease);
+        var maintain = new CampaignDecision(TaxPolicy.Baseline);
+        Assert.Equal(eased.ForecastBanking(), eased.EndMonth(ease).LastReport!.Banking);
+        Assert.Null(earlier.EndMonth(ease).LastReport!.Banking);
+        BankingReport settled;
+        do
+        {
+            var expected = eased.ForecastBanking();
+            settled = eased.EndMonth(maintain).LastReport!.Banking!;
+            Assert.Equal(expected, settled);
+            Assert.InRange(settled.LoanToDepositRatio, 0, 0.85);
+        } while (settled.CreditRestricted == 0 && !eased.Snapshot.IsComplete);
+
+        Assert.True(settled.CreditRestricted > 0);
+        Assert.True(settled.DemandEffect < 0);
+        Assert.Contains(eased.MetricHistory[^1].DemandDrivers, driver =>
+            driver.Name == "Bank lending restrictions" && driver.Amount == settled.DemandEffect * 100);
+        var resumed = CampaignSave.Read(CampaignSave.Write(eased, maintain));
+        Assert.Equal(settled, resumed.Campaign.Snapshot.LastReport!.Banking);
+        if (!eased.Snapshot.IsComplete)
+            Assert.Equal(eased.EndMonth(maintain), resumed.Campaign.EndMonth(resumed.PendingDecision));
+        var fixedRules = CampaignSave.Read(CampaignSave.Write(earlier, maintain));
+        Assert.Null(fixedRules.Campaign.ForecastBanking());
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

@@ -623,6 +623,8 @@ public partial class Dashboard : Control
         if (systems.LastReport?.Monetary is { } monetary)
             report.Text += $"\nCentral bank · Opening rate {monetary.OpeningRate:0.0%} · Announced {monetary.AnnouncedRate:0.0%}" +
                 $" · Demand {PercentagePoints(monetary.DemandEffect)}";
+        if (systems.LastReport?.Banking is { CreditRestricted: > 0 } credit)
+            report.Text += $"\nBank lending restrictions · {credit.CreditRestricted:F2} of credit withheld · Demand {PercentagePoints(credit.DemandEffect)}";
         if (systems.LastReport is { PolicyId: > 0 } settledProgram)
         {
             var program = campaign.Policies.Single(item => item.Id == settledProgram.PolicyId);
@@ -750,6 +752,12 @@ public partial class Dashboard : Control
         var quote = campaign.PreviewMonetaryPolicy((MonetaryStance)monetaryStance.GetSelectedId())!;
         monetaryBriefing.Text = $"Current annual rate {quote.OpeningRate:0.0%} · This month’s demand {PercentagePoints(quote.DemandEffect)}\n" +
             $"If announced, the {quote.AnnouncedRate:0.0%} rate affects demand next month by {PercentagePoints(quote.NextMonthDemandEffect)}.";
+        if (campaign.ForecastBanking() is { } banking)
+            monetaryBriefing.Text += $"\nExpected bank deposits {banking.Deposits:F2} · Loans {banking.Loans:F2}" +
+                $" · Loans to deposits {banking.LoanToDepositRatio:0.0%}" +
+                (banking.CreditRestricted > 0
+                    ? $"\nLending limit withholds {banking.CreditRestricted:F2} of credit · Demand {PercentagePoints(banking.DemandEffect)}"
+                    : "");
     }
 
     private void RefreshGovernancePreview()

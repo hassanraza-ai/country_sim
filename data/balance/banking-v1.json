@@ -1,0 +1,10 @@
+{
+    "version": 1,
+    "openingDeposits": 48.0,
+    "openingLoans": 36.0,
+    "monthlyGrowth": 0.008,
+    "depositRateSensitivity": 0.25,
+    "loanRateSensitivity": 0.75,
+    "maximumLoanToDepositRatio": 0.85,
+    "creditDemandSensitivity": 0.35
+}

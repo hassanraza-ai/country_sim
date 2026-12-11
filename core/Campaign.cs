@@ -77,7 +77,9 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     DebtFinancing? Financing = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    MonetaryReport? Monetary = null)
+    MonetaryReport? Monetary = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    BankingReport? Banking = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double PrimaryBalance => Math.Round(BudgetBalance + DebtService, 6, MidpointRounding.ToEven);
@@ -127,7 +129,8 @@ public sealed class Campaign
     internal const byte TaxComplianceRulesVersion = 27;
     internal const byte DebtRestructuringRulesVersion = 28;
     internal const byte MonetaryPolicyRulesVersion = 29;
-    internal const byte CurrentRulesVersion = MonetaryPolicyRulesVersion;
+    internal const byte BankingRulesVersion = 30;
+    internal const byte CurrentRulesVersion = BankingRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -250,6 +253,17 @@ public sealed class Campaign
 
     private MonetaryReport? ForecastMonetaryPolicy(CountrySystems opening, MonetaryStance stance) =>
         SupportsMonetaryPolicy ? MonetaryRules.V1.Forecast(opening.LastReport?.Monetary, stance) : null;
+
+    public BankingReport? ForecastBanking()
+    {
+        var opening = World.PlayerCountry.Systems!;
+        return SettleBanking(opening, ForecastMonetaryPolicy(opening, MonetaryStance.Maintain));
+    }
+
+    private BankingReport? SettleBanking(CountrySystems opening, MonetaryReport? monetary) =>
+        RulesVersion >= BankingRulesVersion && monetary is not null
+            ? BankingRules.V1.Settle(opening.LastReport?.Banking, monetary.OpeningRate, MonetaryRules.V1.NeutralRate)
+            : null;
 
     public ForeignEconomicPolicy? GetForeignEconomicPolicy(CountryId countryId) =>
         World.GetCountry(countryId).AiEconomy is { } economy ? AiEconomy.Explain(economy, balanceRules.Ai, ForeignProfile(countryId)) : null;
@@ -690,8 +704,9 @@ public sealed class Campaign
         double eventDemand = eventTurn?.DemandGrowth ?? 0;
         double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
         var monetary = ForecastMonetaryPolicy(systems, decision.Monetary);
+        var banking = SettleBanking(systems, monetary);
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand +
-            (monetary?.DemandEffect ?? 0);
+            (monetary?.DemandEffect ?? 0) + (banking?.DemandEffect ?? 0);
         var tradeMonth = SupportsTrade
             ? new TradeMonth(scenario.Trade, before, decision.Tariff, balanceRules.TradeDistanceKilometers, program, diplomaticTurn)
             : null;
@@ -713,7 +728,7 @@ public sealed class Campaign
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
             spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial,
-            spending.DebtService, spending.DebtPricing, collection, financing, monetary);
+            spending.DebtService, spending.DebtPricing, collection, financing, monetary, banking);
         return (output, economy, trade, report);
     }
 
@@ -862,9 +877,12 @@ public sealed class Campaign
             throw new InvalidDataException("The saved financing result does not match the settled budget.");
 
         var stance = resolvedDecisions[^1].Monetary;
+        var monetary = ForecastMonetaryPolicy(opening, stance);
         if (!SupportsMonetaryPolicy && stance != MonetaryStance.Maintain ||
-            lastReport.Monetary != ForecastMonetaryPolicy(opening, stance))
+            lastReport.Monetary != monetary)
             throw new InvalidDataException("The saved monetary policy does not match the resolved decision.");
+        if (lastReport.Banking != SettleBanking(opening, monetary))
+            throw new InvalidDataException("The saved banking results do not match the opening rate and balances.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
