@@ -698,16 +698,25 @@ public partial class Dashboard : Control
 
         try
         {
-            var spending = campaign.PreviewSpending(SelectedDecision());
+            var forecast = campaign.ForecastBudget(SelectedDecision());
+            var spending = forecast.Spending;
             string ministerial = cabinetPanel.PendingOrders == default ? "" : $"\nMinisterial actions  {spending.Ministerial:F2}";
             spendingPreview.Text = $"""
-                {campaign.World.Calendar.Month:MMMM} spending forecast
+                {campaign.World.Calendar.Month:MMMM} budget forecast
+                Income tax  {forecast.IncomeTax:F2}
+                Import duties  {forecast.ImportDuties:F2}
+                Expected revenue  {forecast.Revenue:F2}
+
                 Operations  {spending.Operating:F2}
                 Program  {spending.Program:F2}
                 Diplomacy  {spending.Diplomacy:F2}
                 Events  {spending.Events:F2}
                 Extra supplies  {spending.Supplies:F2}{ministerial}
                 Total spending  {spending.Total:F2}
+
+                Expected balance  {forecast.Balance:+0.00;-0.00;0.00}
+                Expected public debt  {forecast.PublicDebt:F2}
+                Revenue and debt estimates exclude next turn’s demand shock.
                 """;
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)

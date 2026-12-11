@@ -20,6 +20,9 @@ public sealed record CampaignSpending(
     public double Total => Math.Round(Operating + Supplies + Events + Program + Diplomacy + Ministerial, 6, MidpointRounding.ToEven);
 }
 
+public sealed record BudgetForecast(
+    CampaignSpending Spending, double IncomeTax, double ImportDuties, double Revenue, double Balance, double PublicDebt);
+
 public sealed record MonthlyReport(
     DateOnly Month,
     double TaxRate,
@@ -546,6 +549,15 @@ public sealed class Campaign
 
     public CampaignSpending PreviewSpending(CampaignDecision decision) => PrepareDecisions(World, decision).Spending;
 
+    public BudgetForecast ForecastBudget(CampaignDecision decision)
+    {
+        var before = World;
+        var prepared = PrepareDecisions(before, decision);
+        var (_, _, _, report) = ResolveDomesticMonth(before, prepared, demandShock: 0);
+        return new(prepared.Spending, Round(report.Revenue - report.TariffRevenue), report.TariffRevenue,
+            report.Revenue, report.BudgetBalance, Round(before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance));
+    }
+
     private PreparedDecisions PrepareDecisions(WorldSnapshot before, CampaignDecision decision)
     {
         var calendar = before.Calendar;
@@ -568,18 +580,14 @@ public sealed class Campaign
             MinisterialSpending(tasks)), governance, tasks);
     }
 
-    public WorldSnapshot AdvanceMonth(CampaignDecision decision)
+    private (double Output, EconomySnapshot? Economy, TradeSnapshot? Trade, MonthlyReport Report) ResolveDomesticMonth(
+        WorldSnapshot before, PreparedDecisions prepared, double demandShock)
     {
-        var before = World;
         var calendar = before.Calendar;
-        var nextCalendar = calendar.Advance();
-        var (effective, program, eventTurn, diplomaticTurn, conflict, spending, governance, tasks) = PrepareDecisions(before, decision);
-        decision = effective;
+        var (decision, program, eventTurn, diplomaticTurn, _, spending, _, tasks) = prepared;
         double taxRate = IncomeTaxRate(decision.Tax);
-        var country = before.PlayerCountry;
-        var systems = country.Systems!;
+        var systems = before.PlayerCountry.Systems!;
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
-        double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock * Options.DemandVolatility);
         double eventDemand = eventTurn?.DemandGrowth ?? 0;
         double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand;
@@ -601,7 +609,21 @@ public sealed class Campaign
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
             spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial);
+        return (output, economy, trade, report);
+    }
 
+    public WorldSnapshot AdvanceMonth(CampaignDecision decision)
+    {
+        var before = World;
+        var calendar = before.Calendar;
+        var nextCalendar = calendar.Advance();
+        var prepared = PrepareDecisions(before, decision);
+        var (effective, _, eventTurn, diplomaticTurn, conflict, _, governance, _) = prepared;
+        decision = effective;
+        var country = before.PlayerCountry;
+        var systems = country.Systems!;
+        double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock * Options.DemandVolatility);
+        var (output, economy, trade, report) = ResolveDomesticMonth(before, prepared, demandShock);
         var politics = systems.Politics is { } previousPolitics && systems.Economy is { } previousEconomy && economy is not null
             ? Politics.Resolve(scenario, previousPolitics, previousEconomy, economy, report,
                 electionDue: nextCalendar.IsComplete && electionRules is null)
@@ -613,7 +635,7 @@ public sealed class Campaign
         }
         var updatedCountry = country with
         {
-            Systems = new CountrySystems(output, Round(systems.PublicDebt - balance), report, economy, politics, trade, conflict),
+            Systems = new CountrySystems(output, Round(systems.PublicDebt - report.BudgetBalance), report, economy, politics, trade, conflict),
         };
 
         var countries = before.Countries.ToBuilder();

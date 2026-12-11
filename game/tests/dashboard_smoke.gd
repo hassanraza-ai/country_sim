@@ -223,8 +223,9 @@ func _run() -> void:
         return
     var spending_preview: Label = dashboard.get_node("%SpendingPreview")
     (dashboard.get_node("%PreviewSpending") as Button).pressed.emit()
-    if not spending_preview.is_visible_in_tree() or not "February spending forecast" in spending_preview.text:
-        fail("The budget did not preview spending for the upcoming month.")
+    if not spending_preview.is_visible_in_tree() or not ("February budget forecast" in spending_preview.text
+            and "Expected revenue" in spending_preview.text and "Expected public debt" in spending_preview.text):
+        fail("The budget did not forecast revenue, spending, and debt for the upcoming month.")
         return
     (dashboard.get_node("%BudgetMetrics") as Button).pressed.emit()
     await get_tree().process_frame
