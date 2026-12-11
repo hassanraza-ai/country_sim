@@ -265,6 +265,15 @@ public sealed class Campaign
     private AgriculturalWaterRules? WaterModel =>
         RulesVersion >= AgriculturalWaterRulesVersion && UsesIndustrialInputs ? AgriculturalWaterRules.V1 : null;
 
+    public ImmutableArray<DroughtOutlookMonth> ForecastDrought()
+    {
+        if (WaterModel is not { } water || EconomySnapshot is not { } economy || World.Calendar.IsComplete)
+            return [];
+        decimal farmDemand = (decimal)economy.Sectors.Single(sector => sector.Id == "AGR").Demand;
+        return DroughtOutlookRules.V1.Project(World.Calendar, water,
+            economy.Water?.ClosingStock ?? water.OpeningStock, farmDemand * water.WaterPerOutput);
+    }
+
     public decimal PreviewWaterConservation(int policyId) => WaterModel?.Gain(policyId) ?? 0;
 
     public double PreviewCapacityInvestment(PolicyDefinition program)

@@ -610,6 +610,37 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionDroughtOutlookBoundsStorageAndWarnsOfShortages()
+    {
+        var campaign = new Campaign(2025, new CampaignOptions(Scenario: CampaignScenario.GreenTransition));
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var opening = campaign.ForecastDrought();
+        Assert.Equal(3, opening.Length);
+        Assert.Equal(new DateOnly(2025, 1, 1), opening[0].Month);
+        Assert.Equal(0.6m, opening[0].DryClosingStock);
+        Assert.Equal(0.6m, opening[0].WetClosingStock);
+        Assert.DoesNotContain(opening, month => month.WetShortfall > 0);
+
+        bool warned = false;
+        while (!campaign.World.Calendar.IsComplete)
+        {
+            var forecast = campaign.ForecastDrought();
+            Assert.Equal(Math.Min(3, campaign.World.Calendar.MonthsRemaining), forecast.Length);
+            Assert.All(forecast, month =>
+            {
+                Assert.InRange(month.DryClosingStock, 0, month.WetClosingStock);
+                Assert.InRange(month.WetClosingStock, 0, 1.5m);
+                Assert.InRange(month.WetShortfall, 0, month.DryShortfall);
+            });
+            warned |= forecast.Any(month => month.DryShortfall > 0 && month.WetShortfall < month.DryShortfall);
+            campaign.EndMonth(baseline);
+        }
+
+        Assert.True(warned);
+        Assert.Empty(campaign.ForecastDrought());
+    }
+
+    [Fact]
     public void GreenTransitionLandLimitsYieldsAndTracksConversionByConstruction()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

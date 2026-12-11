@@ -877,6 +877,10 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Grow output outside extraction" in objectives.text):
         fail("The Green Transition did not open with its two economic objectives.")
         return false
+    var outlook: Label = dashboard.get_node("%SeasonalOutlook")
+    if not ("Drought outlook" in outlook.text and "January" in outlook.text and "March" in outlook.text):
+        fail("The Green Transition did not show its opening three-month drought outlook.")
+        return false
     var grid_metric := metric_picker.get_item_index(10)
     if grid_metric < 0:
         fail("The Green Transition did not expose its grid history in Why?.")

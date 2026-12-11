@@ -153,6 +153,7 @@ public sealed record DossierReference(
 [JsonSerializable(typeof(AgriculturalWaterRules))]
 [JsonSerializable(typeof(AirPollutionRules))]
 [JsonSerializable(typeof(CultivableLandRules))]
+[JsonSerializable(typeof(DroughtOutlookRules))]
 [JsonSerializable(typeof(TaxComplianceRules))]
 [JsonSerializable(typeof(GreenTransitionRules))]
 [JsonSerializable(typeof(AiPolicyCatalogDefinition))]
