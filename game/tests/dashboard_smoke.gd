@@ -657,10 +657,16 @@ func _run() -> void:
             fail("The fixture could not prepare its Android process restart check.")
             return
         marker.close()
+    var slowest_turn := turn_times.find(turn_times.max())
+    var elapsed_ms := turn_times[slowest_turn]
+    var checkpoint_ms := worker_times[slowest_turn] - simulation_times[slowest_turn]
+    var outside_worker_ms := elapsed_ms - worker_times[slowest_turn]
     print("Dashboard performance: %d turns; slowest %.2f ms; completed save %d bytes." %
-        [turn_times.size(), turn_times.max(), save_bytes])
+        [turn_times.size(), elapsed_ms, save_bytes])
     print("Dashboard turn worker: slowest %.2f ms; simulation %.2f ms." %
         [worker_times.max(), simulation_times.max()])
+    print("Dashboard slowest turn: %.2f ms simulation; %.2f ms checkpoints and worker overhead; %.2f ms outside worker." %
+        [simulation_times[slowest_turn], checkpoint_ms, outside_worker_ms])
     print("Campaign snapshot performance: manual save %.2f ms; manual load %.2f ms; %d bytes." %
         [save_ms, load_ms, save_bytes])
     print("Campaign replay SHA-256: " + replay_hash)

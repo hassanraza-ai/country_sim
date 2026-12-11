@@ -194,7 +194,7 @@ run_device_matrix() {
         test -s "$directory/$profile-map.png"
         metrics=$(adb -e logcat -d -s godot Godot | grep -F 'Dashboard performance:')
         printf '%s\n' "$metrics" | tee -a "$evidence"
-        adb -e logcat -d -s godot Godot | grep -F 'Dashboard turn worker:' | tee -a "$evidence"
+        adb -e logcat -d -s godot Godot | grep -E 'Dashboard (turn worker|slowest turn):' | tee -a "$evidence"
         adb -e logcat -d -s godot Godot | grep -F 'Campaign snapshot performance:' | tee -a "$evidence"
         verify_replay_digest | tee -a "$evidence"
         adb -e logcat -d -s godot Godot | grep -F 'Playable view performance: province map;' | tee -a "$evidence"
