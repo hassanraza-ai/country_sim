@@ -79,6 +79,7 @@ public partial class Dashboard : Control
     private Label resolutionStatus = null!;
     private CampaignSaveFiles saveFiles = null!;
     private SavePanel savePanel = null!;
+    private CampaignSetupPanel campaignSetup = null!;
 
     public override void _Ready()
     {
@@ -216,6 +217,10 @@ public partial class Dashboard : Control
         resolutionStatus = GetNode<Label>("%ResolutionStatus");
         saveFiles = new CampaignSaveFiles(ProjectSettings.GlobalizePath("user://"));
         savePanel = GetNode<SavePanel>("%SavePanel");
+        campaignSetup = GetNode<CampaignSetupPanel>("%CampaignSetup");
+        campaignSetup.StartRequested += StartNewCampaign;
+        savePanel.NewCampaignRequested += OpenCampaignSetup;
+        GetNode<Button>("%NewCampaign").Pressed += OpenCampaignSetup;
         GetNode<Button>("%OpenSaves").Pressed += () => savePanel.Open(saveFiles);
         savePanel.SaveRequested += location =>
         {
@@ -451,15 +456,20 @@ public partial class Dashboard : Control
         checkpointNotice.Visible = message.Length > 0;
     }
 
-    private void Restart()
+    private void OpenCampaignSetup() => campaignSetup.Open(campaign.Options);
+
+    private void Restart() => StartNewCampaign(campaign.Options);
+
+    private void StartNewCampaign(CampaignOptions options)
     {
-        campaign = new Campaign(ScenarioSeed);
+        campaign = new Campaign(ScenarioSeed, options);
         PopulatePrograms();
         queuedEvent = null;
         decisionOverlay.Hide();
         guidePanel.Hide();
         tutorial.Hide();
         savePanel.Hide();
+        campaignSetup.Hide();
         ShowCheckpointNotice("");
         saveStatus.Text = "";
         tariffPolicy.Select(0);
@@ -478,8 +488,9 @@ public partial class Dashboard : Control
         string turn = calendar.IsComplete
             ? campaign.HasElectionCampaign && snapshot.Government is null ? "Vote settled · Handover pending" : "Campaign complete"
             : $"{calendar.Month:MMMM yyyy} · Month {calendar.MonthsResolved + 1} of {calendar.DurationMonths}";
+        string difficulty = campaign.Options.Difficulty == CampaignDifficulty.Normal ? "" : $" · {campaign.Options.Difficulty}";
         overview.Text = $"""
-            {snapshot.Scenario} · {turn}
+            {snapshot.Scenario} · {turn}{difficulty}
             Monthly output  {systems.MonthlyOutput:F2} · Public debt  {systems.PublicDebt:F2}
             """;
         endMonth.TooltipText = calendar.IsComplete ? "" :
@@ -892,7 +903,9 @@ public partial class Dashboard : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (savePanel.Visible)
+        if (campaignSetup.Visible)
+            campaignSetup.Hide();
+        else if (savePanel.Visible)
             savePanel.Hide();
         else if (tutorial.Visible)
             tutorial.Dismiss();

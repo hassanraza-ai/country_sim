@@ -16,6 +16,7 @@ public partial class SavePanel : ColorRect
 
     internal event Action<SaveLocation>? SaveRequested;
     internal event Action<SaveLocation>? LoadRequested;
+    internal event Action? NewCampaignRequested;
 
     public override void _Ready()
     {
@@ -33,6 +34,7 @@ public partial class SavePanel : ColorRect
         load.Pressed += () => LoadRequested?.Invoke(files.Locations[picker.Selected]);
         save.Pressed += () => SaveRequested?.Invoke(files.Locations[picker.Selected]);
         close.Pressed += Hide;
+        GetNode<Button>("%CreateFromSaves").Pressed += () => NewCampaignRequested?.Invoke();
     }
 
     internal void Open(CampaignSaveFiles saveFiles)
@@ -83,7 +85,8 @@ public partial class SavePanel : ColorRect
                 };
                 string recovery = result.RecoveredBackup ? "\nThe current file is unavailable. Loading will use its previous copy." : "";
                 tag = result.RecoveredBackup ? "Recovery available" : date;
-                descriptions[index] = $"{campaign.Snapshot.Scenario} · {campaign.Snapshot.Country}\n{date}{recovery}";
+                descriptions[index] = $"{campaign.Snapshot.Scenario} · {campaign.Snapshot.Country}\n" +
+                    $"{campaign.Snapshot.DurationMonths} months · {campaign.Options.Difficulty}\n{date}{recovery}";
             }
             catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
             {

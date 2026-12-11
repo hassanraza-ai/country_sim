@@ -32,6 +32,8 @@ func _run() -> void:
         return
     if not await verify_diplomatic_booking(dashboard):
         return
+    if not await verify_campaign_setup(dashboard):
+        return
 
     var overview: Label = dashboard.get_node("%Overview")
     var report: Label = dashboard.get_node("%Report")
@@ -658,6 +660,47 @@ func verify_cabinet(dashboard: Control) -> bool:
         fail("The ministerial results did not appear in the report and accounts or reset for the next month.")
         return false
     (dashboard.get_node("%Restart") as Button).pressed.emit()
+    return true
+
+
+func verify_campaign_setup(dashboard: Control) -> bool:
+    var setup: Control = dashboard.get_node("%CampaignSetup")
+    var length: OptionButton = setup.get_node("%CampaignLength")
+    var difficulty: OptionButton = setup.get_node("%CampaignDifficulty")
+    var details: Label = setup.get_node("%CampaignSetupDetails")
+    var start: Button = setup.get_node("%StartCampaign")
+    var overview: Label = dashboard.get_node("%Overview")
+    var budget: Label = dashboard.get_node("%BudgetGovernance")
+    (dashboard.get_node("%OpenSaves") as Button).pressed.emit()
+    (dashboard.get_node("%SavePanel").get_node("%CreateFromSaves") as Button).pressed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    if not verify_overlay_layout(setup, "%StartCampaign"):
+        return false
+    length.select(length.get_item_index(1))
+    length.item_selected.emit(length.selected)
+    difficulty.select(difficulty.get_item_index(2))
+    difficulty.item_selected.emit(difficulty.selected)
+    if not ("vote is in June" in details.text and "30% larger demand shocks" in details.text):
+        fail("Campaign setup did not explain its duration and difficulty settings.")
+        return false
+    start.pressed.emit()
+    if setup.visible or not ("Month 1 of 6 · Hard" in overview.text and "5 of 30 available" in budget.text):
+        fail("The new campaign did not use the selected settings.")
+        return false
+    (dashboard.get_node("%Save") as Button).pressed.emit()
+    (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
+    length.select(length.get_item_index(0))
+    difficulty.select(difficulty.get_item_index(0))
+    start.pressed.emit()
+    (dashboard.get_node("%Load") as Button).pressed.emit()
+    if not ("Month 1 of 6 · Hard" in overview.text and "5 of 30 available" in budget.text):
+        fail("Loading did not restore the selected campaign settings.")
+        return false
+    (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
+    length.select(length.get_item_index(0))
+    difficulty.select(difficulty.get_item_index(0))
+    start.pressed.emit()
     return true
 
 

@@ -34,4 +34,6 @@ Policies can book extra supplies or a ceasefire proposal for a specific day of t
 
 Ending a month displays the month being resolved and locks controls until the results are ready. The report shortcut opens the settled accounts. If a queued decision becomes unavailable, the dashboard keeps the current month open and asks the player to review their choices.
 
+**New campaign** in Nation or Saves opens Harbor Recovery setup. The twelve-month campaign votes in December and the six-month campaign votes in June. Easy starts with 20 political capital and reduces demand shocks by 30%. Normal uses 8 and the original volatility. Hard starts with 5 and increases demand shocks by 30%. Saves retain both settings, and restarting repeats the current settings.
+
 The [Android export and emulator checks](android-validation.md) cover APK launch, save/load, and backup recovery. The current headless benchmarks measure the economy tick and an 8 MiB save-format workload. The rendering spike covers a synthetic province map and chart. Physical device measurements remain in the [execution plan](16-first-90-days.md).

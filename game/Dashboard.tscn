@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://Dashboard.cs" id="1"]
 [ext_resource type="Script" path="res://ProvinceMap.cs" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://FirstSessionTutorial.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://SavePanel.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://CabinetPanel.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://CampaignSetupPanel.tscn" id="11"]
 
 [node name="Dashboard" type="Control"]
 layout_mode = 3
@@ -251,6 +252,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Restart campaign"
+
+[node name="NewCampaign" type="Button" parent="Margin/Shell/Screens/Nation/Padding/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "New campaign"
 
 [node name="SaveStatus" type="Label" parent="Margin/Shell/Screens/Nation/Padding/Content"]
 unique_name_in_owner = true
@@ -691,6 +698,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="CampaignSetup" parent="." instance=ExtResource("11")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="TurnResolution" type="ColorRect" parent="."]
 unique_name_in_owner = true

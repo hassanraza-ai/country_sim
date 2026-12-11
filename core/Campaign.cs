@@ -83,9 +83,11 @@ public sealed class Campaign
     internal const byte CabinetRulesVersion = 17;
     internal const byte DiplomaticScheduleRulesVersion = 18;
     internal const byte ConflictScheduleRulesVersion = 19;
-    internal const byte CurrentRulesVersion = ConflictScheduleRulesVersion;
+    internal const byte CampaignSetupRulesVersion = 20;
+    internal const byte CurrentRulesVersion = CampaignSetupRulesVersion;
 
     private readonly Scenario scenario;
+    private readonly int durationMonths;
     private readonly BalanceRules balanceRules;
     private readonly SliceContent? content;
     private readonly CampaignEvents eventCatalog;
@@ -104,12 +106,21 @@ public sealed class Campaign
     {
     }
 
-    internal Campaign(
-        ulong seed, byte rulesVersion, WorldSnapshot? restored = null, IReadOnlyList<CampaignDecision>? history = null)
+    public Campaign(ulong seed, CampaignOptions options) : this(seed, CurrentRulesVersion, options: options)
     {
+    }
+
+    internal Campaign(
+        ulong seed, byte rulesVersion, WorldSnapshot? restored = null, IReadOnlyList<CampaignDecision>? history = null,
+        CampaignOptions options = default)
+    {
+        if (!options.IsValid || rulesVersion < CampaignSetupRulesVersion && options != default)
+            throw new ArgumentException("Choose supported campaign settings.", nameof(options));
         Seed = seed;
         RulesVersion = rulesVersion;
+        Options = options;
         scenario = Scenario.HarborRecovery;
+        durationMonths = options.ResolveDuration(scenario.DurationMonths);
         balanceRules = BalanceRules.V1;
         content = rulesVersion >= SliceContentRulesVersion ? SliceContent.V1 : null;
         Briefings = rulesVersion >= BriefingRulesVersion ? HarborBriefings.V1 : null;
@@ -125,14 +136,14 @@ public sealed class Campaign
         var conflict = rulesVersion >= ConflictRulesVersion ? Conflict.Open(scenario.Conflict) : null;
         var systems = new CountrySystems(
             economy?.Output ?? scenario.MonthlyOutput, scenario.PublicDebt, null, economy, politics, null, conflict);
-        var calendar = new CalendarSnapshot(new DateOnly(scenario.StartYear, scenario.StartMonth, 1), 0, scenario.DurationMonths);
+        var calendar = new CalendarSnapshot(new DateOnly(scenario.StartYear, scenario.StartMonth, 1), 0, durationMonths);
         var openingWorld = scenario.World.Open(scenario.Id, scenario.Name, calendar, systems, rulesVersion >= ExpandedWorldVersion);
         if (rulesVersion >= EventRulesVersion)
             openingWorld = openingWorld with { Events = CampaignEvents.Open() };
         if (diplomacyRules is not null)
             openingWorld = openingWorld with { Diplomacy = diplomacyRules.Open() };
         if (governanceRules is not null)
-            openingWorld = openingWorld with { Governance = governanceRules.Open() };
+            openingWorld = openingWorld with { Governance = governanceRules.Open(options.OpeningPoliticalCapital) };
         if (SupportsProgramSchedule)
             openingWorld = openingWorld with { ProgramSchedule = [] };
         if (SupportsDiplomaticSchedule)
@@ -174,6 +185,7 @@ public sealed class Campaign
 
     public WorldSnapshot World { get; private set; } = null!;
     public CampaignSnapshot Snapshot { get; private set; } = null!;
+    public CampaignOptions Options { get; }
     public HarborBriefings? Briefings { get; }
     public ImmutableArray<MetricMonth> MetricHistory { get; private set; }
     public EconomySnapshot? EconomySnapshot => World.PlayerCountry.Systems!.Economy;
@@ -557,7 +569,7 @@ public sealed class Campaign
         var country = before.PlayerCountry;
         var systems = country.Systems!;
         double taxDemandEffect = Round((scenario.DefaultTaxRate - taxRate) * scenario.DemandResponseToTax);
-        double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock);
+        double demandShock = Round((MonthlySample(Seed, calendar.MonthsResolved) * 2 - 1) * scenario.MonthlyDemandShock * Options.DemandVolatility);
         double eventDemand = eventTurn?.DemandGrowth ?? 0;
         double diplomaticDemand = diplomaticTurn?.DemandGrowth ?? 0;
         double growthRate = scenario.BaseGrowthRate + taxDemandEffect + demandShock + eventDemand + diplomaticDemand;
@@ -633,7 +645,7 @@ public sealed class Campaign
     {
         // Older saves already carry the seed and resolved decisions. Replay the earlier turns under
         // their original rules and read the last month from the authoritative saved world.
-        var replay = new Campaign(Seed, RulesVersion);
+        var replay = new Campaign(Seed, RulesVersion, options: Options);
         try
         {
             for (int index = 0; index < resolvedDecisions.Count - 1; index++)
@@ -676,7 +688,7 @@ public sealed class Campaign
     }
 
     private bool CampaignOpen(int monthsResolved) => electionRules is not null &&
-        monthsResolved >= scenario.DurationMonths - electionRules.CampaignMonths && monthsResolved < scenario.DurationMonths;
+        monthsResolved >= durationMonths - electionRules.CampaignMonths && monthsResolved < durationMonths;
 
     private int OutreachCost(CampaignAction id) => id == CampaignAction.None ? 0 :
         CampaignActions.FirstOrDefault(action => action.Id == id)?.Cost ??

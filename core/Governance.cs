@@ -46,7 +46,7 @@ internal sealed record GovernanceRules(
 {
     public static GovernanceRules V1 { get; } = Load();
 
-    public GovernanceSnapshot Open() => new(StartingPoliticalCapital, 0, 0, 0);
+    public GovernanceSnapshot Open(int? startingCapital = null) => new(startingCapital ?? StartingPoliticalCapital, 0, 0, 0);
 
     public GovernancePreview Preview(GovernanceSnapshot state,
         PolicyDefinition? program, DiplomaticOrder? diplomacy, ConflictOrder conflict, GovernanceCost ministers = default) => new(
