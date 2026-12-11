@@ -25,7 +25,7 @@ public sealed class CampaignScenarioTests
         Assert.Equal(21.1, settled.Spending);
         var file = CampaignSave.Write(campaign, baseline);
         var loaded = CampaignSave.Read(file);
-        Assert.Equal(22, file[4]);
+        Assert.Equal(Campaign.CurrentRulesVersion, file[4]);
         Assert.Equal(options, loaded.Campaign.Options);
         Assert.Equal(campaign.Objectives.ToArray(), loaded.Campaign.Objectives.ToArray());
         Assert.Equal(file, CampaignSave.Write(loaded.Campaign, loaded.PendingDecision));

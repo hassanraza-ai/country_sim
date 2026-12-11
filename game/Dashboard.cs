@@ -1166,6 +1166,13 @@ public partial class Dashboard : Control
         else if (country.AiEconomy is { } economy)
         {
             var briefing = campaign.GetForeignEconomicPolicy(country.Id)!;
+            string priority = briefing.Priority switch
+            {
+                AiPolicyPriority.Growth => "Economic growth",
+                AiPolicyPriority.Debt => "Lower public debt",
+                AiPolicyPriority.Prices => "Price stability",
+                _ => "Balanced",
+            };
             (string policy, string driver) = briefing.Policy switch
             {
                 AiEconomicPolicy.Invest => ("Invest", "Inflation and debt were below their thresholds at the start of the month."),
@@ -1179,6 +1186,7 @@ public partial class Dashboard : Control
                 {country.Name} · Population {country.Population:N0}
                 Monthly output {economy.MonthlyOutput:F2} · Public debt {economy.PublicDebt:F2}
                 Monthly inflation {economy.MonthlyInflation:P2}
+                Economic priority · {priority}
                 AI policy · {policy}
                 {driver}
                 """;

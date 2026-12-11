@@ -100,7 +100,8 @@ public sealed class Campaign
     internal const byte CampaignSetupRulesVersion = 20;
     internal const byte CampaignObjectiveRulesVersion = 21;
     internal const byte ScenarioSelectionRulesVersion = 22;
-    internal const byte CurrentRulesVersion = ScenarioSelectionRulesVersion;
+    internal const byte ForeignPriorityRulesVersion = 23;
+    internal const byte CurrentRulesVersion = ForeignPriorityRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -111,6 +112,7 @@ public sealed class Campaign
     private readonly DiplomacyRules? diplomacyRules;
     private readonly GovernanceRules? governanceRules;
     private readonly CabinetRules? cabinetRules;
+    private readonly AiPolicyCatalog? foreignPolicies;
     private readonly List<CampaignDecision> resolvedDecisions = [];
 
     private sealed record PreparedDecisions(
@@ -140,6 +142,7 @@ public sealed class Campaign
         scenario = Scenario.Select(options.Scenario);
         durationMonths = options.ResolveDuration(scenario.DurationMonths);
         balanceRules = BalanceRules.V1;
+        foreignPolicies = rulesVersion >= ForeignPriorityRulesVersion ? AiPolicyCatalog.V1 : null;
         content = rulesVersion >= SliceContentRulesVersion ? SliceContent.V1 : null;
         Briefings = rulesVersion >= BriefingRulesVersion ? HarborBriefings.V1 : null;
         eventCatalog = Briefings is { } pack && content is not null
@@ -205,7 +208,9 @@ public sealed class Campaign
     public CampaignSnapshot Snapshot { get; private set; } = null!;
     public CampaignOptions Options { get; }
     public ForeignEconomicPolicy? GetForeignEconomicPolicy(CountryId countryId) =>
-        World.GetCountry(countryId).AiEconomy is { } economy ? AiEconomy.Explain(economy, balanceRules.Ai) : null;
+        World.GetCountry(countryId).AiEconomy is { } economy ? AiEconomy.Explain(economy, balanceRules.Ai, ForeignProfile(countryId)) : null;
+
+    private AiPolicyProfile ForeignProfile(CountryId country) => foreignPolicies?.Get(country) ?? AiPolicyProfile.Balanced;
 
     public static string ScenarioName(CampaignScenario selected) => Scenario.Select(selected).Name;
     public ImmutableArray<CampaignObjective> Objectives => RulesVersion >= CampaignObjectiveRulesVersion
@@ -672,7 +677,7 @@ public sealed class Campaign
             {
                 ulong countrySeed = Seed ^ unchecked((ulong)current.Id.Value * 0xD6E8FEB86659FD93UL);
                 double shock = (MonthlySample(countrySeed, calendar.MonthsResolved) * 2 - 1) * balanceRules.Ai.MonthlyShock;
-                countries[index] = AiEconomy.Advance(current, shock, balanceRules.Ai);
+                countries[index] = AiEconomy.Advance(current, shock, balanceRules.Ai, ForeignProfile(current.Id));
             }
         }
 

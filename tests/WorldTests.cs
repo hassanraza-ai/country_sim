@@ -72,7 +72,7 @@ public sealed class WorldTests
         byte[] save = CampaignSave.Write(campaign, pending);
         var resumed = CampaignSave.Read(save);
 
-        Assert.Equal(22, save[4]);
+        Assert.Equal(Campaign.CurrentRulesVersion, save[4]);
         Assert.Equal(campaign.World.Calendar, resumed.Campaign.World.Calendar);
         Assert.Equal(campaign.World.Provinces.ToArray(), resumed.Campaign.World.Provinces.ToArray());
         Assert.Equal(campaign.World.Countries.Select(country => country.AiEconomy),
@@ -160,6 +160,30 @@ public sealed class WorldTests
         Assert.Contains(abroad, country => country.AiEconomy!.Policy == AiEconomicPolicy.Invest);
         Assert.Contains(abroad, country => country.AiEconomy!.Policy == AiEconomicPolicy.LowerInflation);
         Assert.Contains(abroad, country => country.AiEconomy!.Policy == AiEconomicPolicy.ReduceDeficit);
+    }
+
+    [Fact]
+    public void ForeignPrioritiesAffectNewCampaignsWhileOlderSavesKeepTheirOriginalDecisions()
+    {
+        CountryId iverdale = new(12);
+        var current = new Campaign(2025);
+        var earlier = new Campaign(2025, Campaign.ScenarioSelectionRulesVersion);
+        Assert.Equal(AiPolicyPriority.Prices, current.GetForeignEconomicPolicy(iverdale)!.Priority);
+        Assert.Equal(AiPolicyPriority.Balanced, earlier.GetForeignEconomicPolicy(iverdale)!.Priority);
+        current.EndMonth(TaxPolicy.Baseline);
+        earlier.EndMonth(TaxPolicy.Baseline);
+        Assert.Equal(AiEconomicPolicy.LowerInflation, current.GetForeignEconomicPolicy(iverdale)!.Policy);
+        Assert.Equal(AiEconomicPolicy.Invest, earlier.GetForeignEconomicPolicy(iverdale)!.Policy);
+
+        foreach (var campaign in new[] { current, earlier })
+        {
+            var packed = CampaignSave.Write(campaign, TaxPolicy.Baseline);
+            var resumed = CampaignSave.Read(packed).Campaign;
+            Assert.Equal(campaign.GetForeignEconomicPolicy(iverdale), resumed.GetForeignEconomicPolicy(iverdale));
+            campaign.EndMonth(TaxPolicy.Baseline);
+            resumed.EndMonth(TaxPolicy.Baseline);
+            Assert.Equal(CampaignSave.Write(campaign, TaxPolicy.Baseline), CampaignSave.Write(resumed, TaxPolicy.Baseline));
+        }
     }
 
     [Theory]

@@ -125,7 +125,7 @@ func _run() -> void:
     country_picker.select(1)
     country_picker.item_selected.emit(1)
     var opening_ai := country_details.text
-    if not ("Northshore" in opening_ai and "AI policy" in opening_ai):
+    if not ("Northshore" in opening_ai and "Economic priority · Economic growth" in opening_ai and "AI policy" in opening_ai):
         fail("Selecting an AI country did not show its economy.")
         return
 

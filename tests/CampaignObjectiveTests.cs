@@ -45,7 +45,7 @@ public sealed class CampaignObjectiveTests
             campaign.EndMonth(TaxPolicy.Relief);
 
         var file = CampaignSave.Write(campaign, TaxPolicy.Baseline);
-        Assert.Equal(22, file[4]);
+        Assert.Equal(Campaign.CurrentRulesVersion, file[4]);
         var loaded = CampaignSave.Read(file).Campaign;
         Assert.Equal(options, loaded.Options);
         var closing = Assert.Single(loaded.Objectives, item => item.Id == CampaignObjectiveId.NoBorrowing);
