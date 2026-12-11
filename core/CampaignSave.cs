@@ -175,6 +175,7 @@ public static class CampaignSave
 
     private static int DecisionFields(byte version) => version switch
     {
+        >= Campaign.MonetaryPolicyRulesVersion => 10,
         >= Campaign.ConflictScheduleRulesVersion => 9,
         >= Campaign.CabinetRulesVersion => 8,
         >= Campaign.DiplomacyRulesVersion => 7,
@@ -243,6 +244,8 @@ public static class CampaignSave
             else
                 writer.WriteNil();
         }
+        if (fields >= 10)
+            writer.Write((int)decision.Monetary);
     }
 
     private static CampaignDecision ReadDecision(ref MessagePackReader reader, byte version)
@@ -300,6 +303,9 @@ public static class CampaignSave
                 throw new InvalidDataException("The save contains an invalid dated West Ridge order.");
             datedConflict = new(DateOnly.FromDayNumber(day), datedOrder);
         }
-        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach, diplomacy, ministers, datedConflict);
+        var monetary = fields >= 10 ? (MonetaryStance)reader.ReadInt32() : MonetaryStance.Maintain;
+        if (!Enum.IsDefined(monetary))
+            throw new InvalidDataException("The save contains an unknown monetary policy.");
+        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach, diplomacy, ministers, datedConflict, monetary);
     }
 }

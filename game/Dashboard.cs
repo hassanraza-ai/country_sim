@@ -68,6 +68,9 @@ public partial class Dashboard : Control
     private OptionButton provincePicker = null!;
     private OptionButton countryPicker = null!;
     private OptionButton taxPolicy = null!;
+    private Control monetaryPolicy = null!;
+    private OptionButton monetaryStance = null!;
+    private Label monetaryBriefing = null!;
     private OptionButton tariffPolicy = null!;
     private Control programPanel = null!;
     private OptionButton programPicker = null!;
@@ -161,6 +164,19 @@ public partial class Dashboard : Control
         budgetSummary = GetNode<Label>("%BudgetSummary");
         previewSpending = GetNode<Button>("%PreviewSpending");
         spendingPreview = GetNode<Label>("%SpendingPreview");
+        monetaryPolicy = GetNode<Control>("%MonetaryPolicy");
+        monetaryStance = GetNode<OptionButton>("%MonetaryStance");
+        monetaryBriefing = GetNode<Label>("%MonetaryBriefing");
+        monetaryStance.AddItem("Maintain current rate", (int)MonetaryStance.Maintain);
+        monetaryStance.AddItem("Ease credit", (int)MonetaryStance.Ease);
+        monetaryStance.AddItem("Return to neutral", (int)MonetaryStance.Neutral);
+        monetaryStance.AddItem("Tighten credit", (int)MonetaryStance.Tighten);
+        monetaryStance.Select(0);
+        monetaryStance.ItemSelected += _ =>
+        {
+            spendingPreview.Hide();
+            RefreshMonetaryPolicy();
+        };
         budgetGovernance = GetNode<Label>("%BudgetGovernance");
         policyGovernance = GetNode<Label>("%PolicyGovernance");
         previewSpending.Pressed += ShowSpendingPreview;
@@ -604,6 +620,9 @@ public partial class Dashboard : Control
         }
         if (systems.LastReport?.Financing is { WriteDown: > 0 } restructuring)
             report.Text += $"\nDebt restructuring · {restructuring.WriteDown:F2} written down · Approval penalty {restructuring.ApprovalLoss:F1} pp";
+        if (systems.LastReport?.Monetary is { } monetary)
+            report.Text += $"\nCentral bank · Opening rate {monetary.OpeningRate:0.0%} · Announced {monetary.AnnouncedRate:0.0%}" +
+                $" · Demand {PercentagePoints(monetary.DemandEffect)}";
         if (systems.LastReport is { PolicyId: > 0 } settledProgram)
         {
             var program = campaign.Policies.Single(item => item.Id == settledProgram.PolicyId);
@@ -658,6 +677,8 @@ public partial class Dashboard : Control
         RefreshConflict(snapshot);
         RefreshEvents(snapshot);
         RefreshBudget(systems);
+        monetaryStance.Select(monetaryStance.GetItemIndex((int)pending.Monetary));
+        RefreshMonetaryPolicy();
         previewSpending.Disabled = calendar.IsComplete;
         spendingPreview.Hide();
         metricPanel.SetHistory(campaign.MetricHistory);
@@ -711,6 +732,24 @@ public partial class Dashboard : Control
             Budget balance  {month.BudgetBalance:+0.00;-0.00;0.00}{primaryBalance}
             Public debt  {systems.PublicDebt:F2}{DescribeFinancing(month.Financing, forecast: false)}
             """;
+    }
+
+    private void RefreshMonetaryPolicy()
+    {
+        monetaryPolicy.Visible = campaign.SupportsMonetaryPolicy;
+        bool complete = campaign.World.Calendar.IsComplete;
+        monetaryStance.Disabled = complete;
+        if (!monetaryPolicy.Visible)
+            return;
+        if (complete)
+        {
+            monetaryBriefing.Text = "Rate decisions resume with a new campaign.";
+            return;
+        }
+
+        var quote = campaign.PreviewMonetaryPolicy((MonetaryStance)monetaryStance.GetSelectedId())!;
+        monetaryBriefing.Text = $"Current annual rate {quote.OpeningRate:0.0%} · This month’s demand {PercentagePoints(quote.DemandEffect)}\n" +
+            $"If announced, the {quote.AnnouncedRate:0.0%} rate affects demand next month by {PercentagePoints(quote.NextMonthDemandEffect)}.";
     }
 
     private void RefreshGovernancePreview()
@@ -1304,7 +1343,8 @@ public partial class Dashboard : Control
     private CampaignDecision SelectedDecision() => new(
         (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId(),
         (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent, programPicker.GetSelectedId(), electionPanel.SelectedAction,
-        diplomacyPanel.PendingOrder, cabinetPanel.PendingOrders);
+        diplomacyPanel.PendingOrder, cabinetPanel.PendingOrders,
+        Monetary: (MonetaryStance)monetaryStance.GetSelectedId());
 
     private void RefreshTrade(TradeSnapshot? trade, EconomySnapshot? economy)
     {

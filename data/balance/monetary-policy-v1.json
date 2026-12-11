@@ -1,0 +1,6 @@
+{
+    "version": 1,
+    "neutralRate": 0.04,
+    "rateStep": 0.02,
+    "demandSensitivity": 0.12
+}

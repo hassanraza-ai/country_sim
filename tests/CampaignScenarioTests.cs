@@ -218,6 +218,42 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionRateAnnouncementsAffectDemandOneMonthLater()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var easing = new Campaign(2025, options);
+        var tight = new Campaign(2025, options);
+        var old = new Campaign(2025, Campaign.DebtRestructuringRulesVersion, options: options);
+        var ease = new CampaignDecision(TaxPolicy.Baseline, Monetary: MonetaryStance.Ease);
+        var tighten = ease with { Monetary = MonetaryStance.Tighten };
+        var maintain = ease with { Monetary = MonetaryStance.Maintain };
+        var neutral = ease with { Monetary = MonetaryStance.Neutral };
+        var pending = CampaignSave.Read(CampaignSave.Write(easing, ease));
+        Assert.Equal(ease, pending.PendingDecision);
+        Assert.Throws<ArgumentOutOfRangeException>(() => old.EndMonth(ease));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Campaign(2025).EndMonth(ease));
+        Assert.Equal(easing.PreviewMonetaryPolicy(ease.Monetary), pending.Campaign.EndMonth(ease).LastReport!.Monetary);
+
+        Assert.Equal(easing.EndMonth(ease).MonthlyOutput, tight.EndMonth(tighten).MonthlyOutput);
+        Assert.Equal(old.EndMonth(maintain).MonthlyOutput, easing.Snapshot.MonthlyOutput);
+        Assert.Null(old.Snapshot.LastReport!.Monetary);
+        Assert.Equal(0, easing.Snapshot.LastReport!.Monetary!.DemandEffect);
+
+        var easierFebruary = easing.EndMonth(neutral);
+        var tighterFebruary = tight.EndMonth(maintain);
+        Assert.True(easierFebruary.MonthlyOutput > tighterFebruary.MonthlyOutput);
+        Assert.Equal(new MonetaryReport(0.02, 0.04, 0.0024, 0), easierFebruary.LastReport!.Monetary);
+        Assert.Equal(new MonetaryReport(0.06, 0.06, -0.0024, -0.0024), tighterFebruary.LastReport!.Monetary);
+        Assert.Contains(easing.MetricHistory[^1].DemandDrivers, driver =>
+            driver.Name == "Central bank policy" && Math.Abs(driver.Amount - 0.24) < 0.000001);
+
+        var resumed = CampaignSave.Read(CampaignSave.Write(easing, maintain));
+        Assert.Equal(easierFebruary, resumed.Campaign.Snapshot);
+        Assert.Equal(easing.EndMonth(maintain), resumed.Campaign.EndMonth(resumed.PendingDecision));
+        Assert.Equal(0, easing.Snapshot.LastReport!.Monetary!.DemandEffect);
+    }
+
+    [Fact]
     public void GreenTransitionAppliesGridStressAndRecoversItsGoalsAfterHandover()
     {
         var options = new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition);

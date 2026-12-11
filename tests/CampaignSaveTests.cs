@@ -100,6 +100,8 @@ public sealed class CampaignSaveTests
     {
         var options = rules switch
         {
+            >= Campaign.MonetaryPolicyRulesVersion =>
+                new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.GreenTransition),
             >= Campaign.DebtServiceRulesVersion =>
                 new CampaignOptions(CampaignLength.Short, Scenario: CampaignScenario.DebtTrap),
             >= Campaign.GreenTransitionRulesVersion =>

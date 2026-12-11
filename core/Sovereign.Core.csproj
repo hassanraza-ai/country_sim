@@ -13,6 +13,7 @@
         <EmbeddedResource Include="../data/scenarios/debt-trap-v1.json" LogicalName="Sovereign.DebtTrap.V1.json" />
         <EmbeddedResource Include="../data/balance/debt-pricing-v1.json" LogicalName="Sovereign.DebtPricing.V1.json" />
         <EmbeddedResource Include="../data/balance/debt-restructuring-v1.json" LogicalName="Sovereign.DebtRestructuring.V1.json" />
+        <EmbeddedResource Include="../data/balance/monetary-policy-v1.json" LogicalName="Sovereign.Monetary.V1.json" />
         <EmbeddedResource Include="../data/balance/tax-compliance-v1.json" LogicalName="Sovereign.TaxCompliance.V1.json" />
         <EmbeddedResource Include="../data/balance/harbor-ai-priorities-v1.json" LogicalName="Sovereign.HarborRecovery.AiPriorities.V1.json" />
         <EmbeddedResource Include="../data/balance/harbor-recovery-v1.json" LogicalName="Sovereign.HarborRecovery.Balance.V1.json" />

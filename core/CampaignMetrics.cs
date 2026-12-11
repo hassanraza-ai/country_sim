@@ -55,6 +55,8 @@ internal static class CampaignMetrics
                 new MetricContributor("Demand shock", report.DemandShock * 100),
                 new MetricContributor("Events", report.EventDemandEffect * 100),
                 new MetricContributor("Diplomacy", report.DiplomaticDemandEffect * 100));
+        if (report?.Monetary is { DemandEffect: not 0 } monetary)
+            demandDrivers = demandDrivers.Add(new("Central bank policy", monetary.DemandEffect * 100));
 
         var readings = ImmutableArray.CreateBuilder<MetricReading>(10);
         if (current.Economy is { } economy)
