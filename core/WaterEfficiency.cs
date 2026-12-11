@@ -7,8 +7,12 @@ internal sealed record WaterEfficiencyRules(int Version, decimal FundedGain, dec
 {
     public static WaterEfficiencyRules V1 { get; } = Load();
 
-    public decimal NextGain(decimal opening, bool funded) =>
-        Math.Round(Math.Min(MaximumGain, opening * (1 - MonthlyWear) + (funded ? FundedGain : 0)), 6);
+    public decimal NextGain(decimal opening, bool funded)
+    {
+        decimal gain = Math.Round(Math.Min(MaximumGain, opening * (1 - MonthlyWear) + (funded ? FundedGain : 0)), 6);
+        // A zero balance is omitted from the save, so use the same decimal representation in memory.
+        return gain == 0 ? 0 : gain;
+    }
 
     private static WaterEfficiencyRules Load()
     {
