@@ -691,6 +691,8 @@ public partial class Dashboard : Control
             month.PolicySpending - month.DiplomaticSpending - month.MinisterialSpending - month.DebtService;
         string ministerial = month.Ministers == default ? "" : $"\nMinisterial actions  {month.MinisterialSpending:F2}";
         string debtService = month.DebtService == 0 ? "" : $"\nDebt service  {month.DebtService:F2}";
+        string primaryBalance = month.DebtService == 0 ? "" :
+            $"\nPrimary balance (before interest)  {month.PrimaryBalance:+0.00;-0.00;0.00}";
         budgetSummary.Text = $"""
             {month.Month:MMMM yyyy}
             Income tax  {month.Revenue - month.TariffRevenue:F2}
@@ -704,7 +706,7 @@ public partial class Dashboard : Control
             Extra supply spending  {month.ConflictSpending:F2}{ministerial}
             Total spending  {month.Spending:F2}
 
-            Budget balance  {month.BudgetBalance:+0.00;-0.00;0.00}
+            Budget balance  {month.BudgetBalance:+0.00;-0.00;0.00}{primaryBalance}
             Public debt  {systems.PublicDebt:F2}
             """;
     }
@@ -764,6 +766,8 @@ public partial class Dashboard : Control
             var spending = forecast.Spending;
             string ministerial = cabinetPanel.PendingOrders == default ? "" : $"\nMinisterial actions  {spending.Ministerial:F2}";
             string debtService = spending.DebtService == 0 ? "" : $"\nDebt service  {spending.DebtService:F2}";
+            string primaryBalance = spending.DebtService == 0 ? "" :
+                $"\nExpected primary balance (before interest)  {forecast.PrimaryBalance:+0.00;-0.00;0.00}";
             spendingPreview.Text = $"""
                 {campaign.World.Calendar.Month:MMMM} budget forecast
                 Income tax  {forecast.IncomeTax:F2}
@@ -777,7 +781,7 @@ public partial class Dashboard : Control
                 Extra supplies  {spending.Supplies:F2}{ministerial}
                 Total spending  {spending.Total:F2}
 
-                Expected balance  {forecast.Balance:+0.00;-0.00;0.00}
+                Expected balance  {forecast.Balance:+0.00;-0.00;0.00}{primaryBalance}
                 Expected public debt  {forecast.PublicDebt:F2}
                 Revenue and debt estimates exclude next turn’s demand shock.
                 """;

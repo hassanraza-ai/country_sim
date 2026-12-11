@@ -33,7 +33,10 @@ public sealed record CampaignSpending(
 }
 
 public sealed record BudgetForecast(
-    CampaignSpending Spending, double IncomeTax, double ImportDuties, double Revenue, double Balance, double PublicDebt);
+    CampaignSpending Spending, double IncomeTax, double ImportDuties, double Revenue, double Balance, double PublicDebt)
+{
+    public double PrimaryBalance => Math.Round(Balance + Spending.DebtService, 6, MidpointRounding.ToEven);
+}
 
 public sealed record MonthlyReport(
     DateOnly Month,
@@ -64,7 +67,11 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     double MinisterialSpending = 0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    double DebtService = 0);
+    double DebtService = 0)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double PrimaryBalance => Math.Round(BudgetBalance + DebtService, 6, MidpointRounding.ToEven);
+}
 
 public sealed record CampaignSnapshot(
     string Scenario,

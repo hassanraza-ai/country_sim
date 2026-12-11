@@ -40,17 +40,25 @@ public sealed class CampaignScenarioTests
         var current = new Campaign(2025, options);
         var earlier = new Campaign(2025, Campaign.GreenTransitionRulesVersion, options: options);
         var draft = new CampaignDecision(TaxPolicy.Increase);
-        Assert.Equal(0.656, current.ForecastBudget(draft).Spending.DebtService);
-        Assert.Equal(0, earlier.ForecastBudget(draft).Spending.DebtService);
+        var forecast = current.ForecastBudget(draft);
+        Assert.Equal(0.656, forecast.Spending.DebtService);
+        Assert.Equal(forecast.Revenue - forecast.Spending.Operating, forecast.PrimaryBalance, 6);
+        var earlierForecast = earlier.ForecastBudget(draft);
+        Assert.Equal(0, earlierForecast.Spending.DebtService);
+        Assert.Equal(earlierForecast.Balance, earlierForecast.PrimaryBalance);
         var settled = current.EndMonth(draft);
-        Assert.Equal(164 - settled.LastReport!.BudgetBalance, settled.PublicDebt, 6);
+        var report = settled.LastReport!;
+        Assert.Equal(report.Revenue - forecast.Spending.Operating, report.PrimaryBalance, 6);
+        Assert.Equal(164 - report.BudgetBalance, settled.PublicDebt, 6);
         double expected = Math.Round(settled.PublicDebt * 0.048 / 12, 6);
         Assert.Equal(expected, current.ForecastBudget(draft).Spending.DebtService);
         Assert.Contains(current.MetricHistory[^1].Find(MetricId.Spending)!.Contributors,
             entry => entry.Name == "Debt service" && entry.Amount == 0.656);
 
         var legacySave = CampaignSave.Read(CampaignSave.Write(earlier, draft));
-        Assert.Equal(0, legacySave.Campaign.EndMonth(legacySave.PendingDecision).LastReport!.DebtService);
+        var legacyReport = legacySave.Campaign.EndMonth(legacySave.PendingDecision).LastReport!;
+        Assert.Equal(0, legacyReport.DebtService);
+        Assert.Equal(legacyReport.BudgetBalance, legacyReport.PrimaryBalance);
     }
 
     [Fact]
