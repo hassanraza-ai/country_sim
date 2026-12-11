@@ -294,6 +294,7 @@ public partial class Dashboard : Control
             return;
 
         var pending = SelectedDecision();
+        var activeCampaign = campaign;
         resolutionStatus.Text = $"Resolving {calendar.Month:MMMM yyyy}…";
         turnResolution.Show();
         var viewport = GetViewport();
@@ -304,45 +305,58 @@ public partial class Dashboard : Control
         double elapsed = 0;
         try
         {
-            // Let Godot paint the status before synchronous simulation and checkpoint writes.
+            // Paint the resolution status before submitting work.
             var tree = GetTree();
             await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             ulong started = Time.GetTicksUsec();
-            advanced = CommitMonth(pending);
+            advanced = await CommitMonth(activeCampaign, pending);
             elapsed = (Time.GetTicksUsec() - started) / 1000.0;
         }
         finally
         {
-            viewport.GuiDisableInput = inputWasDisabled;
-            turnResolution.Hide();
+            if (IsInstanceValid(viewport))
+                viewport.GuiDisableInput = inputWasDisabled;
+            if (IsInstanceValid(turnResolution))
+                turnResolution.Hide();
         }
 
+        if (!IsInstanceValid(this) || !IsInsideTree())
+            return;
         if (advanced && OS.IsDebugBuild())
             GD.Print(FormattableString.Invariant($"SOVEREIGN turn resolved in {elapsed:F2} ms."));
         EmitSignal(SignalName.TurnFinished, advanced, elapsed);
     }
 
-    private bool CommitMonth(CampaignDecision pending)
+    private async Task<bool> CommitMonth(Campaign activeCampaign, CampaignDecision pending)
     {
-        bool campaignWasOpen = campaign.CanCampaign;
-        bool beforeSaved;
+        bool campaignWasOpen = activeCampaign.CanCampaign;
+        var automatic = saveFiles.Automatic;
+        Exception? beforeError;
         WorldSnapshot next;
         try
         {
-            beforeSaved = TryCheckpoint(CheckpointPhase.BeforeTurn, pending);
-            next = campaign.AdvanceMonth(pending);
+            (beforeError, next) = await RunOnWorker(() =>
+            {
+                var error = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.BeforeTurn, pending);
+                return (error, activeCampaign.AdvanceMonth(pending));
+            });
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
-            ShowCheckpointNotice(error.Message);
+            if (IsInstanceValid(this) && IsInsideTree())
+                ShowCheckpointNotice(error.Message);
             return false;
         }
         catch (ArgumentException)
         {
-            ShowCheckpointNotice(UnavailableDecision);
+            if (IsInstanceValid(this) && IsInsideTree())
+                ShowCheckpointNotice(UnavailableDecision);
             return false;
         }
+        if (!IsInstanceValid(this) || !IsInsideTree())
+            return false;
+
         queuedEvent = null;
         programPicker.Select(0);
         taxPolicy.Select(1);
@@ -352,8 +366,13 @@ public partial class Dashboard : Control
             screens.CurrentTab = electionTab;
         saveStatus.Text = "";
         var nextDecision = SelectedDecision();
-        bool afterSaved = TryCheckpoint(CheckpointPhase.AfterTurn, nextDecision);
-        ShowCheckpointNotice((beforeSaved, afterSaved) switch
+        resolutionStatus.Text = $"Saving {next.Calendar.Month.AddMonths(-1):MMMM} results…";
+        var afterError = await RunOnWorker(() => WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.AfterTurn, nextDecision));
+        if (!IsInstanceValid(this) || !IsInsideTree())
+            return true;
+        LogCheckpointError(beforeError);
+        LogCheckpointError(afterError);
+        ShowCheckpointNotice((beforeError is null, afterError is null) switch
         {
             (false, false) => "Neither turn checkpoint could be written. Use Saves to retry manually.",
             (false, true) => "The before-turn checkpoint could not be written. The result was autosaved.",
@@ -362,6 +381,16 @@ public partial class Dashboard : Control
         });
         tutorial.RefreshIfOpen(campaign, nextDecision);
         return true;
+    }
+
+    private async Task<T> RunOnWorker<T>(Func<T> work)
+    {
+        var tree = GetTree();
+        var operation = Task.Run(work);
+        // ProcessFrame resumes on the scene thread before touching dashboard controls.
+        while (!operation.IsCompleted)
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        return operation.GetAwaiter().GetResult();
     }
 
     private void CompleteGovernment(int partner)
@@ -440,16 +469,28 @@ public partial class Dashboard : Control
 
     private bool TryCheckpoint(CheckpointPhase phase, CampaignDecision decision)
     {
+        var error = WriteCheckpoint(saveFiles.Automatic, campaign, phase, decision);
+        LogCheckpointError(error);
+        return error is null;
+    }
+
+    private static Exception? WriteCheckpoint(SaveSlot slot, Campaign activeCampaign, CheckpointPhase phase, CampaignDecision decision)
+    {
         try
         {
-            saveFiles.Automatic.Write(campaign, decision, phase);
-            return true;
+            slot.Write(activeCampaign, decision, phase);
+            return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            GD.PushWarning(error.Message);
-            return false;
+            return error;
         }
+    }
+
+    private static void LogCheckpointError(Exception? error)
+    {
+        if (error is not null)
+            GD.PushWarning(error.Message);
     }
 
     private void ShowCheckpointNotice(string message)
