@@ -36,6 +36,10 @@ Build `90da8f9` passed all four emulator profiles on API 35. Android touchscreen
 
 The universal APK measured 92,024,582 bytes. The ARM64 APK measured 45,696,865 bytes. The 60 MB target is tracked as a reference, and larger APKs are acceptable for playtesting. [Signed ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48603323074/artifacts/16431248964)
 
+### Turn timing
+
+The worker starts when the player ends the month. The dashboard publishes the settled campaign and releases input on the scene thread after the automatic checkpoints finish. In the standard API 35 run, the longest of 16 measured turns took 119.06 ms from End Month to restored input. The highest worker and simulation times were 106.81 ms and 28.23 ms respectively. Linux and Android produced identical completed saves. [Standard Android run](https://github.com/hassanraza-ai/country_sim/actions/runs/48756384041)
+
 ### Playable map and chart measurements
 
 The API 35 matrix for build `652b6af` completed all four layouts in airplane mode. Each accepted touchscreen taps, produced the same 6,417-byte ending save as Linux, and recovered the government handover after restarting the Android process. Its software renderer exceeded the 500 ms turn target in every profile. The memory figures come from Godot's static allocator during the chart sample. [Matrix evidence](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941/artifacts/16490119336)
