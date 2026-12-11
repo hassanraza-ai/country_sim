@@ -894,6 +894,10 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Current annual rate 2.0%" in rates.text and "This month’s demand +0.24 pp" in rates.text):
         fail("The announced policy rate did not take effect in the next month.")
         return false
+    var economy: Label = dashboard.get_node("%EconomyDetails")
+    if not ("Reserved from output" in economy.text and "Stock " in economy.text):
+        fail("The Green Transition did not report industrial inventories.")
+        return false
     var loan_ratio_metric := metric_picker.get_item_index(16)
     if loan_ratio_metric < 0:
         fail("The Green Transition did not expose banking history in Why?.")

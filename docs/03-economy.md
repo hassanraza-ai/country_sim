@@ -107,6 +107,8 @@ M_s = Σ_j a_{s,j} * Y_j
   Y_max = min(Y_capacity, M_available / a_critical)
   ```
 
+The Green Transition clears industrial inputs from stock carried over from the previous month. Manufacturing and construction compete for extraction materials, and construction also uses manufactured goods. Extraction and manufacturing reserve a share of current production for next month. Only the rest can meet domestic orders or go to exports. The Nation screen reports stock changes and binding inputs. [Industrial balance values](../data/balance/industrial-inputs-v1.json)
+
 ### 3.3 Capacity and utilization
 ```
 capacity = capitalStock * capacityPerUnitCapital * infrastructureQuality

@@ -55,6 +55,8 @@ Build `730f2d3` matched Linux replay and recovered the handover on all four ANGL
 | Tall phone | 1,108.99 | 0.12 | 619.95 | 488.91 |
 | Tablet | 951.52 | 0.48 | 62.98 | 888.06 |
 
+An isolated change that hid the dashboard during resolution passed replay and restart on all four layouts. The worst turn improved on the small and tall phones, while the standard phone and tablet took longer. All layouts still exceeded 500 ms, so this change stays on its experimental branch. [Resolution-only rendering comparison](https://github.com/hassanraza-ai/country_sim/actions/runs/48779101324)
+
 An experimental run with the emulator’s direct SwiftShader mode failed on startup. The emulator reported invalid color buffers, and Godot reported shader-linking failures before the dashboard signaled readiness. The main workflow continues to use ANGLE for its matrix. [SwiftShader comparison](https://github.com/hassanraza-ai/country_sim/actions/runs/48774461957)
 
 The indirect SwiftShader mode also reported shader-linking failures at the small-phone resolution. Godot logged a drawn frame, but the screenshot check could not capture a rendered dashboard. [Indirect SwiftShader comparison](https://github.com/hassanraza-ai/country_sim/actions/runs/48776369763)

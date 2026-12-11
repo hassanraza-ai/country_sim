@@ -1,0 +1,12 @@
+{
+    "version": 1,
+    "stocks": [
+        {"sectorId": "EXT", "openingQuantity": 1.9, "reserveShare": 0.18},
+        {"sectorId": "MAN", "openingQuantity": 1.9, "reserveShare": 0.08}
+    ],
+    "requirements": [
+        {"supplierId": "EXT", "consumerId": "MAN", "unitsPerOutput": 0.06},
+        {"supplierId": "EXT", "consumerId": "CON", "unitsPerOutput": 0.04},
+        {"supplierId": "MAN", "consumerId": "CON", "unitsPerOutput": 0.16}
+    ]
+}

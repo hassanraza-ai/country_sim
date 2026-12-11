@@ -47,3 +47,5 @@ Version 28 adds the borrowing limit and any debt write-down to The Debt Trap’s
 Version 29 adds a tenth decision field for the central bank stance. The Green Transition stores the opening and announced rates and their demand effects in its monthly report. The reader checks them against the previous announcement and settled stance. Version 28 and earlier retain their original decision tuples and price and demand rules.
 
 Version 30 records bank deposits, loans, and lending restrictions in The Green Transition’s monthly report. The reader reconstructs the balances from opening deposits, loans, and the policy rate. The decision tuple stays the same. Earlier saves retain their original monetary transmission.
+
+Version 31 records opening stock, inputs used, new stock, and any bottleneck for each sector in The Green Transition. The reader reconstructs the settled production from replay and checks the saved sectors against it. Earlier saves retain their original production rules.
