@@ -372,14 +372,11 @@ public partial class Dashboard : Control
             });
 
             var tree = GetTree();
+            // Start the worker immediately and publish on the next scene frame or later.
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             TurnPhase? displayedPhase = null;
-            do
+            while (!worker.IsCompleted)
             {
-                // Start the worker immediately and publish on the next scene frame or later.
-                await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-                if (worker.IsCompleted)
-                    break;
-
                 var currentPhase = (TurnPhase)Volatile.Read(ref phase);
                 if (displayedPhase != currentPhase && IsInstanceValid(this) && IsInsideTree())
                 {
@@ -391,7 +388,8 @@ public partial class Dashboard : Control
                     };
                     displayedPhase = currentPhase;
                 }
-            } while (true);
+                await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            }
             (beforeError, next, afterError, workerMs, simulationMs) = worker.GetAwaiter().GetResult();
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
