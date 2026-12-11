@@ -1,0 +1,75 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://CabinetPanel.cs" id="1"]
+
+[node name="Cabinet" type="ScrollContainer"]
+horizontal_scroll_mode = 0
+script = ExtResource("1")
+
+[node name="Padding" type="MarginContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 14
+
+[node name="Content" type="VBoxContainer" parent="Padding"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Padding/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "Cabinet"
+
+[node name="CabinetPortfolio" type="OptionButton" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+
+[node name="MinisterDetails" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="MinisterialTask" type="OptionButton" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="MinisterialForecast" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="TaskActions" type="HBoxContainer" parent="Padding/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AssignMinisterialTask" type="Button" parent="Padding/Content/TaskActions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+text = "Assign task"
+
+[node name="ClearMinisterialTask" type="Button" parent="Padding/Content/TaskActions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+text = "Clear task"
+
+[node name="MinisterialQueue" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="CabinetBudget" type="Label" parent="Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2

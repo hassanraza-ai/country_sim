@@ -54,7 +54,8 @@ internal static class Economy
 
     public static EconomySnapshot Resolve(EconomyDefinition definition, EconomySnapshot previous, double demandGrowth,
         TradeMonth? trade, PolicyDefinition? program,
-        ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason)
+        ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
+        ImmutableArray<MinisterialTaskResult> ministerialTasks)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -67,11 +68,20 @@ internal static class Economy
             var policy = program?.SectorId == sector.Id ? program : null;
             var adjustment = season.FirstOrDefault(effect => effect.SectorId == sector.Id);
             var previousAdjustment = previousSeason.FirstOrDefault(effect => effect.SectorId == sector.Id);
+            double ministerialDemand = 0, ministerialCapacity = 0;
+            foreach (var result in ministerialTasks)
+            {
+                if (result.Task.SectorId == sector.Id)
+                {
+                    ministerialDemand += result.DemandGrowth;
+                    ministerialCapacity += result.CapacityChange;
+                }
+            }
             // Remove last month's seasonal level before applying this month's growth and seasonal level.
             double unadjustedDemand = previous.Sectors[index].Demand / (1 + (previousAdjustment?.DemandChange ?? 0));
-            demand[index] = Round(unadjustedDemand * (1 + demandGrowth + (policy?.DemandGrowth ?? 0)) *
+            demand[index] = Round(unadjustedDemand * (1 + demandGrowth + (policy?.DemandGrowth ?? 0) + ministerialDemand) *
                 (1 + (adjustment?.DemandChange ?? 0)));
-            capacity[index] = sector.Capacity * (1 + (policy?.CapacityChange ?? 0)) *
+            capacity[index] = sector.Capacity * (1 + (policy?.CapacityChange ?? 0) + ministerialCapacity) *
                 (1 + (adjustment?.CapacityChange ?? 0));
             double exportOrders = trade?.ExportOrders(sector.Id) ?? 0;
             capacityLimitedOutput[index] = Math.Min(demand[index] + exportOrders, capacity[index]);

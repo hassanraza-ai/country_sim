@@ -13,6 +13,7 @@
         <EmbeddedResource Include="../data/balance/harbor-election-v1.json" LogicalName="Sovereign.HarborRecovery.Election.V1.json" />
         <EmbeddedResource Include="../data/balance/harbor-diplomacy-v1.json" LogicalName="Sovereign.HarborRecovery.Diplomacy.V1.json" />
         <EmbeddedResource Include="../data/balance/harbor-governance-v1.json" LogicalName="Sovereign.HarborRecovery.Governance.V1.json" />
+        <EmbeddedResource Include="../data/balance/harbor-cabinet-v1.json" LogicalName="Sovereign.HarborRecovery.Cabinet.V1.json" />
         <EmbeddedResource Include="../data/content/harbor-briefings-v1.json" LogicalName="Sovereign.HarborRecovery.Briefings.V1.json" />
     </ItemGroup>
     <ItemGroup>

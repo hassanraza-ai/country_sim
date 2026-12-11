@@ -7,16 +7,16 @@ public sealed record GovernanceSnapshot(
 
 public readonly record struct GovernanceCost(int PoliticalCapital, int AdministrativeCapacity)
 {
-    internal static GovernanceCost Sum(GovernanceCost program, GovernanceCost diplomacy, GovernanceCost supplies) => new(
-        program.PoliticalCapital + diplomacy.PoliticalCapital + supplies.PoliticalCapital,
-        program.AdministrativeCapacity + diplomacy.AdministrativeCapacity + supplies.AdministrativeCapacity);
+    public static GovernanceCost operator +(GovernanceCost left, GovernanceCost right) => new(
+        left.PoliticalCapital + right.PoliticalCapital,
+        left.AdministrativeCapacity + right.AdministrativeCapacity);
 }
 
 public sealed record GovernancePreview(
     int PoliticalCapital, int PoliticalCapitalCap, int AdministrativeCapacity,
-    GovernanceCost Program, GovernanceCost Diplomacy, GovernanceCost Supplies)
+    GovernanceCost Program, GovernanceCost Diplomacy, GovernanceCost Supplies, GovernanceCost Ministers = default)
 {
-    public GovernanceCost Total => GovernanceCost.Sum(Program, Diplomacy, Supplies);
+    public GovernanceCost Total => Program + Diplomacy + Supplies + Ministers;
 
     public string? BlockedReason
     {
@@ -49,11 +49,11 @@ internal sealed record GovernanceRules(
     public GovernanceSnapshot Open() => new(StartingPoliticalCapital, 0, 0, 0);
 
     public GovernancePreview Preview(GovernanceSnapshot state,
-        PolicyDefinition? program, DiplomaticOrder? diplomacy, ConflictOrder conflict) => new(
+        PolicyDefinition? program, DiplomaticOrder? diplomacy, ConflictOrder conflict, GovernanceCost ministers = default) => new(
         state.PoliticalCapital, PoliticalCapitalCap, AdministrativeCapacity,
         program is null ? default : Programs.GetValueOrDefault(program.Category),
         diplomacy is { } order ? Diplomacy.GetValueOrDefault(order.Action) : default,
-        ConflictOrders.GetValueOrDefault(conflict));
+        ConflictOrders.GetValueOrDefault(conflict), ministers);
 
     public GovernanceSnapshot Settle(GovernancePreview preview, double approval)
     {

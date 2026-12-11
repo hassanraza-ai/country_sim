@@ -28,6 +28,8 @@ func _run() -> void:
         return
     if not await verify_tutorial(dashboard):
         return
+    if not await verify_cabinet(dashboard):
+        return
 
     var overview: Label = dashboard.get_node("%Overview")
     var report: Label = dashboard.get_node("%Report")
@@ -600,6 +602,52 @@ func resolve_turn(end_month: Button, check_feedback := false) -> void:
         fail("The requested turn did not finish and return control to the dashboard.")
         return
     turn_times.append(outcome[1])
+
+
+func verify_cabinet(dashboard: Control) -> bool:
+    var screens: TabContainer = dashboard.get_node("%Screens")
+    var cabinet: Control = dashboard.get_node("%Cabinet")
+    var portfolio: OptionButton = cabinet.get_node("%CabinetPortfolio")
+    var task: OptionButton = cabinet.get_node("%MinisterialTask")
+    var assign: Button = cabinet.get_node("%AssignMinisterialTask")
+    var queued: Label = cabinet.get_node("%MinisterialQueue")
+    var forecast: Label = cabinet.get_node("%MinisterialForecast")
+    var cabinet_budget: Label = cabinet.get_node("%CabinetBudget")
+    screens.current_tab = 3
+    (dashboard.get_node("%OpenCabinet") as Button).pressed.emit()
+    await get_tree().process_frame
+    if not cabinet.is_visible_in_tree() or portfolio.item_count != 3 or not "0.30 net savings" in forecast.text:
+        fail("The Cabinet screen did not expose the Finance minister's forecast.")
+        return false
+    assign.pressed.emit()
+    portfolio.select(portfolio.get_item_index(1))
+    portfolio.item_selected.emit(portfolio.selected)
+    assign.pressed.emit()
+    task.select(task.get_item_index(4))
+    task.item_selected.emit(task.selected)
+    assign.pressed.emit()
+    if not ("Audit procurement" in queued.text and "Inspect and restore grid equipment" in queued.text
+            and not "Coordinate factory orders" in queued.text and "5 of 7 committed" in cabinet_budget.text
+            and "+6% capacity this month" in forecast.text):
+        fail("Replacing the Industry task did not update the cabinet queue and shared budget.")
+        return false
+
+    (dashboard.get_node("%Save") as Button).pressed.emit()
+    (dashboard.get_node("%Restart") as Button).pressed.emit()
+    (dashboard.get_node("%Load") as Button).pressed.emit()
+    if not ("Audit procurement" in queued.text and "Inspect and restore grid equipment" in queued.text
+            and "5 of 7 committed" in cabinet_budget.text):
+        fail("Loading did not restore the ministerial orders and their commitments.")
+        return false
+    await resolve_turn(dashboard.get_node("%EndMonth"))
+    var report: Label = dashboard.get_node("%Report")
+    var accounts: Label = dashboard.get_node("%BudgetSummary")
+    if not ("Audit procurement · 0.30 net savings" in report.text and "+6% capacity this month" in report.text
+            and "Ministerial actions  0.08" in accounts.text and "0 of 7 committed" in cabinet_budget.text):
+        fail("The ministerial results did not appear in the report and accounts or reset for the next month.")
+        return false
+    (dashboard.get_node("%Restart") as Button).pressed.emit()
+    return true
 
 
 func verify_opening_controls(dashboard: Control) -> bool:

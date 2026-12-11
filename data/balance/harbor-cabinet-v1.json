@@ -1,0 +1,16 @@
+{
+    "version": 1,
+    "ministers": [
+        { "portfolio": 0, "name": "Arman Sayeed", "competence": 80 },
+        { "portfolio": 1, "name": "Kieran Holt", "competence": 75 },
+        { "portfolio": 2, "name": "David Serrin", "competence": 85 }
+    ],
+    "tasks": [
+        { "id": 1, "portfolio": 0, "title": "Audit procurement", "description": "Check invoices and flag duplicate charges on operating contracts.", "cost": { "politicalCapital": 1, "administrativeCapacity": 2 }, "spending": 0.06, "savings": 0.45 },
+        { "id": 2, "portfolio": 0, "title": "Review supplier contracts", "description": "Use a larger review team to renegotiate recurring supply costs.", "cost": { "politicalCapital": 2, "administrativeCapacity": 3 }, "spending": 0.16, "savings": 0.85 },
+        { "id": 3, "portfolio": 1, "title": "Coordinate factory orders", "description": "Match local buyers with manufacturers that have room to take more orders.", "cost": { "politicalCapital": 1, "administrativeCapacity": 2 }, "spending": 0.24, "sectorId": "MAN", "demandGrowth": 0.032 },
+        { "id": 4, "portfolio": 1, "title": "Inspect and restore grid equipment", "description": "Return idle grid equipment to service for the month.", "cost": { "politicalCapital": 2, "administrativeCapacity": 3 }, "spending": 0.38, "sectorId": "UTL", "capacityChange": 0.08 },
+        { "id": 5, "portfolio": 2, "title": "Coordinate clinic staffing", "description": "Move available staff to district clinics with the longest queues.", "cost": { "politicalCapital": 1, "administrativeCapacity": 2 }, "spending": 0.31, "sectorId": "PUB", "capacityChange": 0.07 },
+        { "id": 6, "portfolio": 2, "title": "Commission municipal repairs", "description": "Bring forward minor repairs to public buildings to support local contractors.", "cost": { "politicalCapital": 1, "administrativeCapacity": 2 }, "spending": 0.33, "sectorId": "CON", "demandGrowth": 0.04 }
+    ]
+}

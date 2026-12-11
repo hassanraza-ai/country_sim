@@ -142,6 +142,7 @@ public static class CampaignSave
 
     private static int DecisionFields(byte version) => version switch
     {
+        >= Campaign.CabinetRulesVersion => 8,
         >= Campaign.DiplomacyRulesVersion => 7,
         >= Campaign.ElectionCampaignRulesVersion => 6,
         >= Campaign.SliceContentRulesVersion => 5,
@@ -190,6 +191,13 @@ public static class CampaignSave
             else
                 writer.WriteNil();
         }
+        if (fields >= 8)
+        {
+            writer.WriteArrayHeader(3);
+            writer.Write(decision.Ministers.Finance);
+            writer.Write(decision.Ministers.Industry);
+            writer.Write(decision.Ministers.PublicServices);
+        }
     }
 
     private static CampaignDecision ReadDecision(ref MessagePackReader reader, byte version)
@@ -229,6 +237,13 @@ public static class CampaignSave
                 throw new InvalidDataException("The save contains an unknown partner or diplomatic action.");
             diplomacy = new DiplomaticOrder(target, action, agreement);
         }
-        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach, diplomacy);
+        MinisterialOrders ministers = default;
+        if (fields >= 8)
+        {
+            if (reader.ReadArrayHeader() != 3)
+                throw new InvalidDataException("The save contains invalid ministerial orders.");
+            ministers = new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+        }
+        return new CampaignDecision(tax, tariff, order, choice, policyId, outreach, diplomacy, ministers);
     }
 }

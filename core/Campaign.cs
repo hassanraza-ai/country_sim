@@ -11,11 +11,13 @@ public enum TaxPolicy
 
 public readonly record struct CampaignDecision(
     TaxPolicy Tax, TariffPolicy Tariff = TariffPolicy.Standard, ConflictOrder Conflict = ConflictOrder.Hold,
-    EventResponse? Event = null, int PolicyId = 0, CampaignAction Outreach = CampaignAction.None, DiplomaticOrder? Diplomacy = null);
+    EventResponse? Event = null, int PolicyId = 0, CampaignAction Outreach = CampaignAction.None,
+    DiplomaticOrder? Diplomacy = null, MinisterialOrders Ministers = default);
 
-public sealed record CampaignSpending(double Operating, double Program, double Diplomacy, double Events, double Supplies)
+public sealed record CampaignSpending(
+    double Operating, double Program, double Diplomacy, double Events, double Supplies, double Ministerial = 0)
 {
-    public double Total => Math.Round(Operating + Supplies + Events + Program + Diplomacy, 6, MidpointRounding.ToEven);
+    public double Total => Math.Round(Operating + Supplies + Events + Program + Diplomacy + Ministerial, 6, MidpointRounding.ToEven);
 }
 
 public sealed record MonthlyReport(
@@ -41,7 +43,11 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     double DiplomaticSpending = 0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    double DiplomaticDemandEffect = 0);
+    double DiplomaticDemandEffect = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    MinisterialOrders Ministers = default,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    double MinisterialSpending = 0);
 
 public sealed record CampaignSnapshot(
     string Scenario,
@@ -74,7 +80,8 @@ public sealed class Campaign
     internal const byte SeasonalDemandRulesVersion = 14;
     internal const byte GovernanceRulesVersion = 15;
     internal const byte ProgramScheduleRulesVersion = 16;
-    internal const byte CurrentRulesVersion = ProgramScheduleRulesVersion;
+    internal const byte CabinetRulesVersion = 17;
+    internal const byte CurrentRulesVersion = CabinetRulesVersion;
 
     private readonly Scenario scenario;
     private readonly BalanceRules balanceRules;
@@ -83,11 +90,13 @@ public sealed class Campaign
     private readonly ElectionRules? electionRules;
     private readonly DiplomacyRules? diplomacyRules;
     private readonly GovernanceRules? governanceRules;
+    private readonly CabinetRules? cabinetRules;
     private readonly List<CampaignDecision> resolvedDecisions = [];
 
     private sealed record PreparedDecisions(
         PolicyDefinition? Program, EventTurn? Events, DiplomacyTurn? Diplomacy,
-        ConflictSnapshot? Conflict, CampaignSpending Spending, GovernancePreview? Governance);
+        ConflictSnapshot? Conflict, CampaignSpending Spending, GovernancePreview? Governance,
+        ImmutableArray<MinisterialTaskResult> MinisterialTasks);
 
     public Campaign(ulong seed) : this(seed, CurrentRulesVersion)
     {
@@ -108,6 +117,7 @@ public sealed class Campaign
         electionRules = rulesVersion >= ElectionCampaignRulesVersion ? ElectionRules.V1 : null;
         diplomacyRules = rulesVersion >= DiplomacyRulesVersion ? DiplomacyRules.V1 : null;
         governanceRules = rulesVersion >= GovernanceRulesVersion ? GovernanceRules.V1 : null;
+        cabinetRules = rulesVersion >= CabinetRulesVersion ? CabinetRules.V1 : null;
         var economy = rulesVersion >= SectorRulesVersion ? Economy.Open(scenario.Economy) : null;
         var politics = rulesVersion >= PoliticsRulesVersion ? Politics.Open(scenario.Politics) : null;
         var conflict = rulesVersion >= ConflictRulesVersion ? Conflict.Open(scenario.Conflict) : null;
@@ -144,6 +154,7 @@ public sealed class Campaign
                 throw new InvalidDataException("The save history does not match the settled policy.");
             ValidateElectionHistory(restored, history);
             ValidateDiplomacyHistory(restored, calendar, history);
+            ValidateCabinetReport(restored.PlayerCountry.Systems!.LastReport, history);
             resolvedDecisions.AddRange(history);
         }
 
@@ -170,6 +181,8 @@ public sealed class Campaign
         World.Calendar.Month.Month >= ConflictOpeningMonth;
 
     public ImmutableArray<PolicyDefinition> Policies => content?.Policies ?? [];
+    public ImmutableArray<MinisterDefinition> Ministers => cabinetRules?.Ministers ?? [];
+    public ImmutableArray<MinisterialTaskDefinition> MinisterialTasks => cabinetRules?.Tasks ?? [];
     public bool SupportsProgramSchedule => RulesVersion >= ProgramScheduleRulesVersion;
     public PolicyDefinition? ProgramDue => SupportsProgramSchedule
         ? FindProgram(ScheduledProgramFor(World.Calendar.Month).PolicyId)
@@ -226,9 +239,10 @@ public sealed class Campaign
     }
 
     internal void ValidatePendingDecision(CampaignDecision decision) =>
-        ValidateDecision(decision, includeBooking: decision.Diplomacy is not null || decision.Conflict != ConflictOrder.Hold);
+        ValidateDecision(decision, includeBooking: decision.Diplomacy is not null ||
+            decision.Conflict != ConflictOrder.Hold || decision.Ministers != default);
 
-    private (PolicyDefinition? Program, GovernancePreview? Governance) ValidateDecision(
+    private (PolicyDefinition? Program, GovernancePreview? Governance, ImmutableArray<MinisterialTaskResult> MinisterialTasks) ValidateDecision(
         CampaignDecision decision, bool includeBooking = true)
     {
         if (!Enum.IsDefined(decision.Tax) || !Enum.IsDefined(decision.Tariff) ||
@@ -239,24 +253,40 @@ public sealed class Campaign
         eventCatalog.ValidateResponse(World.Events, decision.Event);
         ValidateOutreach(decision.Outreach);
         ValidateDiplomacy(decision.Diplomacy);
+        if (World.Calendar.IsComplete && decision.Ministers != default)
+            throw new ArgumentException("The campaign is complete.", nameof(decision));
+        var tasks = PreviewMinisterialTasks(decision.Ministers);
         var program = decision.PolicyId == 0 ? (includeBooking ? ProgramDue : null) : FindProgram(decision.PolicyId)
             ?? throw new ArgumentOutOfRangeException(nameof(decision), "Unknown policy.");
-        var governance = PreviewGovernance(decision, program);
+        var governance = PreviewGovernance(decision, program, tasks);
         if (governance?.BlockedReason is { } reason)
             throw new GovernanceBudgetException(reason);
-        return (program, governance);
+        return (program, governance, tasks);
     }
 
     public GovernancePreview? PreviewGovernance(CampaignDecision decision) =>
-        PreviewGovernance(decision, decision.PolicyId == 0 ? ProgramDue : FindProgram(decision.PolicyId));
+        PreviewGovernance(decision, decision.PolicyId == 0 ? ProgramDue : FindProgram(decision.PolicyId),
+            PreviewMinisterialTasks(decision.Ministers));
 
-    private GovernancePreview? PreviewGovernance(CampaignDecision decision, PolicyDefinition? program)
+    public ImmutableArray<MinisterialTaskResult> PreviewMinisterialTasks(MinisterialOrders orders)
+    {
+        if (orders == default)
+            return [];
+        return cabinetRules?.Forecast(orders) ??
+            throw new ArgumentException("Ministerial actions are unavailable in this campaign.", nameof(orders));
+    }
+
+    private GovernancePreview? PreviewGovernance(CampaignDecision decision, PolicyDefinition? program,
+        ImmutableArray<MinisterialTaskResult> tasks)
     {
         if (governanceRules is null || World.Governance is not { } state || World.Calendar.IsComplete)
             return null;
 
+        GovernanceCost taskCost = default;
+        foreach (var result in tasks)
+            taskCost += result.Task.Cost;
         return governanceRules.Preview(state, program, decision.Diplomacy,
-            CanIssueSupplyOrder ? decision.Conflict : ConflictOrder.Hold);
+            CanIssueSupplyOrder ? decision.Conflict : ConflictOrder.Hold, taskCost);
     }
 
     private void ValidateOutreach(CampaignAction action)
@@ -327,7 +357,7 @@ public sealed class Campaign
         if (calendar.IsComplete)
             throw new InvalidOperationException("This campaign is complete.");
 
-        var (program, governance) = ValidateDecision(decision);
+        var (program, governance, tasks) = ValidateDecision(decision);
         var eventTurn = before.Events is { } events ? eventCatalog.Begin(events, calendar, decision.Event) : null;
         var diplomaticTurn = diplomacyRules?.Resolve(before.Diplomacy!, calendar.Month,
             calendar.MonthsRemaining, decision.Diplomacy);
@@ -339,7 +369,8 @@ public sealed class Campaign
             ? conflictReport.Cost
             : 0;
         return new(program, eventTurn, diplomaticTurn, conflict, new CampaignSpending(scenario.MonthlySpending,
-            program?.Spending ?? 0, diplomaticTurn?.Spending ?? 0, eventTurn?.Spending ?? 0, supplies), governance);
+            program?.Spending ?? 0, diplomaticTurn?.Spending ?? 0, eventTurn?.Spending ?? 0, supplies,
+            MinisterialSpending(tasks)), governance, tasks);
     }
 
     public WorldSnapshot AdvanceMonth(CampaignDecision decision)
@@ -347,7 +378,7 @@ public sealed class Campaign
         var before = World;
         var calendar = before.Calendar;
         var nextCalendar = calendar.Advance();
-        var (program, eventTurn, diplomaticTurn, conflict, spending, governance) = PrepareDecisions(before, decision);
+        var (program, eventTurn, diplomaticTurn, conflict, spending, governance, tasks) = PrepareDecisions(before, decision);
         decision = decision with { PolicyId = program?.Id ?? 0 };
         double taxRate = IncomeTaxRate(decision.Tax);
         var country = before.PlayerCountry;
@@ -364,7 +395,7 @@ public sealed class Campaign
             ? [] : GetSeasonalAdjustments(calendar.Month.AddMonths(-1));
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
-                GetSeasonalAdjustments(calendar.Month), previousSeason)
+                GetSeasonalAdjustments(calendar.Month), previousSeason, tasks)
             : null;
         double output = economy?.Output ?? Round(systems.MonthlyOutput * (1 + growthRate));
         var trade = tradeMonth?.Snapshot();
@@ -374,7 +405,7 @@ public sealed class Campaign
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
-            spending.Program, spending.Diplomacy, diplomaticDemand);
+            spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial);
 
         var politics = systems.Politics is { } previousPolitics && systems.Economy is { } previousEconomy && economy is not null
             ? Politics.Resolve(scenario, previousPolitics, previousEconomy, economy, report,
@@ -454,6 +485,25 @@ public sealed class Campaign
     private int OutreachCost(CampaignAction id) => id == CampaignAction.None ? 0 :
         CampaignActions.FirstOrDefault(action => action.Id == id)?.Cost ??
         throw new ArgumentOutOfRangeException(nameof(id), "Unknown campaign action.");
+
+    private static double MinisterialSpending(ImmutableArray<MinisterialTaskResult> tasks) =>
+        tasks.IsEmpty ? 0 : Round(tasks.Sum(task => task.NetSpending));
+
+    private void ValidateCabinetReport(MonthlyReport? report, IReadOnlyList<CampaignDecision> history)
+    {
+        if (report is null || history.Count == 0)
+            return;
+        try
+        {
+            var orders = history[^1].Ministers;
+            if (report.Ministers != orders || report.MinisterialSpending != MinisterialSpending(PreviewMinisterialTasks(orders)))
+                throw new InvalidDataException("The saved ministerial results do not match the resolved tasks.");
+        }
+        catch (ArgumentException error)
+        {
+            throw new InvalidDataException("The save contains an invalid ministerial task.", error);
+        }
+    }
 
     private void ValidateDiplomacyHistory(WorldSnapshot restored, CalendarSnapshot opening, IReadOnlyList<CampaignDecision> history)
     {

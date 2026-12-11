@@ -32,6 +32,9 @@ public partial class Dashboard : Control
     private ElectionPanel electionPanel = null!;
     private int electionTab;
     private DiplomacyPanel diplomacyPanel = null!;
+    private CabinetPanel cabinetPanel = null!;
+    private Button openCabinet = null!;
+    private int cabinetTab;
     private GuidePanel guidePanel = null!;
     private FirstSessionTutorial tutorial = null!;
     private int diplomacyTab;
@@ -101,6 +104,10 @@ public partial class Dashboard : Control
         electionTab = screens.GetTabIdxFromControl(electionPanel);
         diplomacyPanel = GetNode<DiplomacyPanel>("%Foreign");
         diplomacyTab = screens.GetTabIdxFromControl(diplomacyPanel);
+        cabinetPanel = GetNode<CabinetPanel>("%Cabinet");
+        cabinetTab = screens.GetTabIdxFromControl(cabinetPanel);
+        openCabinet = GetNode<Button>("%OpenCabinet");
+        openCabinet.Pressed += () => screens.CurrentTab = cabinetTab;
         guidePanel = GetNode<GuidePanel>("%GuidePanel");
         tutorial = GetNode<FirstSessionTutorial>("%Tutorial");
         GetNode<Button>("%OpenGuide").Pressed += () => guidePanel.Open(campaign);
@@ -171,6 +178,7 @@ public partial class Dashboard : Control
         };
         conflictOrder.ItemSelected += _ => RefreshGovernancePreview();
         diplomacyPanel.PendingOrderChanged += RefreshGovernancePreview;
+        cabinetPanel.PendingOrdersChanged += RefreshGovernancePreview;
         endMonth = GetNode<Button>("%EndMonth");
         latestReport = GetNode<Button>("%LatestReport");
         var nation = GetNode<ScrollContainer>("%Nation");
@@ -376,7 +384,7 @@ public partial class Dashboard : Control
             guidePanel.Hide();
             tutorial.Hide();
             savePanel.Hide();
-            Refresh(campaign.World, save.PendingDecision.Outreach, save.PendingDecision.Diplomacy);
+            Refresh(campaign.World, save.PendingDecision);
             if (campaign.CanCampaign || campaign.HasElectionCampaign && campaign.World.Calendar.IsComplete)
                 screens.CurrentTab = electionTab;
             saveStatus.Text = recoveredBackup ? "Loaded the previous save." : "Campaign loaded.";
@@ -438,8 +446,7 @@ public partial class Dashboard : Control
         Refresh(campaign.World);
     }
 
-    private void Refresh(WorldSnapshot snapshot, CampaignAction pendingOutreach = CampaignAction.None,
-        DiplomaticOrder? pendingDiplomacy = null)
+    private void Refresh(WorldSnapshot snapshot, CampaignDecision pending = default)
     {
         var calendar = snapshot.Calendar;
         var player = snapshot.PlayerCountry;
@@ -479,6 +486,11 @@ public partial class Dashboard : Control
         {
             var program = campaign.Policies.Single(item => item.Id == settledProgram.PolicyId);
             report.Text += $"\nProgram · {program.Title} · Spending {settledProgram.PolicySpending:F2}";
+        }
+        if (systems.LastReport is { } cabinetReport)
+        {
+            foreach (var task in campaign.PreviewMinisterialTasks(cabinetReport.Ministers))
+                report.Text += $"\n{task.Task.Title} · {CabinetPanel.DescribeEffect(campaign, task)}";
         }
         if (systems.LastReport is not null && snapshot.Governance is { } governance)
         {
@@ -527,9 +539,12 @@ public partial class Dashboard : Control
         previewSpending.Disabled = calendar.IsComplete;
         spendingPreview.Hide();
         metricPanel.SetHistory(campaign.MetricHistory);
-        electionPanel.SetCampaign(campaign, pendingOutreach);
+        electionPanel.SetCampaign(campaign, pending.Outreach);
         screens.SetTabHidden(electionTab, !campaign.HasElectionCampaign || (!campaign.CanCampaign && !calendar.IsComplete));
-        diplomacyPanel.SetCampaign(campaign, pendingDiplomacy);
+        diplomacyPanel.SetCampaign(campaign, pending.Diplomacy);
+        cabinetPanel.SetCampaign(campaign, pending.Ministers);
+        openCabinet.Visible = !campaign.Ministers.IsEmpty && !calendar.IsComplete;
+        screens.SetTabHidden(cabinetTab, !openCabinet.Visible);
         scheduleStatus.Text = "";
         RefreshProgramSchedule();
         RefreshGovernancePreview();
@@ -552,17 +567,20 @@ public partial class Dashboard : Control
             return;
         }
 
+        double operating = month.Spending - month.EventSpending - month.ConflictSpending -
+            month.PolicySpending - month.DiplomaticSpending - month.MinisterialSpending;
+        string ministerial = month.Ministers == default ? "" : $"\nMinisterial actions  {month.MinisterialSpending:F2}";
         budgetSummary.Text = $"""
             {month.Month:MMMM yyyy}
             Income tax  {month.Revenue - month.TariffRevenue:F2}
             Import duties  {month.TariffRevenue:F2}
             Total revenue  {month.Revenue:F2}
 
-            Operating spending  {month.Spending - month.EventSpending - month.ConflictSpending - month.PolicySpending - month.DiplomaticSpending:F2}
+            Operating spending  {operating:F2}
             Policy spending  {month.PolicySpending:F2}
             Diplomatic spending  {month.DiplomaticSpending:F2}
             Event spending  {month.EventSpending:F2}
-            Extra supply spending  {month.ConflictSpending:F2}
+            Extra supply spending  {month.ConflictSpending:F2}{ministerial}
             Total spending  {month.Spending:F2}
 
             Budget balance  {month.BudgetBalance:+0.00;-0.00;0.00}
@@ -584,6 +602,7 @@ public partial class Dashboard : Control
         if (governance.BlockedReason is { } reason)
             summary += $"\n{reason}";
         policyGovernance.Text = budgetGovernance.Text = summary;
+        cabinetPanel.ShowBudget(summary);
     }
 
     private void ShowSpendingPreview()
@@ -594,13 +613,14 @@ public partial class Dashboard : Control
         try
         {
             var spending = campaign.PreviewSpending(SelectedDecision());
+            string ministerial = cabinetPanel.PendingOrders == default ? "" : $"\nMinisterial actions  {spending.Ministerial:F2}";
             spendingPreview.Text = $"""
                 {campaign.World.Calendar.Month:MMMM} spending forecast
                 Operations  {spending.Operating:F2}
                 Program  {spending.Program:F2}
                 Diplomacy  {spending.Diplomacy:F2}
                 Events  {spending.Events:F2}
-                Extra supplies  {spending.Supplies:F2}
+                Extra supplies  {spending.Supplies:F2}{ministerial}
                 Total spending  {spending.Total:F2}
                 """;
         }
@@ -978,7 +998,7 @@ public partial class Dashboard : Control
     private CampaignDecision SelectedDecision() => new(
         (TaxPolicy)taxPolicy.GetSelectedId(), (TariffPolicy)tariffPolicy.GetSelectedId(),
         (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent, programPicker.GetSelectedId(), electionPanel.SelectedAction,
-        diplomacyPanel.PendingOrder);
+        diplomacyPanel.PendingOrder, cabinetPanel.PendingOrders);
 
     private void RefreshTrade(TradeSnapshot? trade)
     {

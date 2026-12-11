@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://Dashboard.cs" id="1"]
 [ext_resource type="Script" path="res://ProvinceMap.cs" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://GuidePanel.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://FirstSessionTutorial.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://SavePanel.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://CabinetPanel.tscn" id="10"]
 
 [node name="Dashboard" type="Control"]
 layout_mode = 3
@@ -356,6 +357,12 @@ visible = false
 layout_mode = 2
 autowrap_mode = 2
 
+[node name="OpenCabinet" type="Button" parent="Margin/Shell/Screens/Policies/Padding/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+text = "Open cabinet"
+
 [node name="ProgramPanel" type="VBoxContainer" parent="Margin/Shell/Screens/Policies/Padding/Content"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -506,6 +513,10 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="Vote" parent="Margin/Shell/Screens" instance=ExtResource("5")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Cabinet" parent="Margin/Shell/Screens" instance=ExtResource("10")]
 unique_name_in_owner = true
 layout_mode = 2
 
