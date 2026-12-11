@@ -19,12 +19,16 @@ on:
         description: Run the dashboard fixture across four screen profiles (leave offline_session off)
         type: boolean
         default: false
+      android_9:
+        description: Run the standard dashboard fixture on Android 9 (leave the other options off)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}-${{ inputs.offline_session && 'offline' || inputs.device_matrix && 'matrix' || 'smoke' }}
+  group: android-${{ github.ref }}-${{ inputs.offline_session && 'offline' || inputs.device_matrix && 'matrix' || inputs.android_9 && 'android-9' || 'smoke' }}
   cancel-in-progress: true
 
 jobs:
@@ -96,6 +100,8 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk"
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
           cat "$RUNNER_TEMP/apk-badging.txt"
+          min_sdk=$(awk -F "'" '/^sdkVersion:/ { print $2 }' "$RUNNER_TEMP/apk-badging.txt")
+          [[ "$min_sdk" =~ ^[0-9]+$ ]] && (( min_sdk <= 28 ))
           if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/apk-badging.txt"; then
             exit 1
           fi
@@ -166,7 +172,7 @@ jobs:
       - name: Test APK launch, save, and recovery on Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ inputs.android_9 && !inputs.device_matrix && !inputs.offline_session && 28 || 35 }}
           arch: x86_64
           disable-animations: true
           emulator-boot-timeout: ${{ inputs.device_matrix && !inputs.offline_session && 240 || 600 }}
