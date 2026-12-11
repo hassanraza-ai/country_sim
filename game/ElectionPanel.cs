@@ -13,6 +13,7 @@ public partial class ElectionPanel : ScrollContainer
     private OptionButton agreementPicker = null!;
     private Label details = null!;
     private Label result = null!;
+    private Label legacy = null!;
     private Button confirm = null!;
     private Button save = null!;
     private Label saveStatus = null!;
@@ -31,6 +32,7 @@ public partial class ElectionPanel : ScrollContainer
         agreementPicker = GetNode<OptionButton>("%Agreement");
         details = GetNode<Label>("%VoteDetails");
         result = GetNode<Label>("%Handover");
+        legacy = GetNode<Label>("%LegacyReport");
         confirm = GetNode<Button>("%ConfirmGovernment");
         save = GetNode<Button>("%SaveElection");
         saveStatus = GetNode<Label>("%ElectionSaveStatus");
@@ -53,6 +55,10 @@ public partial class ElectionPanel : ScrollContainer
         confirm.Visible = formation;
         details.Visible = campaigning || formation;
         result.Visible = government is not null;
+        var report = campaign.LegacyReport;
+        legacy.Visible = report is not null;
+        if (report is not null)
+            legacy.Text = DescribeLegacy(report);
         save.Visible = campaigning || election is not null;
         saveStatus.Text = "";
 
@@ -112,6 +118,14 @@ public partial class ElectionPanel : ScrollContainer
     }
 
     public void ShowSaveStatus(string text) => saveStatus.Text = text;
+
+    private static string DescribeLegacy(CampaignLegacyReport report) =>
+        $"Legacy Report · {report.Score:0.00} / 100 · {report.Grade}\n" +
+        $"Six-dimension average {report.BaseScore:0.00} × difficulty {report.DifficultyMultiplier:0.00} " +
+        $"+ objective bonus {report.ObjectiveBonus:0.00}\n\n" +
+        string.Join("\n\n", report.Dimensions.Select(dimension =>
+            $"{dimension.Dimension} · {dimension.Score:0.00} / 100\n" +
+            string.Join("\n", dimension.Contributors.Select(item => $"{item.Name} · {item.Points:0.00} / {item.Maximum:0}"))));
 
     internal static string DescribeObjectives(IEnumerable<CampaignObjective> objectives, bool finished) =>
         string.Join("\n", objectives.Select(objective =>
