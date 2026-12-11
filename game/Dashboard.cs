@@ -8,6 +8,8 @@ public partial class Dashboard : Control
     [Signal]
     public delegate void TurnFinishedEventHandler(bool advanced, double elapsedMilliseconds);
 
+    private enum TurnPhase { BeforeCheckpoint, Simulation, AfterCheckpoint }
+
     private const ulong ScenarioSeed = 2025;
     private const string UnavailableDecision = "A queued decision is unavailable. Review your choices and try again.";
     private Campaign campaign = new(ScenarioSeed);
@@ -339,19 +341,43 @@ public partial class Dashboard : Control
     {
         bool campaignWasOpen = activeCampaign.CanCampaign;
         var automatic = saveFiles.Automatic;
+        DateOnly resolvingMonth = activeCampaign.World.Calendar.Month;
+        int phase = (int)TurnPhase.BeforeCheckpoint;
         var nextDecision = new CampaignDecision(TaxPolicy.Baseline, pending.Tariff);
         Exception? beforeError;
         Exception? afterError;
         WorldSnapshot next;
         try
         {
-            (beforeError, next, afterError) = await RunOnWorker(() =>
+            var worker = Task.Run(() =>
             {
                 var before = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.BeforeTurn, pending);
+                Volatile.Write(ref phase, (int)TurnPhase.Simulation);
                 var settled = activeCampaign.AdvanceMonth(pending);
+                Volatile.Write(ref phase, (int)TurnPhase.AfterCheckpoint);
                 var after = WriteCheckpoint(automatic, activeCampaign, CheckpointPhase.AfterTurn, nextDecision);
                 return (before, settled, after);
             });
+
+            var tree = GetTree();
+            TurnPhase? displayedPhase = null;
+            while (!worker.IsCompleted)
+            {
+                // ProcessFrame stays on the scene thread. The worker only publishes the phase value.
+                var currentPhase = (TurnPhase)Volatile.Read(ref phase);
+                if (displayedPhase != currentPhase && IsInstanceValid(this) && IsInsideTree())
+                {
+                    resolutionStatus.Text = currentPhase switch
+                    {
+                        TurnPhase.BeforeCheckpoint => $"Saving before {resolvingMonth:MMMM}…",
+                        TurnPhase.AfterCheckpoint => $"Saving {resolvingMonth:MMMM} results…",
+                        _ => $"Resolving {resolvingMonth:MMMM yyyy}…",
+                    };
+                    displayedPhase = currentPhase;
+                }
+                await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            }
+            (beforeError, next, afterError) = worker.GetAwaiter().GetResult();
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
@@ -387,16 +413,6 @@ public partial class Dashboard : Control
         });
         tutorial.RefreshIfOpen(campaign, nextDecision);
         return true;
-    }
-
-    private async Task<T> RunOnWorker<T>(Func<T> work)
-    {
-        var tree = GetTree();
-        var operation = Task.Run(work);
-        // ProcessFrame resumes on the scene thread before touching dashboard controls.
-        while (!operation.IsCompleted)
-            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-        return operation.GetAwaiter().GetResult();
     }
 
     private void CompleteGovernment(int partner)
