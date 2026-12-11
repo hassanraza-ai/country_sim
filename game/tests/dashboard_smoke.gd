@@ -163,8 +163,13 @@ func _run() -> void:
             fail("A character portrait was unavailable in the game package.")
             return
     guide_pages.current_tab = 2
-    if glossary.item_count != 53:
-        fail("The glossary did not contain the fifty-three expected terms.")
+    if glossary.item_count != 59:
+        fail("The glossary did not contain the expected fiscal and economy terms.")
+        return
+    query.text = "real wages"
+    query.text_changed.emit(query.text)
+    if glossary.item_count != 1 or glossary.text != "Real wages" or not "consumer prices" in term.text:
+        fail("The glossary did not explain real wages.")
         return
     query.text = "tax compliance"
     query.text_changed.emit(query.text)

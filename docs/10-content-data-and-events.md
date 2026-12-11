@@ -202,7 +202,7 @@ Save rules 17 bind the initial cabinet roster, minister competence, and six task
 
 The [briefing pack](../data/content/harbor-briefings-v1.json) adds ten crises with two responses each. The director checks the settled economy, conflict, diplomacy, and election calendar. It favors current pressure over fallback dates, leaves at least one full turn between alerts, and waits while another crisis is open or the inbox is crowded with recent briefings.
 
-Use Guide for 20 advisor hints, ten character dossiers, the searchable 53-term glossary, and the Herald archive. The Herald publishes a dated issue after each turn using templates for briefings, decisions, effects, crises, budget results, diplomacy, elections, and the handover. The Nation screen links directly to earlier issues.
+Use Guide for 20 advisor hints, ten character dossiers, the searchable 59-term glossary, and the Herald archive. The Herald publishes a dated issue after each turn using templates for briefings, decisions, effects, crises, budget results, diplomacy, elections, and the handover. The Nation screen links directly to earlier issues.
 
 Save rules 12 retain the current crisis and dated stories. Older campaigns keep their original event catalog and reporting rules. The [portrait notes](harbor-portraits.md) record the cast and generation prompts.
 

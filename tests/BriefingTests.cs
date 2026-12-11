@@ -13,8 +13,9 @@ public sealed class BriefingTests
         Assert.Equal(40, campaign.EventDefinitions.Length);
         Assert.Equal(10, pack.Characters.Length);
         Assert.Equal(20, pack.Hints.Length);
-        Assert.Equal(53, pack.Glossary.Length);
-        foreach (var term in new[] { "Debt risk premium", "Primary balance", "Tax compliance" })
+        Assert.Equal(59, pack.Glossary.Length);
+        foreach (var term in new[] { "Debt risk premium", "Primary balance", "Tax compliance", "Core inflation",
+                     "Industrial inventories", "Real wages", "Policy rate", "Bank deposits", "Lending limit" })
             Assert.Contains(pack.Glossary, entry => entry.Term == term);
         Assert.Equal(10, pack.Crises.Length);
         Assert.All(pack.Crises, crisis =>
