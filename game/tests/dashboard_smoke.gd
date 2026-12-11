@@ -925,6 +925,20 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "What wages buy" in economy.text and "Cultivable land" in economy.text):
         fail("The Green Transition did not show available land, food coverage, and affordability.")
         return false
+    var resource_map: OptionButton = dashboard.get_node("%MapMode")
+    var provinces: OptionButton = dashboard.get_node("%ProvincePicker")
+    resource_map.select(resource_map.get_item_index(3))
+    resource_map.item_selected.emit(resource_map.selected)
+    provinces.select(provinces.get_item_index(109))
+    provinces.item_selected.emit(provinces.selected)
+    var resource_details: Label = dashboard.get_node("%ProvinceDetails")
+    var resource_legend: Label = dashboard.get_node("%MapLegend")
+    if not ("North Farms" in resource_details.text and "Cropland" in resource_details.text
+            and "water shortage possible" in resource_legend.text):
+        fail("The resource map did not connect cropland to the national drought outlook.")
+        return false
+    resource_map.select(0)
+    resource_map.item_selected.emit(0)
     if not ("Nominal wage index 100.00" in economy.text and "Real wage index" in economy.text and "Core inflation" in economy.text
             and "Participation 65.0%" in economy.text and "Qualified workers" in economy.text):
         fail("The Green Transition did not report wages, purchasing power, and core inflation.")
