@@ -34,11 +34,12 @@ foreach (var options in settings)
 
     foreach (var tax in policies)
     {
-        var sample = new Cohort(seedCount);
+        var sample = new Cohort(seedCount, options.Scenario == CampaignScenario.DebtTrap);
         for (int index = 0; index < seedCount; index++)
         {
             ulong seed = firstSeed + (ulong)index;
             var campaign = new Campaign(seed, options);
+            int restructurings = 0;
             while (!campaign.Snapshot.IsComplete)
             {
                 int month = campaign.Snapshot.MonthsResolved + 1;
@@ -50,14 +51,16 @@ foreach (var options in settings)
                     _ => CampaignAction.None,
                 };
                 var order = month == 5 ? ConflictOrder.SeekCeasefire : ConflictOrder.Hold;
-                campaign.EndMonth(new CampaignDecision(tax, Conflict: order, Outreach: outreach));
+                var settled = campaign.EndMonth(new CampaignDecision(tax, Conflict: order, Outreach: outreach));
+                if (settled.LastReport?.Financing is { WriteDown: > 0 })
+                    restructurings++;
             }
             var government = campaign.CompleteGovernment(campaign.GovernmentOptions[0].ChosenPartner).Government!;
             var result = new Result(campaign.Snapshot.MonthlyOutput, campaign.Snapshot.PublicDebt,
-                campaign.PoliticsSnapshot!.NationalApproval, campaign.LegacyReport!.Score, government.Outcome);
+                campaign.PoliticsSnapshot!.NationalApproval, campaign.LegacyReport!.Score, government.Outcome, restructurings);
             sample.Record(index, result);
             digest.AppendData(Encoding.UTF8.GetBytes(FormattableString.Invariant(
-                $"{group}{seed},{tax},{result.Output:F6},{result.Debt:F6},{result.Approval:F6},{result.Legacy:F2},{result.Government}\n")));
+                $"{group}{seed},{tax},{result.Output:F6},{result.Debt:F6},{result.Approval:F6},{result.Legacy:F2},{result.Government},{result.Restructurings}\n")));
         }
         sample.Print(tax);
     }
@@ -65,15 +68,18 @@ foreach (var options in settings)
 Console.WriteLine($"Result SHA-256 {Convert.ToHexString(digest.GetHashAndReset()).ToLowerInvariant()}");
 return 0;
 
-readonly record struct Result(double Output, double Debt, double Approval, double Legacy, GovernmentOutcome Government);
+readonly record struct Result(
+    double Output, double Debt, double Approval, double Legacy, GovernmentOutcome Government, int Restructurings);
 
-sealed class Cohort(int count)
+sealed class Cohort(int count, bool trackRestructuring)
 {
     private readonly double[] output = new double[count];
     private readonly double[] debt = new double[count];
     private readonly double[] approval = new double[count];
     private readonly double[] legacy = new double[count];
     private readonly int[] governments = new int[Enum.GetValues<GovernmentOutcome>().Length];
+    private int restructuredCampaigns;
+    private int restructuringCount;
 
     public void Record(int index, Result result)
     {
@@ -85,6 +91,9 @@ sealed class Cohort(int count)
         approval[index] = result.Approval;
         legacy[index] = result.Legacy;
         governments[(int)result.Government]++;
+        if (result.Restructurings > 0)
+            restructuredCampaigns++;
+        restructuringCount += result.Restructurings;
     }
 
     public void Print(TaxPolicy tax)
@@ -94,6 +103,8 @@ sealed class Cohort(int count)
             $"· opposition {governments[(int)GovernmentOutcome.Opposition]} · caretaker {governments[(int)GovernmentOutcome.Caretaker]}");
         Report("Output", output);
         Report("Public debt", debt);
+        if (trackRestructuring)
+            Console.WriteLine($"  Debt restructuring · {restructuredCampaigns}/{count} campaigns · {restructuringCount} total");
         Report("Approval", approval);
         Report("Legacy", legacy);
     }
