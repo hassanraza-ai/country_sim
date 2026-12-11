@@ -10,6 +10,7 @@ public sealed class CampaignInvariantTests
     [InlineData(2048UL, CampaignScenario.HarborRecovery, CampaignLength.Short, CampaignDifficulty.Hard)]
     [InlineData(1UL, CampaignScenario.DebtTrap, CampaignLength.Short, CampaignDifficulty.Normal)]
     [InlineData(3999UL, CampaignScenario.DebtTrap, CampaignLength.Full, CampaignDifficulty.Easy)]
+    [InlineData(2048UL, CampaignScenario.GreenTransition, CampaignLength.Full, CampaignDifficulty.Hard)]
     public void AccountingReconcilesAcrossCampaignSettings(
         ulong seed, CampaignScenario scenario, CampaignLength length, CampaignDifficulty difficulty)
     {
@@ -24,9 +25,10 @@ public sealed class CampaignInvariantTests
                 Conflict: turn == 4 ? ConflictOrder.SeekCeasefire : ConflictOrder.Hold,
                 PolicyId: turn % 2 == 0 ? 1 : 0,
                 Diplomacy: turn % 3 == 0 ? new DiplomaticOrder(new CountryId(2), DiplomaticAction.CulturalExchange) : null,
-                Ministers: turn % 4 == 0 ? new MinisterialOrders(Finance: 1) : default);
+                Ministers: turn % 4 == 0 ? new MinisterialOrders(Finance: 1) : default,
+                Monetary: scenario == CampaignScenario.GreenTransition && turn == 0 ? MonetaryStance.Ease : MonetaryStance.Maintain);
             if (campaign.PreviewGovernance(draft)!.BlockedReason is not null)
-                draft = new CampaignDecision(draft.Tax, draft.Tariff);
+                draft = new CampaignDecision(draft.Tax, draft.Tariff, Monetary: draft.Monetary);
             var before = campaign.World;
             var preview = campaign.PreviewGovernance(draft)!;
             var forecast = campaign.PreviewSpending(draft);
@@ -49,6 +51,21 @@ public sealed class CampaignInvariantTests
             Assert.Equal(report.TariffRevenue, trade.Flows.Sum(flow => flow.TariffRevenue), 6);
             Assert.Equal(trade.Exports, trade.Flows.Sum(flow => flow.ExportValue), 6);
             Assert.Equal(trade.Imports, trade.Flows.Sum(flow => flow.ImportValue), 6);
+            if (systems.Economy.Labor is { } labor)
+            {
+                Assert.Equal(1 - systems.Economy.EmploymentThousands / labor.LaborForceThousands, systems.Economy.UnemploymentRate, 6);
+                Assert.All(systems.Economy.Sectors, sector =>
+                {
+                    var stock = sector.Inventory!;
+                    Assert.True(stock.ClosingStock >= 0);
+                    Assert.Equal((double)stock.Imported, trade.Flows.Where(flow => flow.SectorId == sector.Id)
+                        .Sum(flow => flow.IntermediateImportQuantity), 6);
+                });
+                var banking = report.Banking!;
+                var capital = banking.Capital!;
+                Assert.InRange(banking.LoanToDepositRatio, 0, 0.85);
+                Assert.InRange(banking.Loans, 0, capital.Equity / capital.MinimumRatio + 0.000002);
+            }
             Assert.Equal(preview.Total.PoliticalCapital, governance.LastCapitalSpent);
             Assert.Equal(preview.Total.AdministrativeCapacity, governance.LastCapacityUsed);
             Assert.Equal(before.Governance!.PoliticalCapital - governance.LastCapitalSpent + governance.LastCapitalRecovered,
