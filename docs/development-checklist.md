@@ -51,7 +51,7 @@ Sources [Vision](00-vision-and-scope.md) · [Roadmap, team and budget](13-roadma
 - [ ] **V05** Benchmark an integrated 200-country monthly tick with shared market clearing, AI, and subsystem timings. Aim below 2 seconds on the mid-range tier.
 - [ ] **V06** Benchmark snapshot save and load with a populated world. Measure Android durability, corruption recovery, size, and the 8 MB / 500 ms spike target.
 - [ ] **V07** Run monthly simulation in the background while the Godot UI stays responsive. Measure progress reporting, cancellation or safe completion, and snapshot publication.
-- [ ] **V08** Load and validate a sample data mod. Check conflicts, malformed inputs, and diagnostic output.
+- [x] **V08** Load and validate a sample data mod. Check conflicts, malformed inputs, and diagnostic output. [Sample and usage](10-content-data-and-events.md#61-data-mods) · [Verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48716758237)
 - [ ] **V09** Measure one hour of battery drain and thermals. Validate startup, memory, storage, package size, and 30/60 FPS across low, mid, flagship, and tablet profiles.
 - [ ] **V10** Document results and engine go/no-go. Validate prototype enjoyment and data feasibility before scaling.
 
