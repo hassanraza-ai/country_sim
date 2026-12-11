@@ -686,7 +686,11 @@ public partial class Dashboard : Control
             if (economy.Air is { } air)
                 economyDetails.Text += "\n\n" + DescribeAirPollution(air);
             if (economy.Water is { } water)
+            {
                 economyDetails.Text += "\n\n" + DescribeWater(water);
+                if (systems.Trade is { } settledTrade)
+                    economyDetails.Text += "\n\n" + DescribeFood(FoodSupply.Account(economy, settledTrade));
+            }
             if (economy.Wages is { } pay)
                 economyDetails.Text += $"\n\nNominal wage index {pay.NominalIndex:F2} · Real wage index {pay.RealIndex:F2}" +
                     $"\nPurchasing power this month {pay.RealGrowth:+0.00%;-0.00%;0.00%}";
@@ -905,7 +909,7 @@ public partial class Dashboard : Control
             if (forecast.Economy.Air is { } air)
                 tradePreview.Text += "\n\n" + DescribeAirPollution(air);
             if (forecast.Economy.Water is { } water)
-                tradePreview.Text += "\n\n" + DescribeWater(water);
+                tradePreview.Text += "\n\n" + DescribeWater(water) + "\n\n" + DescribeFood(FoodSupply.Account(forecast.Economy, trade));
         }
         catch (ArgumentException error) when (error is GovernanceBudgetException or ScheduledDiplomacyException)
         {
@@ -1501,6 +1505,12 @@ public partial class Dashboard : Control
         $"Air pollution · Closing stock {air.ClosingStock:F2} units · Dispersed {air.Dispersed:F2}" +
         $"\nAdded by thermal power {air.Power:F2} · Manufacturing {air.Manufacturing:F2}" +
         $"\nOutput penalty from opening pollution · Farms {air.AgricultureOutputLoss:P1} · Factories {air.ManufacturingOutputLoss:P1}";
+
+    private static string DescribeFood(FoodSupply food) =>
+        $"Food supply · {food.Coverage:P1} of demand met · {food.Unmet:F2} units unmet" +
+        $"\nDomestic {food.Domestic:F2} · Imported {food.Imports:F2} · Exported {food.Exports:F2}" +
+        $"\nFood price index {food.PriceIndex:F2}" +
+        (food.WagePurchasingPower is { } purchasingPower ? $" · What wages buy {purchasingPower:F2} (opening = 100)" : "");
 
     private static string DescribeWater(AgriculturalWater water)
     {
