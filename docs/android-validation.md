@@ -46,6 +46,8 @@ Build `6fa03b7` also matched the Linux save and recovered the handover on every 
 
 The fixture reports simulation, other worker time, and elapsed time outside the worker for the same slowest turn. It also reports the highest worker and simulation times across the run. [Desktop fixture](https://github.com/hassanraza-ai/country_sim/actions/runs/48772999330) · [Android fixture](https://github.com/hassanraza-ai/country_sim/actions/runs/48772999047)
 
+An experimental run with the emulator’s direct SwiftShader mode failed on startup. The emulator reported invalid color buffers, and Godot reported shader-linking failures before the dashboard signaled readiness. The main workflow continues to use ANGLE for its matrix. [SwiftShader comparison](https://github.com/hassanraza-ai/country_sim/actions/runs/48774461957)
+
 ### Playable map and chart measurements
 
 The API 35 matrix for build `652b6af` completed all four layouts in airplane mode. Each accepted touchscreen taps, produced the same 6,417-byte ending save as Linux, and recovered the government handover after restarting the Android process. Its software renderer exceeded the 500 ms turn target in every profile. The memory figures come from Godot's static allocator during the chart sample. [Matrix evidence](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941/artifacts/16490119336)

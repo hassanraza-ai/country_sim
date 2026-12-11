@@ -39,3 +39,5 @@ Version 24 adds The Green Transition to the existing scenario ID field. The read
 Version 25 charges monthly debt service in The Debt Trap. The report stores a nonzero interest charge, and the reader checks it against the opening debt reconstructed from decisions. The Debt Trap saves from versions 22–24 retain their earlier fiscal rules.
 
 Version 26 applies a debt risk premium in The Debt Trap. The monthly report stores the opening debt ratio, premium threshold, base rate, and premium. The reader reconstructs the opening fiscal position, then verifies the quote and interest charge. Version 25 continues to charge a fixed annual rate of 4.8%.
+
+Version 27 applies income tax compliance in The Debt Trap. The monthly report stores the assessment, collection rate, and amount collected. The reader checks them against opening approval, the resolved tax policy, and settled output. Earlier versions still collect the full assessed amount.

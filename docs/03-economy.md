@@ -252,6 +252,8 @@ revenue = rate * base * compliance * (1 - evasion) * administrativeEfficiency
 - **Resource rents:** price × production × royalty rate; volatile.
 - **Tariffs:** rate × imports; retaliation and smuggling.
 
+In The Debt Trap, income tax applies to settled output. Collection starts at 100% and falls by 0.3 percentage points for each approval point below 55 at the start of the month. Selecting Tax increase costs another 2 percentage points of compliance. Collection stays at or above 85%. The forecast uses the same rule with output estimated before the demand shock. [Balance values](../data/balance/tax-compliance-v1.json)
+
 ### 6.2 Expenditure
 | Category | Driver | Notes |
 |---|---|---|
