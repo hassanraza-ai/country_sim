@@ -801,6 +801,11 @@ func verify_diplomatic_booking(dashboard: Control) -> bool:
         fail("Loading did not restore the booked visit.")
         return false
 
+    var agenda: Label = dashboard.get_node("%GovernmentAgenda")
+    if not "February 2025 · Diplomacy · Northshore · State visit" in agenda.text:
+        fail("The agenda did not restore the scheduled visit.")
+        return false
+
     var end_month: Button = dashboard.get_node("%EndMonth")
     await resolve_turn(end_month)
     if not ("Due this month · Northshore · State visit" in queued.text and "1 of 7 committed" in budget.text):
