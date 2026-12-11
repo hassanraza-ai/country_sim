@@ -433,7 +433,7 @@ public partial class Dashboard : Control
     {
         try
         {
-            var (save, phase, recoveredBackup) = slot.Read(previousOnly);
+            var (save, phase, recoveredBackup, _) = slot.Read(previousOnly);
             campaign = save.Campaign;
             PopulatePrograms(save.PendingDecision.PolicyId);
             taxPolicy.Select(taxPolicy.GetItemIndex((int)save.PendingDecision.Tax));

@@ -1,6 +1,6 @@
 namespace Sovereign.Game;
 
-internal sealed record SaveLocation(string Name, SaveSlot Slot, bool CanWrite, bool PreviousOnly = false);
+internal sealed record SaveLocation(string Name, SaveSlot Slot, bool CanWrite, bool PreviousOnly = false, bool CanRename = false);
 
 internal sealed class CampaignSaveFiles
 {
@@ -12,9 +12,9 @@ internal sealed class CampaignSaveFiles
         [
             new("Latest autosave", Automatic, CanWrite: false),
             new("Previous autosave", Automatic, CanWrite: false, PreviousOnly: true),
-            new("Slot 1", new SaveSlot(Path.Combine(directory, "harbor-recovery-slot-1.svrn")), CanWrite: true),
-            new("Slot 2", new SaveSlot(Path.Combine(directory, "harbor-recovery-slot-2.svrn")), CanWrite: true),
-            new("Slot 3", new SaveSlot(Path.Combine(directory, "harbor-recovery-slot-3.svrn")), CanWrite: true),
+            new("Slot 1", new SaveSlot(Path.Combine(directory, "harbor-recovery-slot-1.svrn")), CanWrite: true, CanRename: true),
+            new("Slot 2", new SaveSlot(Path.Combine(directory, "harbor-recovery-slot-2.svrn")), CanWrite: true, CanRename: true),
+            new("Slot 3", new SaveSlot(Path.Combine(directory, "harbor-recovery-slot-3.svrn")), CanWrite: true, CanRename: true),
             new("Quicksave", Quicksave, CanWrite: true),
         ];
     }

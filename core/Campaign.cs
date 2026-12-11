@@ -524,7 +524,7 @@ public sealed class Campaign
         return World;
     }
 
-    internal byte RulesVersion { get; }
+    public byte RulesVersion { get; }
     internal ulong Seed { get; }
     internal IReadOnlyList<CampaignDecision> ResolvedDecisions => resolvedDecisions;
 
