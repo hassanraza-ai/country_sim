@@ -218,6 +218,11 @@ func _run() -> void:
         fail("The dashboard did not show the selected tariff and bilateral trade.")
         return
 
+    if not ("of import value" in trade.text and "Unmet domestic demand" in trade.text
+            and "Utilities  Imports" in trade.text and "of demand" in trade.text):
+        fail("The trade report did not explain partner exposure and sector shortages.")
+        return
+
     screens.current_tab = 2
     await get_tree().process_frame
     var budget: Label = dashboard.get_node("%BudgetSummary")

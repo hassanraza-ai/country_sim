@@ -616,7 +616,7 @@ public partial class Dashboard : Control
         }
 
         RefreshPolitics(systems.Politics);
-        RefreshTrade(systems.Trade);
+        RefreshTrade(systems.Trade, systems.Economy);
         RefreshWorldPickers(snapshot);
         RefreshConflict(snapshot);
         RefreshEvents(snapshot);
@@ -1178,7 +1178,7 @@ public partial class Dashboard : Control
         (ConflictOrder)conflictOrder.GetSelectedId(), queuedEvent, programPicker.GetSelectedId(), electionPanel.SelectedAction,
         diplomacyPanel.PendingOrder, cabinetPanel.PendingOrders);
 
-    private void RefreshTrade(TradeSnapshot? trade)
+    private void RefreshTrade(TradeSnapshot? trade, EconomySnapshot? economy)
     {
         tradeDetails.Visible = campaign.SupportsTrade;
         if (trade is null)
@@ -1187,14 +1187,48 @@ public partial class Dashboard : Control
             return;
         }
 
-        string partners = string.Join("\n", trade.Flows.GroupBy(flow => flow.Partner).Select(partner =>
-            $"{partner.Key}  Exports {partner.Sum(flow => flow.ExportValue):F2} · Imports {partner.Sum(flow => flow.ImportValue):F2}"));
+        var partners = trade.Flows.GroupBy(flow => flow.Partner).Select(partner => new
+        {
+            Name = partner.Key,
+            Exports = partner.Sum(flow => flow.ExportValue),
+            Imports = partner.Sum(flow => flow.ImportValue),
+        }).OrderByDescending(partner => partner.Imports).ThenBy(partner => partner.Name, StringComparer.Ordinal);
+        string partnerLines = string.Join("\n", partners.Select(partner =>
+        {
+            double importShare = trade.Imports > 0 ? partner.Imports / trade.Imports : 0;
+            return $"{partner.Name}  Exports {partner.Exports:F2} · Imports {partner.Imports:F2} ({importShare:P0} of import value)";
+        }));
+        if (partnerLines.Length == 0)
+            partnerLines = "No trade settled this month.";
+
         tradeDetails.Text = $"""
             Bilateral trade
             Import tariff {trade.TariffRate:P0} base · Duties collected {trade.TariffRevenue:F2}
             Exports {trade.Exports:F2} · Imports {trade.Imports:F2} · Balance {trade.Balance:+0.00;-0.00;0.00}
-            {partners}
+            {partnerLines}
             """;
+
+        if (economy is not null)
+        {
+            var flowsBySector = trade.Flows.ToLookup(flow => flow.SectorId, StringComparer.Ordinal);
+            string sectors = string.Join("\n", economy.Sectors.Select(sector =>
+                SectorSupplyLine(sector, flowsBySector[sector.Id])));
+            tradeDetails.Text += $"\n\nSupply and shortages\nUnmet domestic demand {trade.UnmetDomesticDemand:F2} units\n{sectors}";
+        }
+    }
+
+    private static string SectorSupplyLine(SectorSnapshot sector, IEnumerable<TradeFlow> flows)
+    {
+        double imports = flows.Sum(flow => flow.ImportQuantity);
+        double demandShare = sector.Demand > 0 ? Math.Clamp(imports / sector.Demand, 0, 1) : 0;
+        double unmet = Math.Max(0, sector.Demand - sector.Output - imports);
+        var supplier = flows.Where(flow => flow.ImportQuantity > 0)
+            .OrderByDescending(flow => flow.ImportQuantity)
+            .ThenBy(flow => flow.PartnerId.Value)
+            .FirstOrDefault();
+        string concentration = supplier is null ? "" :
+            $" · Main supplier {supplier.Partner} ({supplier.ImportQuantity / imports:P0} of imports)";
+        return $"{sector.Name}  Imports {demandShare:P0} of demand · Unmet {unmet:F2} units{concentration}";
     }
 
     private void RefreshPolitics(PoliticsSnapshot? politics)
