@@ -34,7 +34,8 @@ public sealed record SectorSnapshot(
     double DomesticPriceIndex = 100,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IndustrialInventory? Inventory = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? NominalWageIndex = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double NextCapacityBonus = 0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double NextCapacityBonus = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectorSkills? Skills = null)
 {
     [JsonIgnore]
     public double MarketOutput => Output - (double)(Inventory?.Added ?? 0);
@@ -69,12 +70,13 @@ internal static class Economy
         TradeMonth? trade, PolicyDefinition? program,
         ImmutableArray<SeasonalAdjustment> season, ImmutableArray<SeasonalAdjustment> previousSeason,
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
-        CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0)
+        CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0, SkillRules? skillRules = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
         var capacityLimitedOutput = new double[demand.Length];
         var capacity = new double[demand.Length];
+        var skills = skillRules is null ? null : new SectorSkills?[demand.Length];
         double laborNeeded = 0;
         for (int index = 0; index < demand.Length; index++)
         {
@@ -100,6 +102,13 @@ internal static class Economy
                 (1 + (adjustment?.CapacityChange ?? 0));
             double exportOrders = trade?.ExportOrders(sector.Id) ?? 0;
             capacityLimitedOutput[index] = Math.Min(demand[index] + exportOrders, capacity[index]);
+            if (skills is not null)
+            {
+                var skillPool = skillRules!.Forecast(sector, previous.Sectors[index], program?.Id ?? 0, capacityLimitedOutput[index]);
+                skills[index] = skillPool;
+                if (skillPool is { ConstrainsOutput: true })
+                    capacityLimitedOutput[index] = skillPool.OutputLimit;
+            }
             laborNeeded += capacityLimitedOutput[index] * sector.JobsPerUnit;
         }
 
@@ -149,6 +158,7 @@ internal static class Economy
                 Inventory = inventory,
                 NominalWageIndex = wageRules?.SettleNominalWage(sector, old, previous.MonthlyInflation),
                 NextCapacityBonus = investment?.BonusNextMonth(old.NextCapacityBonus, project) ?? 0,
+                Skills = skills?[index],
             };
         }
 

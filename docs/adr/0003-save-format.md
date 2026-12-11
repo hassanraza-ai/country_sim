@@ -59,3 +59,5 @@ Version 34 stores The Green Transition’s labor-force participation, working-ag
 Version 35 records how much of each trade flow and industrial inventory came from imported inputs. The reader verifies the saved trade and production records against replay. Earlier versions retain their original import markets.
 
 Version 36 records bank equity, retained earnings, loan losses, and the regulatory lending constraint. The reader reconstructs them from opening balances, unemployment, and the policy rate. Earlier campaigns keep their original banking rules.
+
+Version 37 stores qualified workers and the amount of output they can support. Replay checks the next month’s skills pool against settled training and attrition. Earlier versions keep the original labor allocation.

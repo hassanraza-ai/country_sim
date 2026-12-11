@@ -1,0 +1,10 @@
+{
+    "version": 1,
+    "attrition": 0.04,
+    "maximumShare": 1.25,
+    "tracks": [
+        {"sectorId": "MAN", "policyId": 9, "openingShare": 1.07, "trainingShare": 0.045},
+        {"sectorId": "UTL", "policyId": 13, "openingShare": 1.03, "trainingShare": 0.05},
+        {"sectorId": "EXT", "policyId": 16, "openingShare": 1.08, "trainingShare": 0.04}
+    ]
+}

@@ -173,6 +173,8 @@ laborForce = workingAge * participation + migrants
 
 The Green Transition starts with 65% labor-force participation. Low unemployment and rising real wages encourage people to enter the labor force. The Return-to-work services program raises participation by 0.6 percentage points for the month. The Nation screen shows the labor force and participation rate. The Why? screen distinguishes changes in employment and changes in the labor force. [Labor balance values](../data/balance/labor-participation-v1.json)
 
+Manufacturing, utilities, and extraction in The Green Transition have separate pools of qualified workers. Output can hit a skills limit while a sector still has equipment capacity. Apprenticeships and technician programs expand the matching pool from the following month. Added skills decline by 4% per month without further training. [Skills balance values](../data/balance/sector-skills-v1.json)
+
 ### 4.2 Employment
 ```
 laborDemand_s = output_s / laborProductivity_s
