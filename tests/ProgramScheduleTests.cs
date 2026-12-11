@@ -52,6 +52,28 @@ public sealed class ProgramScheduleTests
     }
 
     [Fact]
+    public void ABookingThatBecomesUnaffordableStillAllowsASaveAndRevision()
+    {
+        var campaign = new Campaign(2025);
+        var march = new DateOnly(2025, 3, 1);
+        campaign.ScheduleProgram(march, 1);
+        var expensive = NoExtraOrders with
+        {
+            PolicyId = 1,
+            Diplomacy = new DiplomaticOrder(new CountryId(2), DiplomaticAction.Aid),
+        };
+        campaign.EndMonth(expensive);
+        campaign.EndMonth(expensive);
+
+        var checkpoint = CampaignSave.Read(CampaignSave.Write(campaign, NoExtraOrders));
+        Assert.Equal(1, checkpoint.Campaign.ProgramDue!.Id);
+        Assert.Throws<GovernanceBudgetException>(() => checkpoint.Campaign.EndMonth(checkpoint.PendingDecision));
+        Assert.Equal(march, checkpoint.Campaign.World.Calendar.Month);
+        checkpoint.Campaign.CancelScheduledProgram(march);
+        Assert.Equal(0, checkpoint.Campaign.EndMonth(checkpoint.PendingDecision).LastReport!.PolicyId);
+    }
+
+    [Fact]
     public void BookingChecksCalendarAndPreservesOlderSaveRules()
     {
         var campaign = new Campaign(2025);

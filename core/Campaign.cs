@@ -225,7 +225,11 @@ public sealed class Campaign
             throw new InvalidDataException("The saved program schedule is invalid.");
     }
 
-    internal (PolicyDefinition? Program, GovernancePreview? Governance) ValidateDecision(CampaignDecision decision)
+    internal void ValidatePendingDecision(CampaignDecision decision) =>
+        ValidateDecision(decision, includeBooking: decision.Diplomacy is not null || decision.Conflict != ConflictOrder.Hold);
+
+    private (PolicyDefinition? Program, GovernancePreview? Governance) ValidateDecision(
+        CampaignDecision decision, bool includeBooking = true)
     {
         if (!Enum.IsDefined(decision.Tax) || !Enum.IsDefined(decision.Tariff) ||
             (!SupportsTrade && decision.Tariff != TariffPolicy.Standard) ||
@@ -235,7 +239,7 @@ public sealed class Campaign
         eventCatalog.ValidateResponse(World.Events, decision.Event);
         ValidateOutreach(decision.Outreach);
         ValidateDiplomacy(decision.Diplomacy);
-        var program = decision.PolicyId == 0 ? ProgramDue : FindProgram(decision.PolicyId)
+        var program = decision.PolicyId == 0 ? (includeBooking ? ProgramDue : null) : FindProgram(decision.PolicyId)
             ?? throw new ArgumentOutOfRangeException(nameof(decision), "Unknown policy.");
         var governance = PreviewGovernance(decision, program);
         if (governance?.BlockedReason is { } reason)
