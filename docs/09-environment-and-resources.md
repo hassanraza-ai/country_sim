@@ -199,6 +199,8 @@ Simplified:
 - Noise, light.
 - Policy: regulation, pricing, technology.
 
+The Green Transition tracks local air pollution from fuel-fired generation and manufacturing. Some pollution disperses each month and the rest carries over. The pollution present at the start of the month reduces feasible farm and factory output. The Nation dashboard and its metric history show the stock, its sources, and how much disperses. [Air pollution balance values](../data/balance/air-pollution-v1.json)
+
 ## 8. Disasters
 
 ### 8.1 Types

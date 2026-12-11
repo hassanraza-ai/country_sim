@@ -609,6 +609,46 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionAirPollutionCarriesOverAndLimitsExposedSectors()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var older = new Campaign(2025, Campaign.AgriculturalWaterRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        campaign.EndMonth(baseline);
+        older.EndMonth(baseline);
+        var january = campaign.EconomySnapshot!;
+        Assert.Equal(0, january.Air!.OpeningStock);
+        Assert.Equal(0, january.Air.AgricultureOutputLoss);
+        Assert.Equal(Math.Round(january.Power!.FuelBurned * 0.8m, 6), january.Air.Power);
+        Assert.Equal(Math.Round((decimal)january.Sectors.Single(sector => sector.Id == "MAN").Output * 0.05m, 6),
+            january.Air.Manufacturing);
+        Assert.True(january.Air.ClosingStock > 0);
+        Assert.Equal(older.EconomySnapshot!.Output, january.Output);
+
+        var forecast = campaign.ForecastTrade(baseline).Economy;
+        var clean = older.ForecastTrade(baseline).Economy;
+        Assert.Equal(january.Air.ClosingStock, forecast.Air!.OpeningStock);
+        Assert.Equal(Math.Round(january.Air.ClosingStock * 0.4m, 6), forecast.Air.Dispersed);
+        Assert.InRange(forecast.Air.AgricultureOutputLoss, 0.000001, 0.04);
+        Assert.InRange(forecast.Air.ManufacturingOutputLoss, 0.000001, 0.025);
+        Assert.Null(clean.Air);
+        Assert.True(forecast.Sectors.Single(sector => sector.Id == "MAN").Output <
+            clean.Sectors.Single(sector => sector.Id == "MAN").Output);
+
+        campaign.EndMonth(baseline);
+        var actual = campaign.EconomySnapshot!.Air!;
+        var reading = campaign.MetricHistory[^1].Find(MetricId.AirPollution)!;
+        Assert.Equal((double)actual.ClosingStock, reading.Value);
+        Assert.Equal((double)january.Air.ClosingStock, reading.PreviousValue);
+        Assert.Equal(reading.Value, reading.Contributors.Sum(contributor => contributor.Amount), 6);
+        var saved = CampaignSave.Write(campaign, baseline);
+        var restored = CampaignSave.Read(saved);
+        Assert.Equal(actual, restored.Campaign.EconomySnapshot!.Air);
+        Assert.Equal(saved, CampaignSave.Write(restored.Campaign, restored.PendingDecision));
+    }
+
+    [Fact]
     public void GreenTransitionExtractionDepletesReservesAndLimitsLaterOutput()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

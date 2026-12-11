@@ -56,7 +56,8 @@ public sealed record EconomySnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LaborParticipation? Labor = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PowerGeneration? Power = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EmissionsReport? Emissions = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AgriculturalWater? Water = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AgriculturalWater? Water = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AirPollution? Air = null);
 
 public sealed record CorePriceReport(double Index, double MonthlyInflation);
 
@@ -77,7 +78,7 @@ internal static class Economy
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
         CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0,
         SkillRules? skillRules = null, ResourceRules? resources = null, PowerRules? powerRules = null, int month = 1,
-        AgriculturalWaterRules? waterRules = null)
+        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -86,6 +87,7 @@ internal static class Economy
         var skills = skillRules is null ? null : new SectorSkills?[demand.Length];
         var reserves = resources is null ? null : new ResourceReserve?[demand.Length];
         AgriculturalWater? water = null;
+        var air = airRules?.Open(previous.Air);
         double laborNeeded = 0;
         for (int index = 0; index < demand.Length; index++)
         {
@@ -124,6 +126,8 @@ internal static class Economy
                 reserves[index] = new(reserve, 0, reserve < capacityLimitedOutput[index]);
                 capacityLimitedOutput[index] = Math.Min(capacityLimitedOutput[index], reserve);
             }
+            if (air is not null)
+                capacityLimitedOutput[index] *= air.OutputFactor(sector.Id);
             if (waterRules is not null && sector.Id == "AGR")
             {
                 water = waterRules.Allocate(previous.Water, month, program?.Id ?? 0, capacityLimitedOutput[index]);
@@ -201,7 +205,10 @@ internal static class Economy
             };
         }
 
-        var economy = Summarize(definition, sectors, previous.ConsumerPriceIndex, labor) with { Power = power, Water = water };
+        if (air is not null)
+            air = airRules!.Settle(air, power!, sectors.Single(sector => sector.Id == "MAN").Output);
+        var economy = Summarize(definition, sectors, previous.ConsumerPriceIndex, labor)
+            with { Power = power, Water = water, Air = air };
         if (wageRules is null)
             return economy;
 
