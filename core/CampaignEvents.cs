@@ -139,7 +139,7 @@ internal sealed class CampaignEvents
         return turn;
     }
 
-    public CampaignEventsSnapshot Finish(EventTurn turn, DateOnly month, WorldSnapshot outcome)
+    public CampaignEventsSnapshot Finish(EventTurn turn, DateOnly month, WorldSnapshot outcome, bool includeEnvironmentNews = false)
     {
         var systems = outcome.PlayerCountry.Systems!;
         if (!outcome.Calendar.IsComplete)
@@ -170,6 +170,16 @@ internal sealed class CampaignEvents
             string balance = FormattableString.Invariant(
                 $"Revenue {ledger.Revenue:F2} · Spending {ledger.Spending:F2} · Balance {ledger.BudgetBalance:+0.00;-0.00;0.00}");
             turn.Entries.Add(new("Treasury publishes the monthly accounts", balance, NewsKind.Economy, "nera-sol"));
+            if (includeEnvironmentNews && systems.Economy is { Water: { Anomaly: { } anomaly } water } economy &&
+                systems.Trade is { } trade)
+            {
+                var food = FoodSupply.Account(economy, trade);
+                string headline = anomaly.Multiplier > 1 ? "Rainfall recovery lifts reservoir recharge" :
+                    water.ConstrainsOutput ? "Dry spell limits farm output" : "Dry spell slows reservoir recharge";
+                string detail = FormattableString.Invariant(
+                    $"Reservoir recharge {water.Recharge:F2} units against {anomaly.SeasonalRecharge:F2} in a typical month. Farms and imports covered {food.Coverage:P1} of food demand.");
+                turn.Entries.Add(new(headline, detail, NewsKind.Economy));
+            }
             if (outcome.Diplomacy?.LastDispatch is { } dispatch && dispatch.Month == month)
                 turn.Entries.Add(new($"Dispatch from {outcome.GetCountry(dispatch.Order.Target).Name}", dispatch.Result, NewsKind.Diplomacy, "samira-renn"));
             if (systems.Politics?.Election is { } election)

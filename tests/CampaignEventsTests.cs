@@ -6,6 +6,30 @@ namespace Sovereign.Tests;
 public sealed class CampaignEventsTests
 {
     [Fact]
+    public void HeraldReportsSettledDroughtAndRecovery()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var updated = new Campaign(2025, options);
+        var previous = new Campaign(2025, Campaign.FuelPriorityRulesVersion, options: options);
+        for (int month = 1; month <= 9; month++)
+        {
+            updated.EndMonth(TaxPolicy.Baseline);
+            previous.EndMonth(TaxPolicy.Baseline);
+        }
+
+        var editions = updated.World.Events!.Newspaper;
+        var summer = Assert.Single(editions[6].Entries, entry => entry.Headline == "Dry spell limits farm output");
+        Assert.Contains("Reservoir recharge", summer.Detail);
+        Assert.Contains("food demand", summer.Detail);
+        var autumn = Assert.Single(editions[8].Entries, entry => entry.Headline == "Rainfall recovery lifts reservoir recharge");
+        Assert.Equal(NewsKind.Economy, autumn.Kind);
+        Assert.DoesNotContain(previous.World.Events!.Newspaper[6].Entries, entry => entry.Headline == summer.Headline);
+
+        var save = CampaignSave.Read(CampaignSave.Write(updated, TaxPolicy.Baseline));
+        Assert.Contains(autumn, save.Campaign.World.Events!.Newspaper[^1].Entries);
+    }
+
+    [Fact]
     public void ResolvesSpecificChoiceAndAppliesScheduledEffectAfterLoad()
     {
         var campaign = new Campaign(2025);

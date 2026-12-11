@@ -107,6 +107,12 @@ Run S19 on three physical phones and one tablet. Record the model, Android versi
 4. Capture turn times, save byte count, APK byte count, crash or stall evidence, and thermal or battery observations. Verify turns below 500 ms for the slice. Track the master targets of turns below 300 ms, saves below 2 MB, and an APK below 60 MB.
 5. Record each finding with the device, build, reproduction, and severity. Retest resolved P0 and P1 issues on the affected devices before closing S19.
 
+### The Green Transition on ARM64
+
+1. Start The Green Transition and verify the three-month drought outlook on the Policies screen. Advance to late spring and open **Resource map**. Select North Farms and confirm that the cropland detail and national warning fit at the enlarged font setting.
+2. Fund **Water meter replacement**. Compare the reservoir and food supply after the turn, then save and force-stop. Reopen offline and check that the installed water savings, month, and reservoir match the saved turn.
+3. During a thermal fuel shortage, compare the trade forecasts with and without **Winter fuel landing slots** selected. Record the fuel imports and whether the changed industrial import allocation is readable before advancing the turn.
+
 Set `serial` to the device identifier shown by `adb devices` and `apk` to the local signed APK path. On the testing computer, collect the device settings and APK fingerprint. Run the same command again after changing the display or font size.
 
 ```bash

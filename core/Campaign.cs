@@ -148,7 +148,8 @@ public sealed class Campaign
     internal const byte DrySpellRulesVersion = 44;
     internal const byte WaterEfficiencyRulesVersion = 45;
     internal const byte FuelPriorityRulesVersion = 46;
-    internal const byte CurrentRulesVersion = FuelPriorityRulesVersion;
+    internal const byte EnvironmentalNewsRulesVersion = 47;
+    internal const byte CurrentRulesVersion = EnvironmentalNewsRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -899,7 +900,8 @@ public sealed class Campaign
             ConflictSchedule = !SupportsConflictSchedule ? default : conflict?.Phase == ConflictPhase.Settled
                 ? [] : before.ConflictSchedule.RemoveAll(booking => SameMonth(booking.Date, calendar.Month)),
         };
-        var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld);
+        var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld,
+            includeEnvironmentNews: RulesVersion >= EnvironmentalNewsRulesVersion);
         var metrics = CampaignMetrics.Capture(scenario, RulesVersion, updatedCountry.Systems!, calendar.Month, systems);
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);
