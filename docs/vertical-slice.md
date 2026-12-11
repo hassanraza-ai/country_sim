@@ -44,6 +44,10 @@ The completed handover includes a Legacy Report with six equally weighted dimens
 
 Why? identifies the system that owns each metric, the month, and the campaign rules version. Opening values come from the scenario. Settled values identify whether the recorded contributors reconcile to the displayed total or change. Save recovery reproduces the same history and provenance.
 
+Export save diagnostics in Saves writes `save-diagnostics.json` in the app's local data folder and copies the report to the clipboard. It records each slot's availability, whether recovery would use a backup, the save rules version, campaign month, checkpoint phase, and file size.
+
+The three numbered manual slots can be renamed from Saves. Names persist separately from the campaign files. Clearing a name restores its original numbered label.
+
 Turn refreshes reuse the province map and world pickers while their lists are unchanged. The selected country's dossier updates with the new economy or government. Loading an older campaign with a smaller roster rebuilds the controls.
 
 Use the map's zoom buttons, the mouse wheel, or a two-finger pinch to change the view. Drag a zoomed map to inspect another province, and use Fit map to return to the full view. Province taps and the province picker use the same selection in every map mode.
