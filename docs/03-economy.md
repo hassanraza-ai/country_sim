@@ -37,7 +37,7 @@ The launch catalog combines textiles and apparel (TEX) and wood and paper (WOD) 
 | AUT | Transport equipment | MET, ELE, MAC | Yes | Autos, ships, aircraft | MAN |
 | MAN | Other manufacturing, textiles, wood & paper | mixed materials, labor, energy | Yes | Labor-intensive and consumer goods | MAN |
 | UTL | Electricity, gas, water | fuel, capital | Partly | Natural monopoly | UTL |
-| CON | Construction | MET, WOD, labor | No | Investment-driven | CON |
+| CON | Construction | MET, wood products (MAN), labor | No | Investment-driven | CON |
 | TRD | Wholesale & retail | MAN, transport | No | Margins | TRD |
 | TRA | Transport & storage | fuel, infrastructure | Partly | Logistics | TRD |
 | HOR | Accommodation & food | labor, FOD | Partly | Tourism | OTH |
