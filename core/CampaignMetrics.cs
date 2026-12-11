@@ -18,11 +18,14 @@ public enum MetricId
     NonExtractionOutputGrowth,
     PrimaryBalance,
     AnnualDebtInterestRate,
+    BankDeposits,
+    BankLoans,
+    LoanToDepositRatio,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
 
-public enum MetricOwner { Economy, Politics, Treasury }
+public enum MetricOwner { Economy, Politics, Treasury, Banking }
 
 public enum MetricOrigin { OpeningScenario, SettledTurn }
 
@@ -71,7 +74,11 @@ internal static class CampaignMetrics
         }
 
         if (current.Economy is { } transitionEconomy && scenario.Id == GreenTransitionRules.ScenarioId)
+        {
             AddTransitionMetrics(readings, scenario.Economy, transitionEconomy, previous?.Economy);
+            if (rulesVersion >= Campaign.BankingRulesVersion)
+                AddBanking(readings, report?.Banking, previous?.LastReport?.Banking);
+        }
 
         if (current.Politics is { } politics)
             readings.Add(new(MetricId.Approval, politics.NationalApproval, previous?.Politics?.NationalApproval,
@@ -95,6 +102,7 @@ internal static class CampaignMetrics
                 MetricId.Approval => MetricOwner.Politics,
                 MetricId.Revenue or MetricId.Spending or MetricId.BudgetBalance or MetricId.PublicDebt
                     or MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate => MetricOwner.Treasury,
+                MetricId.BankDeposits or MetricId.BankLoans or MetricId.LoanToDepositRatio => MetricOwner.Banking,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);
@@ -108,6 +116,31 @@ internal static class CampaignMetrics
             };
         }
         return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
+    }
+
+    private static void AddBanking(ImmutableArray<MetricReading>.Builder readings, BankingReport? current, BankingReport? previous)
+    {
+        var rules = BankingRules.V1;
+        double openingDeposits = previous?.Deposits ?? rules.OpeningDeposits;
+        double openingLoans = previous?.Loans ?? rules.OpeningLoans;
+        double openingRatio = openingLoans / openingDeposits * 100;
+        if (current is null)
+        {
+            readings.Add(new(MetricId.BankDeposits, openingDeposits, null, []));
+            readings.Add(new(MetricId.BankLoans, openingLoans, null, []));
+            readings.Add(new(MetricId.LoanToDepositRatio, openingRatio, null, []));
+            return;
+        }
+
+        readings.Add(new(MetricId.BankDeposits, current.Deposits, openingDeposits,
+            [new("Net deposit inflow", current.DepositChange)]));
+        readings.Add(new(MetricId.BankLoans, current.Loans, openingLoans,
+            [new("Desired net lending", current.LoanChange + current.CreditRestricted),
+                new("Lending limit", -current.CreditRestricted)]));
+        double ratioAfterLending = current.Loans / openingDeposits * 100;
+        double closingRatio = current.LoanToDepositRatio * 100;
+        readings.Add(new(MetricId.LoanToDepositRatio, closingRatio, openingRatio,
+            [new("Bank lending", ratioAfterLending - openingRatio), new("Bank deposits", closingRatio - ratioAfterLending)]));
     }
 
     private static void AddTransitionMetrics(ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition,

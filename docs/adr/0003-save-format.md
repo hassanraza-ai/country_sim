@@ -45,3 +45,5 @@ Version 27 applies income tax compliance in The Debt Trap. The monthly report st
 Version 28 adds the borrowing limit and any debt write-down to The Debt Trap’s monthly report. The reader reconstructs opening debt and output, checks the financing result, and reconciles closing debt with the settled budget and the write-down. The existing decision tuple remains in use. Version 27 saves continue with their original financing rules.
 
 Version 29 adds a tenth decision field for the central bank stance. The Green Transition stores the opening and announced rates and their demand effects in its monthly report. The reader checks them against the previous announcement and settled stance. Version 28 and earlier retain their original decision tuples and price and demand rules.
+
+Version 30 records bank deposits, loans, and lending restrictions in The Green Transition’s monthly report. The reader reconstructs the balances from opening deposits, loans, and the policy rate. The decision tuple stays the same. Earlier saves retain their original monetary transmission.
