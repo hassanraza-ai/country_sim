@@ -11,6 +11,8 @@ The [Verify workflow](../.github/workflows/verify.yml) runs these measurements w
 
 Verify also runs 10,002 twelve-month Harbor Recovery campaigns across 3,334 paired seeds. Every seed runs the same relief, baseline, and tax increase strategies with fixed outreach and a May ceasefire proposal. The report gives means and 5th/95th percentiles for output, debt, approval, and Legacy Score, government outcome counts, and a digest of the recorded results. CI repeats the sweep and compares both reports byte for byte.
 
+In the first sweep, mean closing public debt was 158.93 for Tax relief, 135.52 for Baseline, and 116.46 for Tax increase. Keeping the same outreach in every run produced an incumbent majority in the first two cohorts and a coalition in every Tax increase run. The campaign seeds varied demand shocks while the decision paths stayed fixed. [Balance sweep results](https://github.com/hassanraza-ai/country_sim/actions/runs/48716961534)
+
 To reproduce the headless benchmarks from the repository root, run:
 
 ```sh

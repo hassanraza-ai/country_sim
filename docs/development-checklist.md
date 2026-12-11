@@ -100,6 +100,7 @@ Sources [Master scope](../README.md#5-scope-at-a-glance) · [First 90 days](16-f
 - [ ] **C04** Calculate and explain Prosperity, Freedom, Security, Influence, Culture, and Sustainability as the six Legacy Score dimensions.
   - [x] Show a six-dimension Legacy Report after the handover, explain each score with available simulator contributors, and reproduce the report after loading. Production civil-liberties, domestic-culture, and environmental inputs remain open. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48715978690) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48715979348)
 - [ ] **C05** Implement metric ownership, contributor records, history buffers, confidence and provenance, and data flow audits against the systems matrix.
+  - [x] Identify the owner, month, rules version, and reconciliation status for all ten Why? metrics. Preserve attribution when restoring the campaign history. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48716566478) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48716565327)
 - [ ] **C06** Scale storage and iteration with stable IDs, ordered seeded streams, reproducible rounding, transaction boundaries, profiling, and safe recovery from a failed system.
 - [ ] **C07** Implement Tier A/B/C scheduling and conservation when promoting or demoting countries between fidelity levels. Benchmark 20 high-detail countries and roughly 200 countries overall.
 - [ ] **C08** Implement the world AI with filtered observations, goals, personalities, memory, explainable choices, difficulty scaling, and feedback-loop tests.
@@ -189,6 +190,7 @@ Sources [UI and UX](11-ui-ux.md) · [Technology](12-technology.md) · [Performan
 ## Q. Quality, balance, accessibility, and milestones
 
 - [ ] **Q01** Calibrate plausible metrics and counterfactuals, record parameter ranges, and run 10,000 Monte Carlo campaigns with checked seeds and reproducible reports.
+  - [x] Run 10,002 seeded Harbor Recovery campaigns across three tax strategies, record economic and political outcomes, and reproduce the full report byte for byte. [Balance sweep](https://github.com/hassanraza-ai/country_sim/actions/runs/48716961534)
 - [ ] **Q02** Assert population, budget, trade, reserve, and seat identities, valid ranges, finite state, cross-system ownership, seeded golden results, and save/mod fuzzing.
 - [ ] **Q03** Test difficulty, accessibility, onboarding, edge cases, AI exploits, dominant strategies, pacing, and deep campaign continuity across scenarios and devices.
 - [ ] **Q04** Operate issue triage, risk review, regression suites, performance monitoring, external playtesting, build reproducibility, and patch rollback.
