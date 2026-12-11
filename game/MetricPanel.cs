@@ -38,6 +38,8 @@ public partial class MetricPanel : ScrollContainer
             "Local pollution from thermal power and manufacturing. A share disperses each month. The remaining stock affects farm and factory output in the following month."),
         (MetricId.DomesticFoodCoverage, "Food demand covered", "Percent",
             "Share of domestic food demand supplied by local farms and market imports."),
+        (MetricId.AgriculturalReservoir, "Agricultural reservoir", "Scenario units",
+            "Seasonal recharge and rainfall anomalies change the water available. Spill and farm withdrawals reduce the amount left at the end of a month."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];

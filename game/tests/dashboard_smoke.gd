@@ -943,6 +943,16 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Bank lending" in (metrics.get_node("%ContributorNames") as Label).text):
         fail("Loan-to-deposit history did not explain the settled ratio.")
         return false
+    var reservoir_metric := metric_picker.get_item_index(23)
+    if reservoir_metric < 0:
+        fail("The Green Transition did not expose reservoir history in Why?.")
+        return false
+    metric_picker.select(reservoir_metric)
+    metric_picker.item_selected.emit(reservoir_metric)
+    if not ("Environment · January 2025" in (metrics.get_node("%MetricProvenance") as Label).text
+            and "Farm withdrawals" in (metrics.get_node("%ContributorNames") as Label).text):
+        fail("Reservoir history did not attribute the settled water stock.")
+        return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(0))
     length.select(length.get_item_index(0))
