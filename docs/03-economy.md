@@ -169,6 +169,8 @@ laborForce = workingAge * participation + migrants
 - Retirement age policy affects participation.
 - Informal work is tracked separately.
 
+The Green Transition starts with 65% labor-force participation. Low unemployment and rising real wages encourage people to enter the labor force. The Return-to-work services program raises participation by 0.6 percentage points for the month. The Nation screen shows the labor force and participation rate. The Why? screen distinguishes changes in employment and changes in the labor force. [Labor balance values](../data/balance/labor-participation-v1.json)
+
 ### 4.2 Employment
 ```
 laborDemand_s = output_s / laborProductivity_s

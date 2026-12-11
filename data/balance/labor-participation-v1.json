@@ -1,0 +1,9 @@
+{
+    "version": 1,
+    "openingParticipation": 0.65,
+    "minimumParticipation": 0.6,
+    "maximumParticipation": 0.72,
+    "unemploymentResponse": 0.12,
+    "realWageResponse": 0.1,
+    "returnToWorkBoost": 0.006
+}

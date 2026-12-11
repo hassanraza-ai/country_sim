@@ -53,3 +53,5 @@ Version 31 records opening stock, inputs used, new stock, and any bottleneck for
 Version 32 records sector wage levels, aggregate real wages, and the core consumer price index in The Green Transition. The report also stores the demand effect from the preceding month’s purchasing power. Loading validates the wage, price, and demand records against the replay. The decision tuple stays the same.
 
 Version 33 stores restored capacity in The Green Transition’s sector snapshots. The replay checks how much earlier work carried over after depreciation and any new investment. The decision tuple stays the same. Earlier campaigns apply the original monthly program effects.
+
+Version 34 stores The Green Transition’s labor-force participation, working-age population, and labor-force size. The replay checks participation against the previous month, the selected program, and settled unemployment. Earlier versions keep the fixed labor force.

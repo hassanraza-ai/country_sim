@@ -235,6 +235,8 @@ internal static class CampaignMetrics
         var inflation = ImmutableArray.CreateBuilder<MetricContributor>();
         if (previous is not null)
         {
+            double priorLabor = previous.Labor?.LaborForceThousands ?? definition.LaborForceThousands;
+            double currentLabor = current.Labor?.LaborForceThousands ?? definition.LaborForceThousands;
             double totalWeight = definition.Sectors.Sum(sector => sector.ConsumerWeight);
             for (int index = 0; index < current.Sectors.Length; index++)
             {
@@ -244,10 +246,13 @@ internal static class CampaignMetrics
                 double priceChange = (sector.PriceIndex - before.PriceIndex) * definition.Sectors[index].ConsumerWeight / totalWeight;
                 output.Add(new(sector.Name, sector.Output - before.Output));
                 jobs.Add(new(sector.Name, jobChange));
-                unemployment.Add(new(sector.Name, -jobChange / definition.LaborForceThousands * 100));
+                unemployment.Add(new(sector.Name, -jobChange / priorLabor * 100));
                 prices.Add(new(sector.Name, priceChange));
                 inflation.Add(new(sector.Name, priceChange / previous.ConsumerPriceIndex * 100));
             }
+            if (currentLabor != priorLabor)
+                unemployment.Add(new("Labor force participation", current.EmploymentThousands *
+                    (1 / priorLabor - 1 / currentLabor) * 100));
         }
 
         readings.Add(new(MetricId.MonthlyOutput, current.Output, previous?.Output, output.ToImmutable()));
