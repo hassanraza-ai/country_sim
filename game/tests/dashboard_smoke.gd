@@ -95,13 +95,13 @@ func _run() -> void:
     if rejection_result[0] or not rejection.visible or not "queued decision is unavailable" in rejection.text or overview.text != opening_overview:
         fail("An unavailable decision advanced the dashboard or lacked a recovery message.")
         return
-    if screens.current_tab != 0 or map_mode.item_count != 3:
-        fail("The opening map did not expose its three modes.")
+    if screens.current_tab != 0 or map_mode.item_count != 4:
+        fail("The opening map did not expose its four modes.")
         return
-    for mode in [1, 2, 0]:
+    for mode in [1, 2, 3, 0]:
         map_mode.select(mode)
         map_mode.item_selected.emit(mode)
-        if not ["Political", "Population", "Terrain"][mode] in map_legend.text:
+        if not ["Political", "Population", "Terrain", "Resources"][mode] in map_legend.text:
             fail("Changing the map mode did not update the legend.")
             return
 

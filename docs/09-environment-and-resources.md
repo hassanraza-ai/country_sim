@@ -278,7 +278,7 @@ risk = hazard * exposure * vulnerability
 - **Food:** production, imports, stocks, prices, security.
 - **Climate:** projections, impacts, adaptation, mitigation.
 - **Disasters:** risk map, preparedness, response.
-- **Map modes:** resources, energy infrastructure, climate risk, water, forests.
+- **Map modes:** resources, energy infrastructure, climate risk, water, forests. The Resource map marks cropland, the quarry, and ports in Lydora. When the national outlook shows a possible farm water shortage, cropland highlights the warning and the legend names the month.
 
 ## 12. Balance Targets
 
