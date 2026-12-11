@@ -699,7 +699,7 @@ public partial class Dashboard : Control
             Import duties  {month.TariffRevenue:F2}
             Total revenue  {month.Revenue:F2}
 
-            Operating spending  {operating:F2}{debtService}
+            Operating spending  {operating:F2}{debtService}{DescribeDebtPricing(month.DebtPricing)}
             Policy spending  {month.PolicySpending:F2}
             Diplomatic spending  {month.DiplomaticSpending:F2}
             Event spending  {month.EventSpending:F2}
@@ -774,7 +774,7 @@ public partial class Dashboard : Control
                 Import duties  {forecast.ImportDuties:F2}
                 Expected revenue  {forecast.Revenue:F2}
 
-                Operations  {spending.Operating:F2}{debtService}
+                Operations  {spending.Operating:F2}{debtService}{DescribeDebtPricing(spending.DebtPricing)}
                 Program  {spending.Program:F2}
                 Diplomacy  {spending.Diplomacy:F2}
                 Events  {spending.Events:F2}
@@ -796,6 +796,10 @@ public partial class Dashboard : Control
         }
         spendingPreview.Show();
     }
+
+    private static string DescribeDebtPricing(DebtInterestQuote? pricing) => pricing is null ? "" :
+        $"\nAnnual interest rate  {pricing.AnnualRate:0.00%} ({pricing.AnnualBaseRate:0.00%} base + {pricing.AnnualRiskPremium * 100:F2} pp premium)" +
+        $"\nOpening debt  {pricing.OpeningDebtRatio:0.0%} of annualized output · Premium starts above {pricing.PremiumThreshold:0%}";
 
     private static string DescribeSeasonalAdjustment(SeasonalAdjustment adjustment)
     {

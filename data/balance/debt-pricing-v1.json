@@ -1,0 +1,6 @@
+{
+    "version": 1,
+    "premiumThreshold": 0.14,
+    "premiumSlope": 0.5,
+    "maximumPremium": 0.06
+}

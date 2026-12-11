@@ -48,10 +48,9 @@ public sealed class CampaignScenarioTests
         Assert.Equal(earlierForecast.Balance, earlierForecast.PrimaryBalance);
         var settled = current.EndMonth(draft);
         var report = settled.LastReport!;
+        Assert.Equal(forecast.Spending.DebtPricing, report.DebtPricing);
         Assert.Equal(report.Revenue - forecast.Spending.Operating, report.PrimaryBalance, 6);
         Assert.Equal(164 - report.BudgetBalance, settled.PublicDebt, 6);
-        double expected = Math.Round(settled.PublicDebt * 0.048 / 12, 6);
-        Assert.Equal(expected, current.ForecastBudget(draft).Spending.DebtService);
         Assert.Contains(current.MetricHistory[^1].Find(MetricId.Spending)!.Contributors,
             entry => entry.Name == "Debt service" && entry.Amount == 0.656);
 
@@ -59,6 +58,49 @@ public sealed class CampaignScenarioTests
         var legacyReport = legacySave.Campaign.EndMonth(legacySave.PendingDecision).LastReport!;
         Assert.Equal(0, legacyReport.DebtService);
         Assert.Equal(legacyReport.BudgetBalance, legacyReport.PrimaryBalance);
+    }
+
+    [Fact]
+    public void TheDebtTrapChargesARiskPremiumAsDebtRisesAndRetainsFixedRateSaves()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.DebtTrap);
+        var current = new Campaign(2025, options);
+        var fixedRate = new Campaign(2025, Campaign.DebtServiceRulesVersion, options: options);
+        var draft = new CampaignDecision(TaxPolicy.Relief);
+        for (int month = 0; month < 6; month++)
+        {
+            current.EndMonth(draft);
+            fixedRate.EndMonth(draft);
+        }
+
+        var opening = current.Snapshot;
+        var forecast = current.ForecastBudget(draft);
+        var quote = Assert.IsType<DebtInterestQuote>(forecast.Spending.DebtPricing);
+        Assert.Equal(opening.PublicDebt / (opening.MonthlyOutput * 12), quote.OpeningDebtRatio, 6);
+        Assert.True(quote.OpeningDebtRatio > quote.PremiumThreshold);
+        Assert.True(quote.AnnualRiskPremium > 0);
+        Assert.Equal(opening.PublicDebt * quote.AnnualRate / 12, forecast.Spending.DebtService, 6);
+        Assert.Equal(quote, current.EndMonth(draft).LastReport!.DebtPricing);
+
+        var resumed = CampaignSave.Read(CampaignSave.Write(current, draft));
+        Assert.Equal(quote, resumed.Campaign.Snapshot.LastReport!.DebtPricing);
+        Assert.Equal(current.EndMonth(draft), resumed.Campaign.EndMonth(resumed.PendingDecision));
+
+        var legacy = CampaignSave.Read(CampaignSave.Write(fixedRate, draft));
+        var oldForecast = legacy.Campaign.ForecastBudget(legacy.PendingDecision);
+        Assert.Null(oldForecast.Spending.DebtPricing);
+        Assert.Equal(legacy.Campaign.Snapshot.PublicDebt * 0.048 / 12, oldForecast.Spending.DebtService, 6);
+        Assert.Null(legacy.Campaign.EndMonth(legacy.PendingDecision).LastReport!.DebtPricing);
+    }
+
+    [Theory]
+    [InlineData(168, 0)]
+    [InlineData(192, 0.01)]
+    [InlineData(360, 0.06)]
+    public void DebtPricingAppliesTheThresholdSlopeAndCap(double debt, double expectedPremium)
+    {
+        var quote = DebtPricingRules.V1.Quote(debt, monthlyOutput: 100, baseRate: 0.048);
+        Assert.Equal(expectedPremium, quote.AnnualRiskPremium);
     }
 
     [Fact]

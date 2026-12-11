@@ -11,6 +11,7 @@
         <EmbeddedResource Include="../data/scenarios/harbor-objectives-v1.json" LogicalName="Sovereign.HarborRecovery.Objectives.V1.json" />
         <EmbeddedResource Include="../data/scenarios/green-transition-v1.json" LogicalName="Sovereign.GreenTransition.V1.json" />
         <EmbeddedResource Include="../data/scenarios/debt-trap-v1.json" LogicalName="Sovereign.DebtTrap.V1.json" />
+        <EmbeddedResource Include="../data/balance/debt-pricing-v1.json" LogicalName="Sovereign.DebtPricing.V1.json" />
         <EmbeddedResource Include="../data/balance/harbor-ai-priorities-v1.json" LogicalName="Sovereign.HarborRecovery.AiPriorities.V1.json" />
         <EmbeddedResource Include="../data/balance/harbor-recovery-v1.json" LogicalName="Sovereign.HarborRecovery.Balance.V1.json" />
         <EmbeddedResource Include="../data/content/harbor-recovery-v1.json" LogicalName="Sovereign.HarborRecovery.Content.V1.json" />

@@ -804,14 +804,17 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     (dashboard.get_node("%PreviewSpending") as Button).pressed.emit()
     var budget_preview: Label = dashboard.get_node("%SpendingPreview")
     if not ("Debt service  0.66" in budget_preview.text
+            and "Annual interest rate  4.80% (4.80% base + 0.00 pp premium)" in budget_preview.text
+            and "Premium starts above 14%" in budget_preview.text
             and "Expected primary balance (before interest)" in budget_preview.text):
-        fail("The Debt Trap forecast omitted its interest charge or its primary balance.")
+        fail("The Debt Trap forecast omitted its interest quote, interest charge, or primary balance.")
         return false
     await resolve_turn(dashboard.get_node("%EndMonth"))
     var accounts: Label = dashboard.get_node("%BudgetSummary")
     if not ("Operating spending  21.10" in accounts.text and "Debt service  0.66" in accounts.text
+            and "Opening debt  13.7% of annualized output" in accounts.text
             and "Primary balance (before interest)" in accounts.text):
-        fail("The Debt Trap accounts did not show interest separately from operations and the primary balance.")
+        fail("The Debt Trap accounts omitted the opening debt ratio, interest charge, or primary balance.")
         return false
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(2))

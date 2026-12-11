@@ -27,7 +27,7 @@ public readonly record struct CampaignDecision(
 
 public sealed record CampaignSpending(
     double Operating, double Program, double Diplomacy, double Events, double Supplies, double Ministerial = 0,
-    double DebtService = 0)
+    double DebtService = 0, DebtInterestQuote? DebtPricing = null)
 {
     public double Total => Math.Round(Operating + Supplies + Events + Program + Diplomacy + Ministerial + DebtService, 6, MidpointRounding.ToEven);
 }
@@ -67,7 +67,9 @@ public sealed record MonthlyReport(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     double MinisterialSpending = 0,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    double DebtService = 0)
+    double DebtService = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    DebtInterestQuote? DebtPricing = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double PrimaryBalance => Math.Round(BudgetBalance + DebtService, 6, MidpointRounding.ToEven);
@@ -113,7 +115,8 @@ public sealed class Campaign
     internal const byte ForeignPriorityRulesVersion = 23;
     internal const byte GreenTransitionRulesVersion = 24;
     internal const byte DebtServiceRulesVersion = 25;
-    internal const byte CurrentRulesVersion = DebtServiceRulesVersion;
+    internal const byte DebtPricingRulesVersion = 26;
+    internal const byte CurrentRulesVersion = DebtPricingRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -229,7 +232,8 @@ public sealed class Campaign
     public static string? ScenarioBriefing(CampaignScenario selected) => selected switch
     {
         CampaignScenario.GreenTransition => GreenTransitionRules.V1.Description,
-        CampaignScenario.DebtTrap => $"Lydora opens with higher public debt and operating costs. Outstanding debt carries {DebtTrapRules.V1.AnnualInterestRate:P1} annual interest.",
+        CampaignScenario.DebtTrap => $"Lydora opens with higher public debt and operating costs. The base annual interest rate is " +
+            $"{DebtTrapRules.V1.AnnualInterestRate:0.0%}. Lenders charge a premium when debt exceeds {DebtPricingRules.V1.PremiumThreshold:0%} of annualized output.",
         _ => null,
     };
     public ImmutableArray<CampaignObjective> Objectives => RulesVersion >= CampaignObjectiveRulesVersion
@@ -596,9 +600,14 @@ public sealed class Campaign
             report.Revenue, report.BudgetBalance, Round(before.PlayerCountry.Systems!.PublicDebt - report.BudgetBalance));
     }
 
-    private double DebtService(double openingDebt) =>
+    private DebtInterestQuote? DebtPricing(CountrySystems opening) =>
+        RulesVersion >= DebtPricingRulesVersion && Options.Scenario == CampaignScenario.DebtTrap
+            ? DebtPricingRules.V1.Quote(opening.PublicDebt, opening.MonthlyOutput, DebtTrapRules.V1.AnnualInterestRate)
+            : null;
+
+    private double DebtService(double openingDebt, DebtInterestQuote? pricing) =>
         RulesVersion >= DebtServiceRulesVersion && Options.Scenario == CampaignScenario.DebtTrap
-            ? Round(Math.Max(0, openingDebt) * DebtTrapRules.V1.AnnualInterestRate / 12)
+            ? Round(Math.Max(0, openingDebt) * (pricing?.AnnualRate ?? DebtTrapRules.V1.AnnualInterestRate) / 12)
             : 0;
 
     private PreparedDecisions PrepareDecisions(WorldSnapshot before, CampaignDecision decision)
@@ -618,9 +627,11 @@ public sealed class Campaign
         double supplies = conflict?.LastReport is { } conflictReport && conflictReport.Month == calendar.Month
             ? conflictReport.Cost
             : 0;
+        var opening = before.PlayerCountry.Systems!;
+        var debtPricing = DebtPricing(opening);
         return new(effective, program, eventTurn, diplomaticTurn, conflict, new CampaignSpending(scenario.MonthlySpending,
             program?.Spending ?? 0, diplomaticTurn?.Spending ?? 0, eventTurn?.Spending ?? 0, supplies,
-            MinisterialSpending(tasks), DebtService(before.PlayerCountry.Systems!.PublicDebt)), governance, tasks);
+            MinisterialSpending(tasks), DebtService(opening.PublicDebt, debtPricing), debtPricing), governance, tasks);
     }
 
     private (double Output, EconomySnapshot? Economy, TradeSnapshot? Trade, MonthlyReport Report) ResolveDomesticMonth(
@@ -651,7 +662,8 @@ public sealed class Campaign
         var report = new MonthlyReport(
             calendar.Month, Round(taxRate), scenario.BaseGrowthRate, taxDemandEffect, demandShock,
             revenue, spending.Total, balance, tariffRevenue, spending.Supplies, spending.Events, eventDemand, decision.PolicyId,
-            spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial, spending.DebtService);
+            spending.Program, spending.Diplomacy, diplomaticDemand, decision.Ministers, spending.Ministerial,
+            spending.DebtService, spending.DebtPricing);
         return (output, economy, trade, report);
     }
 
@@ -781,8 +793,11 @@ public sealed class Campaign
             }
         }
 
-        if (restored.PlayerCountry.Systems!.LastReport!.DebtService != DebtService(replay.World.PlayerCountry.Systems!.PublicDebt))
-            throw new InvalidDataException("The saved debt-service charge does not match the opening debt.");
+        var lastReport = restored.PlayerCountry.Systems!.LastReport!;
+        var opening = replay.World.PlayerCountry.Systems!;
+        var pricing = DebtPricing(opening);
+        if (lastReport.DebtPricing != pricing || lastReport.DebtService != DebtService(opening.PublicDebt, pricing))
+            throw new InvalidDataException("The saved debt service does not match the opening fiscal position.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
             scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
