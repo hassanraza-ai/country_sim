@@ -204,6 +204,9 @@ public sealed class Campaign
     public WorldSnapshot World { get; private set; } = null!;
     public CampaignSnapshot Snapshot { get; private set; } = null!;
     public CampaignOptions Options { get; }
+    public ForeignEconomicPolicy? GetForeignEconomicPolicy(CountryId countryId) =>
+        World.GetCountry(countryId).AiEconomy is { } economy ? AiEconomy.Explain(economy, balanceRules.Ai) : null;
+
     public static string ScenarioName(CampaignScenario selected) => Scenario.Select(selected).Name;
     public ImmutableArray<CampaignObjective> Objectives => RulesVersion >= CampaignObjectiveRulesVersion
         ? CampaignObjectiveRules.V1.Evaluate(this) : [];

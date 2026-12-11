@@ -1154,19 +1154,28 @@ public partial class Dashboard : Control
         }
         else if (country.AiEconomy is { } economy)
         {
-            string policy = economy.Policy switch
+            var briefing = campaign.GetForeignEconomicPolicy(country.Id)!;
+            (string policy, string driver) = briefing.Policy switch
             {
-                AiEconomicPolicy.Invest => "Invest",
-                AiEconomicPolicy.ReduceDeficit => "Reduce deficit",
-                AiEconomicPolicy.LowerInflation => "Lower inflation",
-                _ => "Maintain budget",
+                AiEconomicPolicy.Invest => ("Invest", "Inflation and debt were below their thresholds at the start of the month."),
+                AiEconomicPolicy.ReduceDeficit => ("Reduce deficit",
+                    $"Debt was at least {briefing.DebtToMonthlyOutputTarget:F2} times monthly output at the start of the month."),
+                AiEconomicPolicy.LowerInflation => ("Lower inflation",
+                    $"Monthly inflation was at or above {briefing.InflationTarget:P2} at the start of the month."),
+                _ => ("Maintain budget", "This is the opening budget."),
             };
             countryDetails.Text = $"""
                 {country.Name} · Population {country.Population:N0}
                 Monthly output {economy.MonthlyOutput:F2} · Public debt {economy.PublicDebt:F2}
                 Monthly inflation {economy.MonthlyInflation:P2}
                 AI policy · {policy}
+                {driver}
                 """;
+            if (briefing.Policy != AiEconomicPolicy.MaintainBudget)
+            {
+                countryDetails.Text += $"\nBefore shocks · growth {PercentagePoints(briefing.Growth)}" +
+                    $" · Fiscal balance {briefing.BalanceRate:P2} of output · Price pressure {PercentagePoints(briefing.PricePressure)}";
+            }
         }
         else
         {

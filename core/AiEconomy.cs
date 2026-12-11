@@ -11,6 +11,10 @@ public enum AiEconomicPolicy
 public sealed record AiEconomySnapshot(
     double MonthlyOutput, double PublicDebt, double MonthlyInflation, AiEconomicPolicy Policy);
 
+public sealed record ForeignEconomicPolicy(
+    AiEconomicPolicy Policy, double InflationTarget, double DebtToMonthlyOutputTarget,
+    double Growth, double BalanceRate, double PricePressure);
+
 internal static class AiEconomy
 {
     public static CountrySnapshot Advance(CountrySnapshot country, double shock, AiBalance rules)
@@ -24,12 +28,7 @@ internal static class AiEconomy
                 ? AiEconomicPolicy.ReduceDeficit
                 : AiEconomicPolicy.Invest;
 
-        (double growth, double balanceRate, double pricePressure) = policy switch
-        {
-            AiEconomicPolicy.LowerInflation => rules.LowerInflation,
-            AiEconomicPolicy.ReduceDeficit => rules.ReduceDeficit,
-            _ => rules.Invest,
-        };
+        var (growth, balanceRate, pricePressure) = Effect(policy, rules);
         double output = Round(previous.MonthlyOutput * (1 + growth + shock));
         double debt = Round(Math.Max(0, previous.PublicDebt - output * balanceRate));
         double inflation = Round(Math.Clamp(previous.MonthlyInflation + pricePressure + shock * rules.ShockPriceShare,
@@ -37,6 +36,20 @@ internal static class AiEconomy
 
         return country with { AiEconomy = new AiEconomySnapshot(output, debt, inflation, policy) };
     }
+
+    public static ForeignEconomicPolicy Explain(AiEconomySnapshot economy, AiBalance rules)
+    {
+        var (growth, balanceRate, pricePressure) = Effect(economy.Policy, rules);
+        return new(economy.Policy, rules.InflationTarget, rules.DebtRatioTarget, growth, balanceRate, pricePressure);
+    }
+
+    private static AiPolicyBalance Effect(AiEconomicPolicy policy, AiBalance rules) => policy switch
+    {
+        AiEconomicPolicy.LowerInflation => rules.LowerInflation,
+        AiEconomicPolicy.ReduceDeficit => rules.ReduceDeficit,
+        AiEconomicPolicy.Invest => rules.Invest,
+        _ => new(0, 0, 0),
+    };
 
     private static double Round(double value) => Math.Round(value, 6, MidpointRounding.ToEven);
 }

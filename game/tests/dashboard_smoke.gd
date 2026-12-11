@@ -193,6 +193,10 @@ func _run() -> void:
         fail("The AI economy did not advance or the province selection changed.")
         return
 
+    if not ("start of the month" in country_details.text and "Before shocks" in country_details.text):
+        fail("The foreign dossier did not explain the settled AI policy and its effects.")
+        return
+
     if not ("Month 2 of 12" in overview.text and "Income tax 16" in report.text):
         fail("The dashboard did not resolve January with tax relief.")
         return
