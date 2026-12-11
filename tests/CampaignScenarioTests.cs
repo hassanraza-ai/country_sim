@@ -610,6 +610,31 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionWaterMeterInvestmentConservesWaterInLaterMonths()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var previousRules = new Campaign(2025, Campaign.DrySpellRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var meters = baseline with { PolicyId = 37 };
+        campaign.EndMonth(meters);
+        previousRules.EndMonth(meters);
+
+        var installed = campaign.EconomySnapshot!.Water!;
+        Assert.Equal(0.045m, installed.WaterPerUnit);
+        Assert.Equal(0.035m, installed.ConservationNextMonth);
+        Assert.Equal(0m, previousRules.EconomySnapshot!.Water!.ConservationNextMonth);
+        var forecast = campaign.ForecastTrade(baseline).Economy.Water!;
+        Assert.Equal(0.04825m, forecast.WaterPerUnit);
+        Assert.Equal(0.0315m, forecast.ConservationNextMonth);
+        Assert.Equal(0.05m, previousRules.ForecastTrade(baseline).Economy.Water!.WaterPerUnit);
+        var restored = CampaignSave.Read(CampaignSave.Write(campaign, baseline)).Campaign;
+        Assert.Equal(forecast, restored.ForecastTrade(baseline).Economy.Water);
+        Assert.Equal(campaign.ForecastDrought().ToArray(), restored.ForecastDrought().ToArray());
+        Assert.Equal(0.15m, WaterEfficiencyRules.V1.NextGain(0.15m, funded: true));
+    }
+
+    [Fact]
     public void GreenTransitionDrySpellReducesRechargeAndRecovers()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

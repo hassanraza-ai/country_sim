@@ -12,21 +12,25 @@ internal sealed record DroughtOutlookRules(int Version, int Months, decimal DryR
     public static DroughtOutlookRules V1 { get; } = Load();
 
     public ImmutableArray<DroughtOutlookMonth> Project(CalendarSnapshot calendar,
-        AgriculturalWaterRules water, decimal openingStock, decimal requestedWater, DrySpellRules? drySpell)
+        AgriculturalWaterRules water, AgriculturalWater? lastMonth, decimal requestedWater,
+        DrySpellRules? drySpell, WaterEfficiencyRules? efficiency)
     {
         int months = Math.Min(Months, calendar.MonthsRemaining);
         var outlook = ImmutableArray.CreateBuilder<DroughtOutlookMonth>(months);
-        decimal dryStock = openingStock;
+        decimal dryStock = lastMonth?.ClosingStock ?? water.OpeningStock;
         decimal wetStock = dryStock;
+        decimal conservation = lastMonth?.ConservationNextMonth ?? 0;
         for (int index = 0; index < months; index++)
         {
             DateOnly month = calendar.Month.AddMonths(index);
             decimal multiplier = drySpell?.RechargeMultiplier(month.Month) ?? 1;
             decimal typicalRecharge = water.MonthlyRecharge[month.Month - 1] * multiplier;
+            decimal netDemand = requestedWater * (1 - conservation);
             (dryStock, decimal dryShortfall) =
-                ProjectMonth(dryStock, typicalRecharge * DryRechargeShare, water.StorageCapacity, requestedWater);
+                ProjectMonth(dryStock, typicalRecharge * DryRechargeShare, water.StorageCapacity, netDemand);
             (wetStock, decimal wetShortfall) =
-                ProjectMonth(wetStock, typicalRecharge * WetRechargeShare, water.StorageCapacity, requestedWater);
+                ProjectMonth(wetStock, typicalRecharge * WetRechargeShare, water.StorageCapacity, netDemand);
+            conservation = efficiency?.NextGain(conservation, funded: false) ?? 0;
             outlook.Add(new(month, dryStock, wetStock, dryShortfall, wetShortfall, multiplier));
         }
         return outlook.MoveToImmutable();

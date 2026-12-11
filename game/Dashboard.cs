@@ -1540,8 +1540,11 @@ public partial class Dashboard : Control
         string weather = water.Anomaly is { } anomaly
             ? $"{DescribeRainfall(anomaly.Multiplier)} ({anomaly.Multiplier:P0} of seasonal recharge)"
             : "";
+        string conservation = water.ConservationNextMonth > 0
+            ? $"\nInstalled meters reduce water per unit by {water.ConservationNextMonth:P1} next month"
+            : "";
         return $"Agricultural water · Reservoir {water.ClosingStock:F2} units · Recharged {water.Recharge:F2}{weather}" +
-            $" · Used {water.Used:F2}{shortage}";
+            $" · Used {water.Used:F2}{shortage}{conservation}";
     }
 
     private string DescribeInventory(IndustrialInventory? inventory)
