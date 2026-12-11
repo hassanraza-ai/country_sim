@@ -27,6 +27,9 @@ jobs:
           dotnet "$check" | tee "$RUNNER_TEMP/harbor-balance.txt"
           dotnet "$check" > "$RUNNER_TEMP/harbor-balance-repeat.txt"
           cmp "$RUNNER_TEMP/harbor-balance.txt" "$RUNNER_TEMP/harbor-balance-repeat.txt"
+          dotnet "$check" --scenario-matrix | tee "$RUNNER_TEMP/scenario-balance.txt"
+          dotnet "$check" --scenario-matrix > "$RUNNER_TEMP/scenario-balance-repeat.txt"
+          cmp "$RUNNER_TEMP/scenario-balance.txt" "$RUNNER_TEMP/scenario-balance-repeat.txt"
       - name: Test the dashboard in Godot
         timeout-minutes: 5
         run: |

@@ -5,44 +5,62 @@ using Sovereign.Core;
 const ulong firstSeed = 2025;
 const int defaultSeeds = 3334;
 const int maximumSeeds = 100_000;
-int seedCount = defaultSeeds;
-if (args.Length > 1 || args.Length == 1 &&
-    (!int.TryParse(args[0], out seedCount) || seedCount is < 1 or > maximumSeeds))
+bool scenarioMatrix = args.FirstOrDefault() == "--scenario-matrix";
+var positional = scenarioMatrix ? args[1..] : args;
+int seedCount = scenarioMatrix ? 128 : defaultSeeds;
+if (positional.Length > 1 || positional.Length == 1 &&
+    (!int.TryParse(positional[0], out seedCount) || seedCount is < 1 or > maximumSeeds))
 {
-    Console.Error.WriteLine($"Pass a seed count from 1 to {maximumSeeds}.");
+    Console.Error.WriteLine($"Use [--scenario-matrix] [seed count from 1 to {maximumSeeds}].");
     return 2;
 }
 
+CampaignOptions[] settings = scenarioMatrix
+    ? (from scenario in Enum.GetValues<CampaignScenario>()
+       from difficulty in Enum.GetValues<CampaignDifficulty>()
+       from length in Enum.GetValues<CampaignLength>()
+       select new CampaignOptions(length, difficulty, Scenario: scenario)).ToArray()
+    : [default];
 var policies = Enum.GetValues<TaxPolicy>();
+string workload = scenarioMatrix ? "Scenario balance matrix" : "Harbor Recovery balance check";
 Console.WriteLine(FormattableString.Invariant(
-    $"Harbor Recovery balance check · {seedCount * policies.Length} campaigns · seeds {firstSeed}–{firstSeed + (ulong)seedCount - 1}"));
+    $"{workload} · {seedCount * policies.Length * settings.Length} campaigns · seeds {firstSeed}–{firstSeed + (ulong)seedCount - 1}"));
 using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-foreach (var tax in policies)
+foreach (var options in settings)
 {
-    var sample = new Cohort(seedCount);
-    for (int index = 0; index < seedCount; index++)
+    string group = scenarioMatrix ? $"{options.Scenario},{options.Difficulty},{options.Length}," : "";
+    if (scenarioMatrix)
+        Console.WriteLine($"\n{Campaign.ScenarioName(options.Scenario)} · {options.Difficulty} · {options.Length}");
+
+    foreach (var tax in policies)
     {
-        ulong seed = firstSeed + (ulong)index;
-        var campaign = new Campaign(seed);
-        for (int month = 1; month <= 12; month++)
+        var sample = new Cohort(seedCount);
+        for (int index = 0; index < seedCount; index++)
         {
-            var outreach = month switch
+            ulong seed = firstSeed + (ulong)index;
+            var campaign = new Campaign(seed, options);
+            while (!campaign.Snapshot.IsComplete)
             {
-                10 => CampaignAction.BudgetDebate,
-                11 or 12 => CampaignAction.JobsRally,
-                _ => CampaignAction.None,
-            };
-            var order = month == 5 ? ConflictOrder.SeekCeasefire : ConflictOrder.Hold;
-            campaign.EndMonth(new CampaignDecision(tax, Conflict: order, Outreach: outreach));
+                int month = campaign.Snapshot.MonthsResolved + 1;
+                int remaining = campaign.Snapshot.DurationMonths - month;
+                var outreach = remaining switch
+                {
+                    2 => CampaignAction.BudgetDebate,
+                    1 or 0 => CampaignAction.JobsRally,
+                    _ => CampaignAction.None,
+                };
+                var order = month == 5 ? ConflictOrder.SeekCeasefire : ConflictOrder.Hold;
+                campaign.EndMonth(new CampaignDecision(tax, Conflict: order, Outreach: outreach));
+            }
+            var government = campaign.CompleteGovernment(campaign.GovernmentOptions[0].ChosenPartner).Government!;
+            var result = new Result(campaign.Snapshot.MonthlyOutput, campaign.Snapshot.PublicDebt,
+                campaign.PoliticsSnapshot!.NationalApproval, campaign.LegacyReport!.Score, government.Outcome);
+            sample.Record(index, result);
+            digest.AppendData(Encoding.UTF8.GetBytes(FormattableString.Invariant(
+                $"{group}{seed},{tax},{result.Output:F6},{result.Debt:F6},{result.Approval:F6},{result.Legacy:F2},{result.Government}\n")));
         }
-        var government = campaign.CompleteGovernment(campaign.GovernmentOptions[0].ChosenPartner).Government!;
-        var result = new Result(campaign.Snapshot.MonthlyOutput, campaign.Snapshot.PublicDebt,
-            campaign.PoliticsSnapshot!.NationalApproval, campaign.LegacyReport!.Score, government.Outcome);
-        sample.Record(index, result);
-        digest.AppendData(Encoding.UTF8.GetBytes(FormattableString.Invariant(
-            $"{seed},{tax},{result.Output:F6},{result.Debt:F6},{result.Approval:F6},{result.Legacy:F2},{result.Government}\n")));
+        sample.Print(tax);
     }
-    sample.Print(tax);
 }
 Console.WriteLine($"Result SHA-256 {Convert.ToHexString(digest.GetHashAndReset()).ToLowerInvariant()}");
 return 0;
