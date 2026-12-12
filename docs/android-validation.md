@@ -88,6 +88,10 @@ From the repository root, run the editor with the `Android Debug` preset. Set `g
 adb install -r /tmp/sovereign-debug.apk
 ```
 
+## Parallel playtest workflow result
+
+All four API 35 emulator profiles passed touch, replay, save, and restart recovery at commit `216facf`. The slowest turn per profile ranged from 1.38 to 3.50 seconds, above the 500 ms target under software rendering. The compact ARM64 export and the standard emulator smoke test passed. [Playtest workflow](https://github.com/hassanraza-ai/country_sim/actions/runs/48931532330) · [Matrix results](https://github.com/hassanraza-ai/country_sim/actions/runs/48931532330/artifacts/16599110013) · [Standard Android smoke](https://github.com/hassanraza-ai/country_sim/actions/runs/48931520819)
+
 ## Physical device check
 
 The signed ARM64 build for commit `27de9e3` includes grid batteries, cooperative grain reserves, reserve histories, and newspaper reports when reserves are used. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48929619347/artifacts/16597821284)
