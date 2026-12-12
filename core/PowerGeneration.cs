@@ -82,8 +82,8 @@ internal sealed record HydroRules(int Version, decimal Capacity, decimal OutputP
 {
     public static HydroRules V1 { get; } = Load();
 
-    public decimal AvailableCapacity(AgriculturalWater? water) =>
-        Math.Min(Capacity, (water?.Recharge ?? 0) * OutputPerRecharge);
+    public decimal AvailableCapacity(decimal recharge) =>
+        decimal.Round(Math.Min(Capacity, recharge * OutputPerRecharge), 6, MidpointRounding.ToZero);
 
     private static HydroRules Load()
     {

@@ -188,7 +188,7 @@ Simplified:
 - Crop varieties, irrigation.
 - Early warning, insurance.
 
-The Green Transition's drought outlook projects the next three months under wetter and drier recharge assumptions. It holds current farm demand constant, projects withdrawals at the installed efficiency, and stops at the campaign handover. [Drought outlook balance values](../data/balance/drought-outlook-v1.json)
+The Green Transition's drought outlook projects the next three months under wetter and drier recharge assumptions. It holds current farm demand constant, projects withdrawals at the installed efficiency, and shows how wetter or drier conditions change available hydro capacity. The forecast stops at the campaign handover. [Drought outlook balance values](../data/balance/drought-outlook-v1.json)
 - Managed retreat.
 - Costs rise with warming.
 

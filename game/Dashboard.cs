@@ -716,7 +716,8 @@ public partial class Dashboard : Control
             string waterOutlook = drought.IsEmpty ? "" : "Drought outlook at current farm demand\n" +
                 string.Join("\n", drought.Select(month =>
                     $"{month.Month:MMMM}{DescribeRainfall(month.RechargeMultiplier)} · Reservoir {month.DryClosingStock:F2}–{month.WetClosingStock:F2}" +
-                    (month.DryShortfall > 0 ? $" · Unmet water {month.WetShortfall:F2}–{month.DryShortfall:F2}" : "")));
+                    (month.DryShortfall > 0 ? $" · Unmet water {month.WetShortfall:F2}–{month.DryShortfall:F2}" : "") +
+                    (month.HydroCapacity is { } hydro ? $" · Hydro capacity {hydro.Dry:F2}–{hydro.Wet:F2}" : "")));
             seasonalOutlook.Text = string.Join("\n\n", new[] { seasonal, waterOutlook }.Where(text => text.Length > 0));
         }
 

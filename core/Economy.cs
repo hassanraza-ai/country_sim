@@ -157,7 +157,7 @@ internal static class Economy
             int extraction = Array.FindIndex(definition.Sectors, sector => sector.Id == GreenTransitionRules.Extraction);
             fuelReserved = powerRules.ReserveFuel((double)industrial[extraction].Output, industrial[extraction].Inventory.Added);
             power = powerRules.Dispatch(previous.Power, month, (double)industrial[utility].Output, capacity[utility], trade,
-                industrialImportShare, solarRules, hydroRules?.AvailableCapacity(water) ?? 0)
+                industrialImportShare, solarRules, hydroRules?.AvailableCapacity(water?.Recharge ?? 0) ?? 0)
                 with { FuelReservedForNextMonth = fuelReserved };
         }
         var sectors = new SectorSnapshot[demand.Length];

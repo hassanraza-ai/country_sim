@@ -522,12 +522,18 @@ public sealed class CampaignScenarioTests
         Assert.Equal(january.HydroCapacity, january.HydroOutput);
         Assert.True(january.FuelBurned < legacy.ForecastTrade(baseline).Economy.Power!.FuelBurned);
 
-        for (int month = 1; month <= 7; month++)
+        for (int month = 1; month <= 6; month++)
         {
             campaign.EndMonth(baseline);
             legacy.EndMonth(baseline);
         }
 
+        var july = campaign.ForecastDrought()[0];
+        Assert.Equal(new DateOnly(2025, 7, 1), july.Month);
+        Assert.Equal((0.059904m, 0.089856m), july.HydroCapacity!.Value);
+        Assert.Null(legacy.ForecastDrought()[0].HydroCapacity);
+        campaign.EndMonth(baseline);
+        legacy.EndMonth(baseline);
         var dry = campaign.EconomySnapshot!;
         Assert.Equal(0.07488, dry.Power!.HydroCapacity);
         Assert.Equal(dry.Power.HydroCapacity, dry.Power.HydroOutput);
