@@ -1398,6 +1398,8 @@ func verify_tutorial(dashboard: Control) -> bool:
     if tutorial.visible or not "Month 1 of 12" in overview.text:
         fail("Skipping the tutorial did not leave the opening campaign intact.")
         return false
+    if not await verify_pseudolocalized_tutorial(tutorial, open_tutorial):
+        return false
     open_tutorial.pressed.emit()
     if not tutorial.visible or selection.item_count != 3 or not "Choose income tax" in title.text:
         fail("The tutorial did not offer actual tax choices.")
@@ -1453,6 +1455,34 @@ func verify_tutorial(dashboard: Control) -> bool:
     restart.pressed.emit()
     if tutorial.visible or not "Month 1 of 12" in overview.text:
         fail("A completed tutorial reopened when starting a new campaign.")
+        return false
+    return true
+
+
+func verify_pseudolocalized_tutorial(tutorial: Control, open_tutorial: Button) -> bool:
+    var original_locale := TranslationServer.get_locale()
+    TranslationServer.set_locale("fr")
+    var english_fallback := TranslationServer.translate(&"TUTORIAL_WELCOME_TITLE")
+    TranslationServer.set_locale(original_locale)
+    if english_fallback != "Your first turns in Lydora":
+        fail("The tutorial did not fall back to its English catalog.")
+        return false
+
+    TranslationServer.pseudolocalization_enabled = true
+    open_tutorial.pressed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var title: Label = tutorial.get_node("%TutorialTitle")
+    var choice: OptionButton = tutorial.get_node("%TutorialChoice")
+    var next: Button = tutorial.get_node("%TutorialContinue")
+    var close: Button = tutorial.get_node("%TutorialClose")
+    var relief := choice.get_item_text(choice.get_item_index(0))
+    var translated := title.text.begins_with("[") and next.text.begins_with("[") and "16" in relief and "{0}" not in relief
+    var fits := verify_overlay_layout(tutorial, "%TutorialContinue")
+    close.pressed.emit()
+    TranslationServer.pseudolocalization_enabled = false
+    if not translated or not fits:
+        fail("The expanded tutorial did not render localized labels and substituted values within the viewport.")
         return false
     return true
 
