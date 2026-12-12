@@ -47,6 +47,8 @@ A turn calculates its result from the previous immutable world and publishes a n
 
 ## 3. Level of Detail (LOD)
 
+The playable dossiers show the systems represented for each country. Lydora shows detailed domestic coverage. Nearby trading partners show national economic estimates and bilateral relations. Other simulated countries show national economic estimates. The figures are dated by the last settled month, while the opening state is labeled separately.
+
 The single most important performance decision. Three tiers:
 
 ### Tier A — Full Simulation (player country + up to 9 great powers + neighbors at war)

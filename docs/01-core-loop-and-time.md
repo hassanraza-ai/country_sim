@@ -37,6 +37,8 @@ Implementation: the turn resolver runs **daily sub-steps for flagged systems** a
 - Autosave at the start of each turn and after resolution.
 - Mid-turn saves are allowed (action queue preserved).
 
+When the app opens with existing saves, it selects the latest usable autosave by default and shows its campaign and date. If the current checkpoint is damaged, **Recover campaign** opens the previous copy. Players can choose another save or start a new campaign from the same screen. Manual save writes and slot renaming are available from **Saves** during play.
+
 ## 2. Turn Structure
 
 Each turn has four phases. The player can move freely between Briefing and Governance; Resolution is committed when they press **End Month**.

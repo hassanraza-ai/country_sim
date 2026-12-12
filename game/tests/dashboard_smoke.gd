@@ -123,7 +123,8 @@ func _run() -> void:
     if province_picker.item_count != 12 or country_picker.item_count != 21:
         fail("The dashboard did not show twelve provinces and twenty AI countries.")
         return
-    if not ("Mira Venn" in country_details.text and "World Development Indicators" in country_details.text):
+    if not ("Mira Venn" in country_details.text and "World Development Indicators" in country_details.text
+            and "Detailed simulation · Provinces, sectors, budget, and politics" in country_details.text):
         fail("The Lydora dossier is missing a fictional leader or source attribution.")
         return
 
@@ -152,7 +153,8 @@ func _run() -> void:
     country_picker.select(1)
     country_picker.item_selected.emit(1)
     var opening_ai := country_details.text
-    if not ("Northshore" in opening_ai and "Economic priority · Economic growth" in opening_ai and "AI policy" in opening_ai):
+    if not ("Northshore" in opening_ai and "Economic priority · Economic growth" in opening_ai and "AI policy" in opening_ai
+            and "National economy and bilateral relations · Opening estimates" in opening_ai):
         fail("Selecting an AI country did not show its economy.")
         return
 
@@ -234,7 +236,8 @@ func _run() -> void:
         fail("The AI economy did not advance or the province selection changed.")
         return
 
-    if not ("start of the month" in country_details.text and "Before shocks" in country_details.text):
+    if not ("start of the month" in country_details.text and "Before shocks" in country_details.text
+            and "Estimates for January 2025" in country_details.text):
         fail("The foreign dossier did not explain the settled AI policy and its effects.")
         return
 

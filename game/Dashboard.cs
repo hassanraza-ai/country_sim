@@ -1419,8 +1419,9 @@ public partial class Dashboard : Control
 
     private void ShowCountry()
     {
-        var country = campaign.World.GetCountry(new CountryId(countryPicker.GetSelectedId()));
-        if (country.Id == campaign.World.PlayerCountryId)
+        var world = campaign.World;
+        var country = world.GetCountry(new CountryId(countryPicker.GetSelectedId()));
+        if (country.Id == world.PlayerCountryId)
         {
             var dossier = campaign.Dossier;
             var reference = dossier.Reference;
@@ -1435,6 +1436,7 @@ public partial class Dashboard : Control
             countryDetails.Text = $"""
                 {country.Name} · Population {country.Population:N0}
                 {dossier.Capital} · {dossier.Government}
+                Detailed simulation · Provinces, sectors, budget, and politics
                 {leadership}
 
                 Real-world reference · {reference.Country}, {reference.Year}
@@ -1445,6 +1447,13 @@ public partial class Dashboard : Control
         else if (country.AiEconomy is { } economy)
         {
             var briefing = campaign.GetForeignEconomicPolicy(country.Id)!;
+            string estimateDate = world.Calendar.MonthsResolved == 0
+                ? "Opening estimates"
+                : $"Estimates for {world.Calendar.Month.AddMonths(-1):MMMM yyyy}";
+            bool hasRelations = world.Diplomacy?.Relations.Any(relation => relation.Partner == country.Id) ?? false;
+            string coverage = hasRelations
+                ? "National economy and bilateral relations"
+                : "National economy";
             string priority = briefing.Priority switch
             {
                 AiPolicyPriority.Growth => "Economic growth",
@@ -1463,6 +1472,7 @@ public partial class Dashboard : Control
             };
             countryDetails.Text = $"""
                 {country.Name} · Population {country.Population:N0}
+                {coverage} · {estimateDate}
                 Monthly output {economy.MonthlyOutput:F2} · Public debt {economy.PublicDebt:F2}
                 Monthly inflation {economy.MonthlyInflation:P2}
                 Economic priority · {priority}
@@ -1477,7 +1487,7 @@ public partial class Dashboard : Control
         }
         else
         {
-            countryDetails.Text = $"{country.Name} · Population {country.Population:N0}";
+            countryDetails.Text = $"{country.Name} · Population {country.Population:N0}\nPopulation record";
         }
     }
 
