@@ -1,5 +1,7 @@
+using System.Security.Cryptography;
 using Sovereign.Core;
 using Xunit;
+using ZstdSharp;
 
 namespace Sovereign.Tests;
 
@@ -146,6 +148,42 @@ public sealed class CampaignSaveTests
         Assert.Throws<InvalidDataException>(() => CampaignSave.Read(file));
         Assert.Throws<InvalidDataException>(() => CampaignSave.Read(file.AsSpan(0, 8)));
         Assert.Throws<InvalidDataException>(() => CampaignSave.Read(new byte[CampaignSave.MaxFileSize + 1]));
+    }
+
+    [Theory]
+    [InlineData(Campaign.LegacyRulesVersion)]
+    [InlineData(Campaign.CurrentRulesVersion)]
+    public void RejectsTruncatedAndTrailingPayloadsWithValidChecksums(byte version)
+    {
+        const int checksumOffset = 5;
+        const int payloadOffset = checksumOffset + SHA256.HashSizeInBytes;
+        var campaign = new Campaign(2025, version);
+        campaign.EndMonth(TaxPolicy.Baseline);
+        byte[] valid = CampaignSave.Write(campaign, TaxPolicy.Increase);
+        using var decompressor = new Decompressor();
+        using var compressor = new Compressor();
+        byte[] payload = decompressor.Unwrap(valid.AsSpan(payloadOffset)).ToArray();
+        Assert.Equal(valid, Repack(payload));
+
+        // Sample truncations across the tuple header, decisions, and world state when present.
+        foreach (int length in new[] { 0, 1, payload.Length / 2, payload.Length - 1 })
+        {
+            byte[] truncated = Repack(payload.AsSpan(0, length));
+            Assert.Throws<InvalidDataException>(() => CampaignSave.Read(truncated));
+        }
+        byte[] trailing = Repack([.. payload, 0xC0]);
+        var exception = Assert.Throws<InvalidDataException>(() => CampaignSave.Read(trailing));
+        Assert.Contains("unexpected data", exception.Message);
+
+        byte[] Repack(ReadOnlySpan<byte> data)
+        {
+            byte[] compressed = compressor.Wrap(data).ToArray();
+            byte[] result = new byte[payloadOffset + compressed.Length];
+            valid.AsSpan(0, checksumOffset).CopyTo(result);
+            compressed.CopyTo(result, payloadOffset);
+            SHA256.HashData(compressed, result.AsSpan(checksumOffset, SHA256.HashSizeInBytes));
+            return result;
+        }
     }
 
     [Fact]
