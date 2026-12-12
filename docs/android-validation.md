@@ -40,6 +40,8 @@ The universal APK measured 92,024,582 bytes. The ARM64 APK measured 45,696,865 b
 
 The worker starts when the player ends the month. The dashboard publishes the settled campaign and releases input on the scene thread after the automatic checkpoints finish. In the standard API 35 run, the longest of 16 measured turns took 119.06 ms from End Month to restored input. The highest worker and simulation times were 106.81 ms and 28.23 ms respectively. Linux and Android produced identical completed saves. [Standard Android run](https://github.com/hassanraza-ai/country_sim/actions/runs/48756384041)
 
+Build `67f2734` matched the Linux replay digest on the standard API 35 emulator. The slowest of 21 measured turns took 163.02 ms, and the completed save was 6,443 bytes. The compact ARM64 signing job also passed. [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48933620178)
+
 Build `3124ba0` completed all four layouts, matched the Linux save digest, and restored the confirmed government after each restart. All four layouts missed the 500 ms turn target. The slowest turns ranged from 1,067.76 ms to 2,299.10 ms. The highest reported simulation time across the four profiles was 105.07 ms. [Matrix results](https://github.com/hassanraza-ai/country_sim/actions/runs/48757181593/artifacts/16510025945)
 
 Build `6fa03b7` also matched the Linux save and recovered the handover on every layout. Its four slowest turns ranged from 1,199.90 ms to 1,569.15 ms, with simulation at or below 57.89 ms across the profiles. Every layout exceeded the 500 ms turn target. [Matrix results](https://github.com/hassanraza-ai/country_sim/actions/runs/48772016142/artifacts/16517726134)
