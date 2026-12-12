@@ -56,6 +56,7 @@ The Green Transition also uses run-of-river hydro. Incoming water determines how
 
 ### 2.5 Energy transition
 - Renewables buildout; storage; grid upgrades. In The Green Transition, Solar installation grants fund additional capacity that comes online the following month. The new panels remain subject to seasonal sunlight and the grid limit. [Solar investment balance values](../data/balance/solar-investment-v1.json)
+- Grid maintenance crews restore capacity immediately and leave another 4.5% of base grid capacity available from the following month. That bonus wears down by 5% per month. Projects that restore grid capacity share a 12% cap. [Grid investment balance values](../data/balance/capacity-investment-v2.json)
 - Grid batteries store wind power when funded. Charging diverts some current supply and loses a share in conversion. Later turns draw from stored energy when generators fall short, within the grid limit. [Grid storage balance values](../data/balance/grid-storage-v1.json)
 - Nuclear option.
 - Fossil phase-out; stranded assets.

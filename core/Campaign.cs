@@ -158,7 +158,8 @@ public sealed class Campaign
     internal const byte GridStorageRulesVersion = 54;
     internal const byte GrainReserveRulesVersion = 55;
     internal const byte ReserveNewsRulesVersion = 56;
-    internal const byte CurrentRulesVersion = ReserveNewsRulesVersion;
+    internal const byte GridReinforcementRulesVersion = 57;
+    internal const byte CurrentRulesVersion = GridReinforcementRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -279,7 +280,9 @@ public sealed class Campaign
         RulesVersion >= IndustrialInputsRulesVersion && Options.Scenario == CampaignScenario.GreenTransition;
     private WageRules? WageModel => RulesVersion >= WageRulesVersion && UsesIndustrialInputs ? WageRules.V1 : null;
     private CapacityInvestment? InvestmentModel =>
-        RulesVersion >= CapacityInvestmentRulesVersion && UsesIndustrialInputs ? CapacityInvestment.V1 : null;
+        RulesVersion >= CapacityInvestmentRulesVersion && UsesIndustrialInputs
+            ? RulesVersion >= GridReinforcementRulesVersion ? CapacityInvestment.V2 : CapacityInvestment.V1
+            : null;
     private LaborRules? LaborModel => RulesVersion >= LaborParticipationRulesVersion && UsesIndustrialInputs ? LaborRules.V1 : null;
     public ImmutableArray<HouseholdWageIncome> DescribeHouseholdWages() =>
         EconomySnapshot is { Wages: not null } economy ? HouseholdWageRules.V1.Describe(scenario, economy) : [];
