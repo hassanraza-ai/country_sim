@@ -84,7 +84,9 @@
 | LLM at runtime | Variety | Offline, cost, safety, determinism |
 | Hybrid (LLM offline for drafts) | Speed | Review burden |
 
-**Recommendation:** Hand-written events + template-based newspaper. Use LLMs only for internal drafting, never runtime.
+**Accepted.** Write scenario introductions, event briefings and choices, character biographies, advisor lines, and glossary definitions as authored content. Use templates for newspapers and routine reports, with values taken from the settled turn. Any AI-assisted drafts go through editorial review before inclusion. The shipped game uses local content and deterministic templates. [Event and narrative design](10-content-data-and-events.md)
+
+Before shipping a content change, check that each reachable branch reads coherently, the preview matches the settled consequences, and report values agree with the simulation. Review how the writing represents people, groups, and historical inspirations. Verify revised text in each supported locale where it appears. [Sensitivity and attribution requirements](15-legal-ethics-monetization.md)
 
 ## 8. Multiplayer
 
@@ -96,7 +98,7 @@
 | Async | Nice-to-have | Server, cheating, complexity |
 | Real-time | Exciting | Huge scope, netcode |
 
-**Recommendation:** No multiplayer at launch. Research async for v2.
+**Accepted.** Launch as an offline single-player game. The post-launch roadmap reserves research time for asynchronous multiplayer. That research will evaluate turn exchange, save compatibility, and the cost of operating and supporting the feature before a release decision. [Launch scope](00-vision-and-scope.md) · [Post-launch roadmap](13-roadmap-team-budget.md#15-post-launch-roadmap)
 
 ## 9. Monetization
 

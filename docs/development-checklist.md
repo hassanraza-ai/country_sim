@@ -28,8 +28,8 @@ Use this checklist to work through the draft plan in dependency order. Each ID i
 - [ ] **A13** Approve the economy model and cut order after the core economy and trade benchmarks.
 - [ ] **A14** Select final conflict abstraction and explainability after the slice theater.
 - [ ] **A15** Choose AI detail, allowed information, and decision model after world simulation tests.
-- [ ] **A16** Choose authored, templated, or generated narrative by content type and document review requirements.
-- [ ] **A17** Record the multiplayer scope decision and any post-launch research.
+- [x] **A16** Choose authored, templated, or generated narrative by content type and document review requirements. [Narrative decision](17-open-questions.md#7-narrative-generation) · [Content and replay verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48934101609)
+- [x] **A17** Record the multiplayer scope decision and any post-launch research. [Multiplayer decision](17-open-questions.md#8-multiplayer) · [Offline packaging verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48934101568)
 - [ ] **A18** Confirm the edition, demo and pricing model before store preparation.
 - [ ] **A19** Select map fidelity and boundaries after device measurements and data review.
 - [ ] **A20** Confirm launch languages, translation ownership and community language policy.
