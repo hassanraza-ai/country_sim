@@ -311,6 +311,8 @@ English, Spanish, Portuguese (Brazil), French, German, Russian, Simplified Chine
 - Font support (CJK, Cyrillic, Arabic later).
 - Text expansion (German +30%).
 
+The first-session tutorial uses stable keys in an English Godot gettext catalog. Translator notes describe the arguments for formatted messages. The dashboard smoke test checks English fallback and opens the tax step with Godot’s expanded pseudolocalization, including a formatted tax rate and the primary action’s layout. [Tutorial catalog](../game/locale/tutorial.en.po)
+
 ### 7.3 Cultural adaptation
 - Sensitive topics localized carefully.
 - Date/number formats.

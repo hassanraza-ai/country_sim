@@ -4,6 +4,7 @@
 
 [node name="Tutorial" type="ColorRect"]
 visible = false
+auto_translate_mode = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -37,7 +38,6 @@ layout_mode = 2
 autowrap_mode = 2
 
 [node name="TutorialChoice" type="OptionButton" parent="Center/Card/Lesson"]
-accessibility_name = "Tutorial decision"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
