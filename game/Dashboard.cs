@@ -1187,7 +1187,7 @@ public partial class Dashboard : Control
                 if (group.Key == 0 && utilityResponse is { StandbyCapacity: > 0 } rent)
                     changes.Add($"{rent.StandbyCapacity:F2} units of standby thermal capacity");
                 if (group.Key == 0 && utilityResponse is { DemandReduction: > 0 } conserve)
-                    changes.Add($"{conserve.DemandReduction:P0} less utility demand");
+                    changes.Add($"{conserve.DemandReduction:0%} less utility demand");
                 if (group.Any(effect => effect.FollowUpEventId != 0) && group.Key < monthsRemaining - 1)
                     changes.Add("follow-up briefing");
                 return changes.Count == 0 ? null : $"{timing} · {string.Join(" · ", changes)}";
@@ -1535,7 +1535,7 @@ public partial class Dashboard : Control
             _ => "",
         };
         string solarInvestment = power.SolarBonusNextMonth > 0
-            ? $"\nSolar grants add {power.SolarBonusNextMonth:F2} units of installed capacity available next month." : "";
+            ? $"\nSolar capacity funded by grants next month {power.SolarBonusNextMonth:F2} units." : "";
         return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
             $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar}{hydro}\n" +
             $"Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
