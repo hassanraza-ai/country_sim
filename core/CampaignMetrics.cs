@@ -30,6 +30,7 @@ public enum MetricId
     AgriculturalReservoir,
     DomesticGeneration,
     PowerFuelStock,
+    RenewableGenerationShare,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -101,13 +102,17 @@ internal static class CampaignMetrics
             AddTransitionMetrics(readings, scenario.Economy, transitionEconomy, previous?.Economy);
             if (transitionEconomy.Power is { } power)
             {
-                ImmutableArray<MetricContributor> generators = [new("Wind", power.WindOutput), new("Thermal", power.ThermalOutput)];
+                ImmutableArray<MetricContributor> renewable = [new("Wind", power.WindOutput)];
                 if (power.SolarCapacity > 0)
-                    generators = generators.Insert(1, new("Solar", power.SolarOutput));
+                    renewable = renewable.Add(new("Solar", power.SolarOutput));
                 if (power.HydroCapacity > 0)
-                    generators = generators.Insert(generators.Length - 1, new("Hydro", power.HydroOutput));
-                readings.Add(new(MetricId.DomesticGeneration, power.TotalOutput, previous?.Economy?.Power?.TotalOutput,
-                    generators, ExplainsLevel: true));
+                    renewable = renewable.Add(new("Hydro", power.HydroOutput));
+                var prior = previous?.Economy?.Power;
+                readings.Add(new(MetricId.DomesticGeneration, power.TotalOutput, prior?.TotalOutput,
+                    renewable.Add(new("Thermal", power.ThermalOutput)), ExplainsLevel: true));
+                readings.Add(new(MetricId.RenewableGenerationShare, RenewableShare(power), prior is null ? null : RenewableShare(prior),
+                    renewable.Select(source => new MetricContributor(source.Name, ShareOfGeneration(source.Amount, power))).ToImmutableArray(),
+                    ExplainsLevel: true));
                 readings.Add(new(MetricId.PowerFuelStock, (double)power.ClosingFuel, (double)power.OpeningFuel,
                     [new("Opening fuel", (double)power.OpeningFuel), new("Fuel imports", (double)power.ImportedFuel),
                         new("Fuel burned", -(double)power.FuelBurned), new("Domestic reserves added", (double)power.FuelReservedForNextMonth)],
@@ -169,7 +174,7 @@ internal static class CampaignMetrics
                     or MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate => MetricOwner.Treasury,
                 MetricId.BankDeposits or MetricId.BankLoans or MetricId.LoanToDepositRatio => MetricOwner.Banking,
                 MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.AgriculturalReservoir or MetricId.DomesticGeneration
-                    or MetricId.PowerFuelStock => MetricOwner.Environment,
+                    or MetricId.PowerFuelStock or MetricId.RenewableGenerationShare => MetricOwner.Environment,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);
@@ -184,6 +189,12 @@ internal static class CampaignMetrics
         }
         return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
     }
+
+    private static double RenewableShare(PowerGeneration power) =>
+        ShareOfGeneration(power.WindOutput + power.SolarOutput + power.HydroOutput, power);
+
+    private static double ShareOfGeneration(double output, PowerGeneration power) =>
+        power.TotalOutput > 0 ? output / power.TotalOutput * 100 : 0;
 
     private static void AddCoreInflation(
         ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition, EconomySnapshot current,

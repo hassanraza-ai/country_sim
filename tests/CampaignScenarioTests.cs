@@ -670,6 +670,10 @@ public sealed class CampaignScenarioTests
             var generation = campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
             var stock = campaign.MetricHistory[^1].Find(MetricId.PowerFuelStock)!;
             Assert.Equal(utilities.Output, generation.Value);
+            var renewable = campaign.MetricHistory[^1].Find(MetricId.RenewableGenerationShare)!;
+            Assert.Equal((utilities.Output - power.ThermalOutput) / utilities.Output * 100, renewable.Value, 6);
+            Assert.Equal(renewable.Value, renewable.Contributors.Sum(source => source.Amount), 6);
+            Assert.InRange(renewable.Value, 0, 100);
             Assert.Equal((double)power.ClosingFuel, stock.Value);
             Assert.Equal(MetricConfidence.Reconciled, generation.Provenance.Confidence);
             Assert.Equal(MetricConfidence.Reconciled, stock.Provenance.Confidence);
