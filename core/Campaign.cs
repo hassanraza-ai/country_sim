@@ -152,7 +152,8 @@ public sealed class Campaign
     internal const byte SolarGenerationRulesVersion = 48;
     internal const byte HydroGenerationRulesVersion = 49;
     internal const byte WindLullRulesVersion = 50;
-    internal const byte CurrentRulesVersion = WindLullRulesVersion;
+    internal const byte UtilityResponseRulesVersion = 51;
+    internal const byte CurrentRulesVersion = UtilityResponseRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -830,6 +831,12 @@ public sealed class Campaign
         if (powerRules is not null && PreviewFuelImportPriority(program?.Id ?? 0) is { } fuelShare)
             powerRules = powerRules with { FuelImportReserveShare = fuelShare };
 
+        var utilityResponse = RulesVersion >= UtilityResponseRulesVersion && powerRules is not null
+            ? UtilityResponseRules.V1.Find(eventTurn?.SelectedChoice)
+            : null;
+        if (powerRules is not null && utilityResponse is { StandbyCapacity: > 0 })
+            powerRules = powerRules with { ThermalCapacity = powerRules.ThermalCapacity + utilityResponse.StandbyCapacity };
+
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
                 GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null,
@@ -841,7 +848,7 @@ public sealed class Campaign
                 RulesVersion >= CultivableLandRulesVersion && UsesIndustrialInputs ? CultivableLandRules.V1 : null,
                 DrySpellModel?.RechargeMultiplier(calendar.Month.Month) ?? 1, WaterEfficiencyModel,
                 RulesVersion >= SolarGenerationRulesVersion && UsesIndustrialInputs ? SolarRules.V1 : null,
-                HydroModel, WindLullModel?.ShareFor(calendar.Month.Month))
+                HydroModel, WindLullModel?.ShareFor(calendar.Month.Month), utilityResponse)
             : null;
         if (RulesVersion >= EmissionsRulesVersion && economy?.Power is not null)
             economy = economy with { Emissions = EmissionsRules.V1.Account(economy) };
