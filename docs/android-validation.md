@@ -90,7 +90,7 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-The signed ARM64 build for commit `6ec8332` includes grid batteries, cooperative grain reserves, and both reserve histories in The Green Transition. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48929237995/artifacts/16596349646)
+The signed ARM64 build for commit `27de9e3` includes grid batteries, cooperative grain reserves, reserve histories, and newspaper reports when reserves are used. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48929619347/artifacts/16597821284)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 

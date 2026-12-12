@@ -140,7 +140,8 @@ internal sealed class CampaignEvents
         return turn;
     }
 
-    public CampaignEventsSnapshot Finish(EventTurn turn, DateOnly month, WorldSnapshot outcome, bool includeEnvironmentNews = false)
+    public CampaignEventsSnapshot Finish(EventTurn turn, DateOnly month, WorldSnapshot outcome,
+        bool includeEnvironmentNews = false, bool includeReserveNews = false)
     {
         var systems = outcome.PlayerCountry.Systems!;
         if (!outcome.Calendar.IsComplete)
@@ -177,9 +178,19 @@ internal sealed class CampaignEvents
                 var food = FoodSupply.Account(economy, trade);
                 string headline = anomaly.Multiplier > 1 ? "Rainfall recovery lifts reservoir recharge" :
                     water.ConstrainsOutput ? "Dry spell limits farm output" : "Dry spell slows reservoir recharge";
+                string sources = includeReserveNews && food.ReserveSupply > 0 ? "Farms, reserves, and imports" : "Farms and imports";
                 string detail = FormattableString.Invariant(
-                    $"Reservoir recharge {water.Recharge:F2} units against {anomaly.SeasonalRecharge:F2} in a typical month. Farms and imports covered {food.Coverage:P1} of food demand.");
+                    $"Reservoir recharge {water.Recharge:F2} units against {anomaly.SeasonalRecharge:F2} in a typical month. {sources} covered {food.Coverage:P1} of food demand.");
                 turn.Entries.Add(new(headline, detail, NewsKind.Economy));
+            }
+            if (includeReserveNews && systems.Economy is { } settledEconomy)
+            {
+                if (settledEconomy.Power?.Storage is { Discharged: > 0 } battery)
+                    turn.Entries.Add(new("Grid batteries cover part of the power shortfall", FormattableString.Invariant(
+                        $"Stored wind supplied {battery.Discharged:F2} units of electricity. The batteries hold {battery.Closing:F2} units."), NewsKind.Economy));
+                if (settledEconomy.Sectors.First(sector => sector.Id == "AGR").Grain is { Released: > 0 } grain)
+                    turn.Entries.Add(new("Grain reserves release supplies", FormattableString.Invariant(
+                        $"The reserve supplied {grain.Released:F2} units before imports cleared. It holds {grain.Closing:F2} units."), NewsKind.Economy));
             }
             if (outcome.Diplomacy?.LastDispatch is { } dispatch && dispatch.Month == month)
                 turn.Entries.Add(new($"Dispatch from {outcome.GetCountry(dispatch.Order.Target).Name}", dispatch.Result, NewsKind.Diplomacy, "samira-renn"));

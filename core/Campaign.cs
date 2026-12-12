@@ -157,7 +157,8 @@ public sealed class Campaign
     internal const byte EmissionsStandardRulesVersion = 53;
     internal const byte GridStorageRulesVersion = 54;
     internal const byte GrainReserveRulesVersion = 55;
-    internal const byte CurrentRulesVersion = GrainReserveRulesVersion;
+    internal const byte ReserveNewsRulesVersion = 56;
+    internal const byte CurrentRulesVersion = ReserveNewsRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -986,7 +987,8 @@ public sealed class Campaign
                 ? [] : before.ConflictSchedule.RemoveAll(booking => SameMonth(booking.Date, calendar.Month)),
         };
         var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld,
-            includeEnvironmentNews: RulesVersion >= EnvironmentalNewsRulesVersion);
+            includeEnvironmentNews: RulesVersion >= EnvironmentalNewsRulesVersion,
+            includeReserveNews: RulesVersion >= ReserveNewsRulesVersion);
         var metrics = CampaignMetrics.Capture(scenario, RulesVersion, updatedCountry.Systems!, calendar.Month, systems);
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);

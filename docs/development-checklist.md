@@ -227,6 +227,7 @@ Sources [Diplomacy and intelligence](07-diplomacy-and-intelligence.md) · [War](
   - [x] Chart renewable electricity share with separate wind, solar, and hydro contributions. Exercise the utility choice previews in the dashboard fixture. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48927688638) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48927690663)
   - [x] Enforce the funded monthly thermal emissions standard in dispatch. Show the cap and projected emissions before the turn and verify load and replay. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48927980053) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48927980193)
   - [x] Chart grid battery charge and grain reserves, and reconcile additions, releases, and losses after loading. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48929235437) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48929237995)
+  - [x] Publish battery and grain releases in the Lydora Herald and verify their editions survive save and reload. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48929618423) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48929619347)
 
 Sources [Environment and resources](09-environment-and-resources.md) · [Formulas](appendix-a-formulas.md) · [Systems map](18-systems-map.md)
 

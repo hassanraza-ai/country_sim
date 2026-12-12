@@ -97,3 +97,5 @@ Version 53 records the emissions limit when the thermal standard is funded. Repl
 Version 54 records the opening grid battery charge, wind sent to storage, conversion losses, and electricity returned to the grid. Replay checks each flow against the funded charging order and the shortfall left after generation.
 
 Version 55 records the opening grain reserve, surplus purchases, releases, and spoilage. Replay checks the closing stock and its effect on domestic grain supply and imports. Earlier campaigns retain their existing market rules.
+
+Version 56 includes newspaper stories when grid batteries or grain reserves supply a shortfall. They use the existing edition format and preserve the quantity released and remaining in the saved edition.

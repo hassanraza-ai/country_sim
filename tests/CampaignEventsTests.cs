@@ -6,6 +6,32 @@ namespace Sovereign.Tests;
 public sealed class CampaignEventsTests
 {
     [Fact]
+    public void HeraldReportsBatteryReleasesAndRestoresTheEdition()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var prior = new Campaign(2025, Campaign.GrainReserveRulesVersion, options: options);
+        int charging = campaign.Policies.Single(program => program.Title == "Charge grid batteries").Id;
+        int standard = campaign.Policies.Single(program => program.Title == "Thermal emissions standard").Id;
+
+        for (int month = 1; month <= 9; month++)
+        {
+            int program = month is 7 or 8 ? charging : month == 9 ? standard : 0;
+            var decision = new CampaignDecision(TaxPolicy.Baseline, PolicyId: program);
+            campaign.EndMonth(decision);
+            prior.EndMonth(decision);
+        }
+
+        Assert.True(campaign.EconomySnapshot!.Power!.Storage!.Discharged > 0);
+        var article = Assert.Single(campaign.World.Events!.Newspaper[^1].Entries,
+            entry => entry.Headline == "Grid batteries cover part of the power shortfall");
+        Assert.Contains("Stored wind supplied", article.Detail);
+        Assert.DoesNotContain(prior.World.Events!.Newspaper[^1].Entries, entry => entry.Headline == article.Headline);
+        var saved = CampaignSave.Read(CampaignSave.Write(campaign, TaxPolicy.Baseline)).Campaign;
+        Assert.Contains(article, saved.World.Events!.Newspaper[^1].Entries);
+    }
+
+    [Fact]
     public void HeraldReportsSettledDroughtAndRecovery()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
