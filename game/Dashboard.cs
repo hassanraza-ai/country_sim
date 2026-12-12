@@ -1034,6 +1034,10 @@ public partial class Dashboard : Control
         double training = campaign.PreviewTraining(program);
         if (training > 0)
             changes.Add($"{training:F1} thousand additional qualified workers from next month");
+        if (campaign.PreviewIrrigationInvestment(program.Id) is { } irrigation)
+            changes.Add(irrigation > 0
+                ? $"{irrigation:0.0%} additional water savings per unit from next month"
+                : "Installed conservation is at its capacity limit");
         decimal waterSavings = campaign.PreviewWaterConservation(program.Id);
         if (waterSavings > 0)
             changes.Add($"{waterSavings:0%} less water per unit of agricultural output");
@@ -1593,7 +1597,7 @@ public partial class Dashboard : Control
             ? $"{DescribeRainfall(anomaly.Multiplier)} ({anomaly.Multiplier:P0} of seasonal recharge)"
             : "";
         string conservation = water.ConservationNextMonth > 0
-            ? $"\nInstalled meters reduce water per unit by {water.ConservationNextMonth:P1} next month"
+            ? $"\nInstalled conservation reduces water per unit by {water.ConservationNextMonth:P1} next month"
             : "";
         return $"Agricultural water · Reservoir {water.ClosingStock:F2} units · Recharged {water.Recharge:F2}{weather}" +
             $" · Used {water.Used:F2}{shortage}{conservation}";

@@ -159,7 +159,8 @@ public sealed class Campaign
     internal const byte GrainReserveRulesVersion = 55;
     internal const byte ReserveNewsRulesVersion = 56;
     internal const byte GridReinforcementRulesVersion = 57;
-    internal const byte CurrentRulesVersion = GridReinforcementRulesVersion;
+    internal const byte IrrigationRulesVersion = 58;
+    internal const byte CurrentRulesVersion = IrrigationRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -211,6 +212,13 @@ public sealed class Campaign
             Policies = Policies.Add(storage.Program);
         if (GrainReserveModel is { } grain)
             Policies = Policies.Add(grain.Program);
+        if (WaterEfficiencyModel?.IrrigationProgram is { } irrigation)
+        {
+            if (Policies.Any(policy => policy.Id == irrigation.Id ||
+                string.Equals(policy.Title, irrigation.Title, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("The drip irrigation program duplicates an existing policy.");
+            Policies = Policies.Add(irrigation);
+        }
         Briefings = rulesVersion >= BriefingRulesVersion ? HarborBriefings.V1 : null;
         eventCatalog = Briefings is { } pack && content is not null
             ? new CampaignEvents([.. content.Events.Definitions, .. pack.Crises.Select(item => item.Event)], scenario.DurationMonths, pack)
@@ -294,7 +302,9 @@ public sealed class Campaign
         RulesVersion >= DrySpellRulesVersion && UsesIndustrialInputs ? DrySpellRules.V1 : null;
 
     private WaterEfficiencyRules? WaterEfficiencyModel =>
-        RulesVersion >= WaterEfficiencyRulesVersion && UsesIndustrialInputs ? WaterEfficiencyRules.V1 : null;
+        RulesVersion >= WaterEfficiencyRulesVersion && UsesIndustrialInputs
+            ? RulesVersion >= IrrigationRulesVersion ? WaterEfficiencyRules.V2 : WaterEfficiencyRules.V1
+            : null;
 
     private HydroRules? HydroModel =>
         RulesVersion >= HydroGenerationRulesVersion && UsesIndustrialInputs ? HydroRules.V1 : null;
@@ -327,6 +337,16 @@ public sealed class Campaign
     }
 
     public decimal PreviewWaterConservation(int policyId) => WaterModel?.Gain(policyId) ?? 0;
+
+    public decimal? PreviewIrrigationInvestment(int policyId)
+    {
+        var efficiency = WaterEfficiencyModel;
+        if (efficiency?.IrrigationProgram?.Id != policyId)
+            return null;
+
+        decimal installed = EconomySnapshot?.Water?.ConservationNextMonth ?? 0;
+        return efficiency.NextGain(installed, funded: false, programId: policyId) - efficiency.NextGain(installed, funded: false);
+    }
 
     public decimal? PreviewFuelImportPriority(int policyId)
     {

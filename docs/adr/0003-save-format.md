@@ -101,3 +101,5 @@ Version 55 records the opening grain reserve, surplus purchases, releases, and s
 Version 56 includes newspaper stories when grid batteries or grain reserves supply a shortfall. They use the existing edition format and preserve the quantity released and remaining in the saved edition.
 
 Version 57 gives the existing Grid maintenance crews program a carryover bonus. Replay uses capacity investment balance version 2, which includes the new project and retains the existing wear rate and bonus cap. Earlier campaigns keep balance version 1.
+
+Version 58 adds the Drip irrigation grants program. Replay uses water efficiency balance version 2, which applies the new grant to following-month agricultural water savings and forecasts. It uses the existing saved conservation balance.

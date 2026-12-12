@@ -192,7 +192,7 @@ Simplified:
 
 ### 6.4 Adaptation
 - Infrastructure (dikes, drainage, cooling).
-- Crop varieties, irrigation.
+- Crop varieties, irrigation. Drip irrigation grants fund water savings from the following month. The savings combine with water meter upgrades, wear down over time, and reduce projected farm withdrawals. [Water efficiency balance values](../data/balance/water-efficiency-v2.json)
 - Early warning, insurance.
 
 The Green Transition's drought outlook projects the next three months under wetter and drier recharge assumptions. It holds current farm demand constant, projects withdrawals at the installed efficiency, and shows how wetter or drier conditions change available hydro capacity. The forecast stops at the campaign handover. [Drought outlook balance values](../data/balance/drought-outlook-v1.json)

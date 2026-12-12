@@ -42,6 +42,7 @@
         <EmbeddedResource Include="../data/balance/drought-outlook-v1.json" LogicalName="Sovereign.DroughtOutlook.V1.json" />
         <EmbeddedResource Include="../data/balance/dry-spell-v1.json" LogicalName="Sovereign.DrySpell.V1.json" />
         <EmbeddedResource Include="../data/balance/water-efficiency-v1.json" LogicalName="Sovereign.WaterEfficiency.V1.json" />
+        <EmbeddedResource Include="../data/balance/water-efficiency-v2.json" LogicalName="Sovereign.WaterEfficiency.V2.json" />
         <EmbeddedResource Include="../data/balance/tax-compliance-v1.json" LogicalName="Sovereign.TaxCompliance.V1.json" />
         <EmbeddedResource Include="../data/balance/harbor-ai-priorities-v1.json" LogicalName="Sovereign.HarborRecovery.AiPriorities.V1.json" />
         <EmbeddedResource Include="../data/balance/harbor-recovery-v1.json" LogicalName="Sovereign.HarborRecovery.Balance.V1.json" />

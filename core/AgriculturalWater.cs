@@ -31,7 +31,7 @@ internal sealed record AgriculturalWaterRules(
         decimal waterPerUnit = WaterPerOutput * (1 - currentGain);
         if (storedGain > 0)
             waterPerUnit *= 1 - storedGain;
-        decimal nextGain = efficiency?.NextGain(storedGain, funded: currentGain > 0) ?? 0;
+        decimal nextGain = efficiency?.NextGain(storedGain, funded: currentGain > 0, programId: policyId) ?? 0;
         decimal outputLimit = decimal.Round((opening + recharge - spill) / waterPerUnit, 6, MidpointRounding.ToZero);
         return new(opening, recharge, spill, 0, waterPerUnit, (double)outputLimit, (double)outputLimit < plannedOutput, anomaly, nextGain);
     }
