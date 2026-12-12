@@ -94,6 +94,8 @@ public partial class ProvinceMap : Control
 
     public void SelectProvince(int id)
     {
+        if (selectedId == id)
+            return;
         selectedId = id;
         QueueRedraw();
     }

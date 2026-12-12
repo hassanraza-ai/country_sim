@@ -8,7 +8,8 @@ public partial class Dashboard : Control
 {
     [Signal]
     public delegate void TurnFinishedEventHandler(
-        bool advanced, double elapsedMilliseconds, double workerMilliseconds, double simulationMilliseconds);
+        bool advanced, double elapsedMilliseconds, double workerMilliseconds, double simulationMilliseconds,
+        double publicationMilliseconds);
 
     private enum TurnPhase { BeforeCheckpoint, Simulation, AfterCheckpoint }
 
@@ -348,10 +349,10 @@ public partial class Dashboard : Control
         bool inputWasDisabled = viewport.GuiDisableInput;
         viewport.GuiDisableInput = true;
 
-        (bool advanced, double workerMs, double simulationMs) = (false, 0.0, 0.0);
+        (bool advanced, double workerMs, double simulationMs, double publicationMs) = (false, 0, 0, 0);
         try
         {
-            (advanced, workerMs, simulationMs) = await CommitMonth(activeCampaign, pending);
+            (advanced, workerMs, simulationMs, publicationMs) = await CommitMonth(activeCampaign, pending);
         }
         finally
         {
@@ -368,12 +369,13 @@ public partial class Dashboard : Control
         {
             GD.Print(FormattableString.Invariant($"SOVEREIGN turn resolved in {elapsed:F2} ms."));
             GD.Print(FormattableString.Invariant(
-                $"SOVEREIGN turn worker {workerMs:F2} ms, including {simulationMs:F2} ms simulation."));
+                $"SOVEREIGN turn worker {workerMs:F2} ms, including {simulationMs:F2} ms simulation. Dashboard update {publicationMs:F2} ms."));
         }
-        EmitSignal(SignalName.TurnFinished, advanced, elapsed, workerMs, simulationMs);
+        EmitSignal(SignalName.TurnFinished, advanced, elapsed, workerMs, simulationMs, publicationMs);
     }
 
-    private async Task<(bool Advanced, double WorkerMs, double SimulationMs)> CommitMonth(Campaign activeCampaign, CampaignDecision pending)
+    private async Task<(bool Advanced, double WorkerMs, double SimulationMs, double PublicationMs)> CommitMonth(
+        Campaign activeCampaign, CampaignDecision pending)
     {
         bool campaignWasOpen = activeCampaign.CanCampaign;
         var automatic = saveFiles.Automatic;
@@ -436,6 +438,7 @@ public partial class Dashboard : Control
         if (!IsInstanceValid(this) || !IsInsideTree())
             return default;
 
+        long publicationStarted = Stopwatch.GetTimestamp();
         queuedEvent = null;
         programPicker.Select(0);
         taxPolicy.Select(1);
@@ -454,7 +457,7 @@ public partial class Dashboard : Control
             _ => "",
         });
         tutorial.RefreshIfOpen(campaign, nextDecision);
-        return (true, workerMs, simulationMs);
+        return (true, workerMs, simulationMs, Stopwatch.GetElapsedTime(publicationStarted).TotalMilliseconds);
     }
 
     private void CompleteGovernment(int partner)

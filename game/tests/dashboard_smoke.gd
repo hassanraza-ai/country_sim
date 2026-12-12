@@ -5,6 +5,7 @@ const ANDROID_RELAUNCH_MARKER := "user://dashboard-smoke-reopen"
 var turn_times: Array[float] = []
 var worker_times: Array[float] = []
 var simulation_times: Array[float] = []
+var publication_times: Array[float] = []
 var use_android_taps := false
 
 
@@ -124,6 +125,8 @@ func _run() -> void:
     var center: Vector2 = province_map.call("ProvinceCenter", 112)
     var position := province_map.get_global_transform_with_canvas() * center
     if not await click_at(position, "province", func() -> bool: return "Cedar Basin" in provinces.text):
+        return
+    if OS.get_name() == "Android" and not await verify_map_selection_redraw(province_map, 112):
         return
     if use_android_taps and not await save_profile_screenshot("map"):
         return
@@ -685,8 +688,9 @@ func _run() -> void:
         [turn_times.size(), elapsed_ms, save_bytes])
     print("Dashboard turn worker: slowest %.2f ms; simulation %.2f ms." %
         [worker_times.max(), simulation_times.max()])
-    print("Dashboard slowest turn: %.2f ms simulation; %.2f ms checkpoints and worker overhead; %.2f ms outside worker." %
-        [simulation_times[slowest_turn], checkpoint_ms, outside_worker_ms])
+    var publication_ms := publication_times[slowest_turn]
+    print("Dashboard slowest turn: %.2f ms simulation; %.2f ms checkpoints and worker overhead; %.2f ms dashboard update; %.2f ms scene scheduling and other overhead." %
+        [simulation_times[slowest_turn], checkpoint_ms, publication_ms, outside_worker_ms - publication_ms])
     print("Campaign snapshot performance: manual save %.2f ms; manual load %.2f ms; %d bytes." %
         [save_ms, load_ms, save_bytes])
     print("Campaign replay SHA-256: " + replay_hash)
@@ -708,12 +712,13 @@ func resolve_turn(end_month: Button, check_feedback := false) -> void:
     if not outcome[0] or resolution.visible:
         fail("The requested turn did not finish and return control to the dashboard.")
         return
-    if not (outcome[1] >= outcome[2] and outcome[2] >= outcome[3] and outcome[3] > 0.0):
-        fail("The dashboard did not report valid turn, worker, and simulation timings.")
+    if not (outcome[1] >= outcome[2] + outcome[4] and outcome[2] >= outcome[3] and outcome[3] > 0.0 and outcome[4] > 0.0):
+        fail("The dashboard did not report valid turn, worker, simulation, and dashboard update timings.")
         return
     turn_times.append(outcome[1])
     worker_times.append(outcome[2])
     simulation_times.append(outcome[3])
+    publication_times.append(outcome[4])
 
 
 func verify_cabinet(dashboard: Control) -> bool:
@@ -1311,6 +1316,25 @@ func check_map_navigation(dashboard: Control, province_map: Control, provinces: 
     var fitted: Vector2 = province_map.call("ProvinceCenter", 101)
     if not fitted.is_equal_approx(original):
         fail("Fit map did not restore the opening view.")
+        return false
+    return true
+
+
+func verify_map_selection_redraw(province_map: Control, selected_id: int) -> bool:
+    await RenderingServer.frame_post_draw
+    var draw_count: Array[int] = [0]
+    var count_draw := func() -> void: draw_count[0] += 1
+    province_map.draw.connect(count_draw)
+    province_map.call("SelectProvince", selected_id)
+    await RenderingServer.frame_post_draw
+    var skipped_redraw := draw_count[0] == 0
+    province_map.call("SelectProvince", 101)
+    await RenderingServer.frame_post_draw
+    var changed_selection_redrew := draw_count[0] == 1
+    province_map.draw.disconnect(count_draw)
+    province_map.call("SelectProvince", selected_id)
+    if not skipped_redraw or not changed_selection_redrew:
+        fail("The province map should redraw only when its selection changes.")
         return false
     return true
 
