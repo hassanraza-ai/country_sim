@@ -148,6 +148,23 @@ verify_replay_digest() {
     printf 'Linux and Android campaign replay SHA-256 %s\n' "$digest"
 }
 
+verify_background_resume() {
+    local before after
+    wait_for_message "Android campaign ready to background." 90 1
+    before=$(adb -e shell pidof "$test_package" | tr -d '\r')
+    test -n "$before"
+    adb -e shell input keyevent KEYCODE_HOME
+    wait_for_message "Android campaign paused." 20 1
+    adb -e shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$test_package"
+    wait_for_message "Android campaign resumed with pending decisions." 20 1
+    after=$(adb -e shell pidof "$test_package" | tr -d '\r')
+    if [[ "$before" != "$after" ]]; then
+        printf 'Android restarted the smoke process while resuming the campaign.\n' >&2
+        return 1
+    fi
+    printf '%s\n' "Android Home and resume preserved the running campaign and its pending decisions."
+}
+
 run_device_matrix() {
     local directory="$RUNNER_TEMP/sovereign-device-matrix"
     local evidence="$directory/results.txt"
@@ -250,6 +267,7 @@ elif [[ "$device_matrix" == 1 ]]; then
 else
     launch "$test_package"
     verify_android_back
+    verify_background_resume
     wait_for_message "Dashboard smoke test passed."
     adb -e logcat -d -s godot Godot | grep -E 'Dashboard (performance|turn worker):|Campaign snapshot performance:'
     verify_replay_digest

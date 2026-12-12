@@ -7,10 +7,23 @@ var worker_times: Array[float] = []
 var simulation_times: Array[float] = []
 var publication_times: Array[float] = []
 var use_android_taps := false
+var checking_android_resume := false
+var android_paused := false
+var android_resumed := false
 
 
 func _ready() -> void:
     call_deferred("_run")
+
+
+func _notification(what: int) -> void:
+    if not checking_android_resume:
+        return
+    if what == NOTIFICATION_APPLICATION_PAUSED:
+        android_paused = true
+        print("Android campaign paused.")
+    elif what == NOTIFICATION_APPLICATION_RESUMED and android_paused:
+        android_resumed = true
 
 
 func _run() -> void:
@@ -379,6 +392,8 @@ func _run() -> void:
         fail("The summit did not preview the start of the trade agreement.")
         return
     queue_order.pressed.emit()
+    if OS.get_name() == "Android" and not use_android_taps and not await verify_background_resume(dashboard):
+        return
     save.pressed.emit()
     if status.text != "Campaign saved.":
         fail("The dashboard could not save February.")
@@ -1231,6 +1246,33 @@ func verify_back_navigation(dashboard: Control) -> bool:
         return false
     print("Dashboard Back navigation passed.")
     return true
+
+
+func verify_background_resume(dashboard: Control) -> bool:
+    var before := campaign_controls(dashboard)
+    checking_android_resume = true
+    print("Android campaign ready to background.")
+    var deadline := Time.get_ticks_msec() + 60000
+    while not android_resumed and Time.get_ticks_msec() < deadline:
+        await get_tree().process_frame
+    checking_android_resume = false
+    if not android_resumed or campaign_controls(dashboard) != before or get_viewport().gui_disable_input:
+        fail("Android did not resume the same campaign with its pending decisions and input.")
+        return false
+    print("Android campaign resumed with pending decisions.")
+    return true
+
+
+func campaign_controls(dashboard: Control) -> Array:
+    return [
+        dashboard.get_node("%Overview").text,
+        dashboard.get_node("%Report").text,
+        dashboard.get_node("%Screens").current_tab,
+        dashboard.get_node("%TaxPolicy").get_selected_id(),
+        dashboard.get_node("%TariffPolicy").get_selected_id(),
+        dashboard.get_node("%ProgramPicker").get_selected_id(),
+        dashboard.get_node("%Foreign").get_node("%DiplomacyQueue").text,
+    ]
 
 
 func verify_screen_menu(dashboard: Control, screens: TabContainer) -> bool:
