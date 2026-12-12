@@ -107,7 +107,7 @@ All four API 35 emulator profiles passed touch, replay, save, and restart recove
 
 ## Physical device check
 
-The signed ARM64 build for commit `c40d3c8` includes the French tutorial, resource map markers, and the electricity supply breakdown in the forecast and monthly report. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48936342506/artifacts/16600241597)
+The signed ARM64 build for commit `1146fb6` includes the Spanish tutorial, clearer launch recovery actions, and dated country estimates. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48947554524/artifacts/16605228108)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 

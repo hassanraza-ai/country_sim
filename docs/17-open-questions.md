@@ -148,7 +148,9 @@ Current playtest builds read base-game save rules versions 1 through 58. Version
 
 **Question:** JSON-only or full scripting?
 
-**Recommendation:** JSON data + event DSL at launch; sandboxed Lua in v1.1. No arbitrary code at launch.
+**Accepted.** Launch mods use validated JSON for content and the declarative trigger and effect rules. Each package declares its schema version, package identity, and compatible base-content version. The loader will report unsupported versions and conflicting edits. A modded campaign must record its ordered package IDs, versions, and content digests so replay can require the same content. Changes to an accepted schema need a versioned reader or a tested migration.
+
+The existing policy validator accepts schema 1 against Harbor Recovery content version 1. The package manager and save dependencies are tracked under K07. The v1.1 milestone can evaluate sandboxed scripting after the data-mod format and compatibility checks ship. [Mod format and roadmap](10-content-data-and-events.md#6-modding--user-content) · [Current sample package](../data/mods/example-port-repairs.json)
 
 ## 15. Scope of Intelligence
 
