@@ -511,6 +511,101 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionGrainReservesCarryHarvestIntoShortageMonths()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var program = Assert.Single(campaign.Policies, item => item.Title == "Cooperative grain reserves");
+        var purchase = baseline with { PolicyId = program.Id };
+        Assert.Equal(1.4m, campaign.PreviewGrainPurchase(program.Id));
+        SectorSnapshot Farms(EconomySnapshot economy) => economy.Sectors.Single(sector => sector.Id == "AGR");
+
+        while (Farms(campaign.ForecastTrade(purchase).Economy).Grain!.Stored == 0)
+        {
+            campaign.EndMonth(baseline);
+            Assert.True(campaign.World.Calendar.MonthsRemaining > 1);
+        }
+
+        var routine = Farms(campaign.ForecastTrade(baseline).Economy);
+        var committed = Farms(campaign.ForecastTrade(purchase).Economy);
+        Assert.True(committed.Grain!.Stored > 0);
+        Assert.Equal(routine.MarketOutput - (double)committed.Grain.Stored, committed.MarketOutput, 6);
+        campaign.EndMonth(purchase);
+        var file = CampaignSave.Write(campaign, baseline);
+        var resumed = CampaignSave.Read(file).Campaign;
+        Assert.Equal(Farms(campaign.EconomySnapshot!).Grain, Farms(resumed.EconomySnapshot!).Grain);
+        Assert.Equal(file, CampaignSave.Write(resumed, baseline));
+
+        bool supplied = false;
+        while (!resumed.World.Calendar.IsComplete)
+        {
+            resumed.EndMonth(baseline);
+            var farms = Farms(resumed.EconomySnapshot!);
+            var grain = farms.Grain!;
+            Assert.InRange(grain.Closing, 0, grain.Capacity);
+            if (grain.Released == 0)
+                continue;
+
+            Assert.True(grain.Spoiled > 0);
+            Assert.Equal(farms.Output + (double)grain.Released, farms.MarketOutput, 6);
+            var coverage = resumed.MetricHistory[^1].Find(MetricId.DomesticFoodCoverage)!;
+            Assert.Contains(coverage.Contributors, source => source.Name == "Grain reserves" && source.Amount > 0);
+            var stock = resumed.MetricHistory[^1].Find(MetricId.GrainReserves)!;
+            Assert.Equal((double)grain.Closing, stock.Value);
+            Assert.Equal(stock.Value, stock.Contributors.Sum(source => source.Amount), 6);
+            Assert.Contains(stock.Contributors, source => source.Name == "Grain released" && source.Amount < 0);
+            supplied = true;
+            break;
+        }
+
+        Assert.True(supplied);
+    }
+
+    [Fact]
+    public void GreenTransitionGridStorageShiftsWindSupplyAcrossTurns()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var program = Assert.Single(campaign.Policies, item => item.Title == "Charge grid batteries");
+        var normal = campaign.ForecastTrade(baseline).Economy.Power!;
+        var charge = campaign.ForecastTrade(baseline with { PolicyId = program.Id }).Economy.Power!;
+        Assert.Equal(0.4m, campaign.PreviewStorageCharge(program.Id));
+        Assert.Equal(0.4m, charge.Storage!.Charged);
+        Assert.Equal(0.06m, charge.Storage.Loss);
+        Assert.Equal(0.34m, charge.Storage.Closing);
+        Assert.Equal(normal.WindOutput - 0.4, charge.WindOutput, 6);
+        Assert.Equal(0, charge.Storage.Discharged);
+
+        campaign.EndMonth(baseline with { PolicyId = program.Id });
+        var saved = CampaignSave.Write(campaign, baseline);
+        var resumed = CampaignSave.Read(saved).Campaign;
+        var after = resumed.EconomySnapshot!.Power!;
+        Assert.Equal(campaign.EconomySnapshot!.Power, after);
+        Assert.Equal(saved, CampaignSave.Write(resumed, baseline));
+
+        var stock = resumed.MetricHistory[^1].Find(MetricId.GridStorage)!;
+        Assert.Equal(0.34, stock.Value);
+        Assert.Equal(stock.Value, stock.Contributors.Sum(source => source.Amount), 6);
+        Assert.Contains(stock.Contributors, source => source.Name == "Conversion loss" && source.Amount < 0);
+
+        var depletedFuel = after with { OpeningFuel = 0, ImportedFuel = 0, FuelBurned = 0, FuelReservedForNextMonth = 0 };
+        var supplied = PowerRules.V1.Dispatch(depletedFuel, 9, 3, 3, null, 0,
+            windLullShare: 0.48m, storageRules: GridStorageRules.V1);
+        Assert.Equal(0.32m, supplied.Storage!.Discharged);
+        Assert.Equal(0.02m, supplied.Storage.Closing);
+        Assert.Equal(supplied.WindOutput + 0.32, supplied.TotalOutput, 6);
+        Assert.InRange(supplied.TotalOutput, 0, supplied.GridCapacity);
+
+        var full = depletedFuel with { Storage = new GridStorage(0.75m, 0.75m, 0, 0, 0) };
+        var supplyFromFull = PowerRules.V1.Dispatch(full, 9, 3, 3, null, 0,
+            windLullShare: 0.48m, storageRules: GridStorageRules.V1, chargeStorage: true);
+        Assert.Equal(0, supplyFromFull.Storage!.Charged);
+        Assert.Equal(0.32m, supplyFromFull.Storage.Discharged);
+    }
+
+    [Fact]
     public void GreenTransitionEmissionsStandardCapsDomesticThermalOutput()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "capacity": 0.75,
+    "chargeLimit": 0.4,
+    "dischargeLimit": 0.32,
+    "chargeEfficiency": 0.85,
+    "program": {
+        "id": 43,
+        "title": "Charge grid batteries",
+        "category": 4,
+        "description": "Set aside wind generation for later months. Stored power supplies the grid when generators fall short.",
+        "sectorId": "UTL",
+        "spending": 0.25,
+        "demandGrowth": 0,
+        "capacityChange": 0,
+        "importSupplyChange": 0
+    }
+}

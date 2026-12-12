@@ -93,3 +93,7 @@ Version 51 records the effect of utility reserve responses in the power report. 
 Version 52 records solar capacity funded through the Solar installation grants program. Replay checks the grants spending, cumulative capacity, and following month’s dispatch against the saved decisions. Earlier versions retain their original program catalog.
 
 Version 53 records the emissions limit when the thermal standard is funded. Replay checks that dispatch respects the cap and rebuilds emissions and fuel use from the settled decision. The existing policy decision field is unchanged.
+
+Version 54 records the opening grid battery charge, wind sent to storage, conversion losses, and electricity returned to the grid. Replay checks each flow against the funded charging order and the shortfall left after generation.
+
+Version 55 records the opening grain reserve, surplus purchases, releases, and spoilage. Replay checks the closing stock and its effect on domestic grain supply and imports. Earlier campaigns retain their existing market rules.

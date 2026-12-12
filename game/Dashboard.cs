@@ -1039,6 +1039,10 @@ public partial class Dashboard : Control
             changes.Add($"{waterSavings:0%} less water per unit of agricultural output");
         if (campaign.PreviewFuelImportPriority(program.Id) is { } fuelPriority)
             changes.Add($"{fuelPriority:P0} of shared extraction import allowance reserved for power plant fuel");
+        if (campaign.PreviewGrainPurchase(program.Id) is { } grain)
+            changes.Add($"Buys up to {grain:F2} units of surplus grain for storage");
+        if (campaign.PreviewStorageCharge(program.Id) is { } charge)
+            changes.Add($"Stores up to {charge:F2} units of this month's wind output");
         if (campaign.PreviewEmissionsStandard(program.Id) is { } emissionsLimit)
             changes.Add($"{emissionsLimit:F2} units maximum thermal emissions this month");
         if (program.ImportSupplyChange != 0)
@@ -1542,11 +1546,14 @@ public partial class Dashboard : Control
             ? $"\nSolar capacity funded by grants next month {power.SolarBonusNextMonth:F2} units." : "";
         string emissionsLimit = power.ThermalEmissionsLimit is { } limit
             ? $"\nThermal emissions standard limits emissions to {limit:F2} units this month." : "";
+        string storage = power.Storage is { } battery
+            ? $"\nGrid batteries {battery.Closing:F2} / {battery.Capacity:F2} units · Charged {battery.Charged:F2} · Loss {battery.Loss:F2} · Supplied {battery.Discharged:F2}"
+            : "";
         return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
             $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar}{hydro}\n" +
             $"Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
-            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}{solarInvestment}{emissionsLimit}";
+            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}{solarInvestment}{emissionsLimit}{storage}";
     }
 
     private static string DescribeEmissions(EmissionsReport emissions) =>
@@ -1567,7 +1574,10 @@ public partial class Dashboard : Control
         $"Food supply · {food.Coverage:P1} of demand met · {food.Unmet:F2} units unmet" +
         $"\nDomestic {food.Domestic:F2} · Imported {food.Imports:F2} · Exported {food.Exports:F2}" +
         $"\nFood price index {food.PriceIndex:F2}" +
-        (food.WagePurchasingPower is { } purchasingPower ? $" · What wages buy {purchasingPower:F2} (opening = 100)" : "");
+        (food.WagePurchasingPower is { } purchasingPower ? $" · What wages buy {purchasingPower:F2} (opening = 100)" : "") +
+        (food.Reserve is { } grain
+            ? $"\nGrain reserves {grain.Closing:F2} / {grain.Capacity:F2} units · Stored {grain.Stored:F2} · Released {grain.Released:F2} · Spoiled {grain.Spoiled:F2}"
+            : "");
 
     private static string DescribeRainfall(decimal multiplier) => multiplier switch
     {

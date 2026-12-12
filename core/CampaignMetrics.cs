@@ -31,6 +31,8 @@ public enum MetricId
     DomesticGeneration,
     PowerFuelStock,
     RenewableGenerationShare,
+    GridStorage,
+    GrainReserves,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -107,6 +109,8 @@ internal static class CampaignMetrics
                     renewable = renewable.Add(new("Solar", power.SolarOutput));
                 if (power.HydroCapacity > 0)
                     renewable = renewable.Add(new("Hydro", power.HydroOutput));
+                if (power.Storage is { Discharged: > 0 } storage)
+                    renewable = renewable.Add(new("Stored wind", (double)storage.Discharged));
                 var prior = previous?.Economy?.Power;
                 readings.Add(new(MetricId.DomesticGeneration, power.TotalOutput, prior?.TotalOutput,
                     renewable.Add(new("Thermal", power.ThermalOutput)), ExplainsLevel: true));
@@ -120,6 +124,22 @@ internal static class CampaignMetrics
             }
             else if (report is null && rulesVersion >= Campaign.PowerGenerationRulesVersion)
                 readings.Add(new(MetricId.PowerFuelStock, (double)PowerRules.V1.OpeningFuel, null, []));
+            if (transitionEconomy.Power?.Storage is { } battery)
+                readings.Add(new(MetricId.GridStorage, (double)battery.Closing, (double)battery.Opening,
+                    [new("Opening charge", (double)battery.Opening), new("Wind stored", (double)battery.Charged),
+                        new("Conversion loss", -(double)battery.Loss), new("Power supplied", -(double)battery.Discharged)],
+                    ExplainsLevel: true));
+            else if (report is null && rulesVersion >= Campaign.GridStorageRulesVersion)
+                readings.Add(new(MetricId.GridStorage, 0, null, []));
+
+            if (transitionEconomy.Sectors.First(sector => sector.Id == "AGR").Grain is { } grain)
+                readings.Add(new(MetricId.GrainReserves, (double)grain.Closing, (double)grain.Opening,
+                    [new("Opening stock", (double)grain.Opening), new("Grain purchased", (double)grain.Stored),
+                        new("Grain released", -(double)grain.Released), new("Spoilage", -(double)grain.Spoiled)],
+                    ExplainsLevel: true));
+            else if (report is null && rulesVersion >= Campaign.GrainReserveRulesVersion)
+                readings.Add(new(MetricId.GrainReserves, 0, null, []));
+
             if (rulesVersion >= Campaign.BankingRulesVersion)
                 AddBanking(readings, report?.Banking, previous?.LastReport?.Banking);
             if (rulesVersion >= Campaign.WageRulesVersion)
@@ -144,9 +164,12 @@ internal static class CampaignMetrics
                 double? priorCoverage = previous is { Economy.Water: not null, Trade: { } previousTrade }
                     ? FoodSupply.Account(previous.Economy, previousTrade).Coverage * 100
                     : null;
-                readings.Add(new(MetricId.DomesticFoodCoverage, food.Coverage * 100, priorCoverage,
-                    [new("Domestic supply", food.Demand > 0 ? food.Domestic / food.Demand * 100 : 100),
-                        new("Food imports", food.Demand > 0 ? food.Imports / food.Demand * 100 : 0)], ExplainsLevel: true));
+                ImmutableArray<MetricContributor> supply =
+                    [new("Domestic supply", food.Demand > 0 ? (food.Domestic - food.ReserveSupply) / food.Demand * 100 : 100),
+                        new("Food imports", food.Demand > 0 ? food.Imports / food.Demand * 100 : 0)];
+                if (food.ReserveSupply > 0)
+                    supply = supply.Insert(1, new("Grain reserves", food.ReserveSupply / food.Demand * 100));
+                readings.Add(new(MetricId.DomesticFoodCoverage, food.Coverage * 100, priorCoverage, supply, ExplainsLevel: true));
             }
         }
 
@@ -174,7 +197,8 @@ internal static class CampaignMetrics
                     or MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate => MetricOwner.Treasury,
                 MetricId.BankDeposits or MetricId.BankLoans or MetricId.LoanToDepositRatio => MetricOwner.Banking,
                 MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.AgriculturalReservoir or MetricId.DomesticGeneration
-                    or MetricId.PowerFuelStock or MetricId.RenewableGenerationShare => MetricOwner.Environment,
+                    or MetricId.PowerFuelStock or MetricId.RenewableGenerationShare or MetricId.GrainReserves
+                    or MetricId.GridStorage => MetricOwner.Environment,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);
@@ -191,7 +215,7 @@ internal static class CampaignMetrics
     }
 
     private static double RenewableShare(PowerGeneration power) =>
-        ShareOfGeneration(power.WindOutput + power.SolarOutput + power.HydroOutput, power);
+        ShareOfGeneration(power.WindOutput + power.SolarOutput + power.HydroOutput + (double)(power.Storage?.Discharged ?? 0), power);
 
     private static double ShareOfGeneration(double output, PowerGeneration power) =>
         power.TotalOutput > 0 ? output / power.TotalOutput * 100 : 0;

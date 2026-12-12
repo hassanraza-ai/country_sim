@@ -903,6 +903,21 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Modeled emissions" in grid_forecast.text and "Thermal emissions standard" in grid_forecast.text):
         fail("The trade forecast did not account for the selected thermal emissions standard.")
         return false
+    var battery_program := programs.get_item_index(43)
+    var grain_program := programs.get_item_index(44)
+    if battery_program < 0 or grain_program < 0:
+        fail("The Green Transition did not show its reserve programs.")
+        return false
+    programs.select(battery_program)
+    programs.item_selected.emit(battery_program)
+    if not "Stores up to 0.40 units" in program_details.text:
+        fail("The battery program did not preview charging.")
+        return false
+    programs.select(grain_program)
+    programs.item_selected.emit(grain_program)
+    if not "Buys up to 1.40 units" in program_details.text:
+        fail("The grain program did not preview surplus purchases.")
+        return false
     programs.select(programs.get_item_index(0))
     programs.item_selected.emit(programs.selected)
     var grid_metric := metric_picker.get_item_index(10)
@@ -997,6 +1012,12 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         return false
     metric_picker.select(renewable_metric)
     metric_picker.item_selected.emit(renewable_metric)
+    if not (metrics.get_node("%MetricValue") as Label).text.ends_with("%"):
+        fail("Renewable electricity share did not display a percentage.")
+        return false
+    if metric_picker.get_item_index(27) < 0 or metric_picker.get_item_index(28) < 0:
+        fail("The battery and grain reserve histories were missing.")
+        return false
     var generators := (metrics.get_node("%ContributorNames") as Label).text
     if not ("Wind" in generators and "Solar" in generators and "Hydro" in generators):
         fail("Renewable generation history did not show each source.")

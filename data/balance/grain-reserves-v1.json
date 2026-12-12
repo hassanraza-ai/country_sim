@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "capacity": 3.0,
+    "purchaseLimit": 1.4,
+    "releaseLimit": 1.0,
+    "monthlyLoss": 0.05,
+    "program": {
+        "id": 44,
+        "title": "Cooperative grain reserves",
+        "category": 0,
+        "description": "Buy surplus grain for storage. The reserve releases grain when local farms fall short.",
+        "sectorId": "AGR",
+        "spending": 0.45,
+        "demandGrowth": 0,
+        "capacityChange": 0,
+        "importSupplyChange": 0
+    }
+}

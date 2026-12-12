@@ -56,6 +56,7 @@ The Green Transition also uses run-of-river hydro. Incoming water determines how
 
 ### 2.5 Energy transition
 - Renewables buildout; storage; grid upgrades. In The Green Transition, Solar installation grants fund additional capacity that comes online the following month. The new panels remain subject to seasonal sunlight and the grid limit. [Solar investment balance values](../data/balance/solar-investment-v1.json)
+- Grid batteries store wind power when funded. Charging diverts some current supply and loses a share in conversion. Later turns draw from stored energy when generators fall short, within the grid limit. [Grid storage balance values](../data/balance/grid-storage-v1.json)
 - Nuclear option.
 - Fossil phase-out; stranded assets.
 - Costs, jobs, politics.
@@ -125,7 +126,9 @@ foodSecurity = f(domesticProduction, imports, stocks, affordability, distributio
 - Import dependence; export bans during crises.
 - Food prices and political stability.
 
-The Green Transition reports how much food demand is served by farms and market imports, how much goes unmet, and what the wage index can buy at food prices. The trade forecast shows those figures before the monthly demand shock, and the metric history attributes settled coverage to each supply source.
+Cooperative grain reserves can buy part of a surplus before exports. Stored grain spoils over time, and reserves release grain when farms fall short, before the market fills any remaining gap with imports. [Grain reserve balance values](../data/balance/grain-reserves-v1.json)
+
+The Green Transition reports how much food demand is served by farms, reserve releases, and market imports, how much goes unmet, and what the wage index can buy at food prices. The trade forecast shows those figures before the monthly demand shock, and the metric history attributes settled coverage to each supply source.
 
 ### 4.3 Diet transition
 - As incomes rise, demand shifts to meat, dairy, processed food.
@@ -147,6 +150,8 @@ The Green Transition reports how much food demand is served by farms and market 
 - Water pricing and rights.
 
 The Green Transition tracks a shared agricultural reservoir. Seasonal rainfall recharges it, surplus water spills when it reaches capacity, and farming draws water according to actual output. When available water is low, farm production falls and food imports can fill part of the shortfall. Water meter replacement reduces the water required per unit of agricultural output for the month. [Water balance values](../data/balance/agricultural-water-v1.json)
+
+The grid battery and grain stock charts in Why? trace opening balances, additions, losses, and releases for each settled month.
 
 The reservoir chart in Why? traces changes from the opening stock through each settled month. It attributes the stock to recharge, weather anomalies, spill, and farm withdrawals.
 
@@ -289,7 +294,7 @@ risk = hazard * exposure * vulnerability
 
 ## 12. Balance Targets
 
-The power balance sweep ran four strategies across seeds 2025–2056. Emissions and unmet demand are per-campaign averages in scenario units. [Verification run](https://github.com/hassanraza-ai/country_sim/actions/runs/48928163485)
+The power balance sweep ran six strategies across seeds 2025–2056. Emissions and unmet demand are per-campaign averages in scenario units. [Verification run](https://github.com/hassanraza-ai/country_sim/actions/runs/48929255333)
 
 | Strategy | Renewable share | Thermal emissions | Unmet utility demand |
 |---|---:|---:|---:|
@@ -297,6 +302,11 @@ The power balance sweep ran four strategies across seeds 2025–2056. Emissions 
 | Solar investment | 68.3% | 5.55 | 0.17 |
 | Autumn emissions standard | 64.2% | 5.86 | 2.15 |
 | Solar and autumn standard | 71.2% | 4.82 | 1.21 |
+| Prepared reserves | 59.7% | 7.04 | 0.17 |
+| Reserves and autumn standard | 63.1% | 6.12 | 1.51 |
+
+The reserves strategy purchases grain in January and March and charges the grid batteries in July and August. With the autumn emissions standard in effect, it supplied an average of 0.68 units of stored electricity and 0.48 units of grain. The average unmet utility demand fell from 2.15 units with the standard alone to 1.51 units with the reserves prepared. [Verification run](https://github.com/hassanraza-ai/country_sim/actions/runs/48929255333)
+
 
 | Indicator | Target |
 |---|---|

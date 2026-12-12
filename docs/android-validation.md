@@ -90,7 +90,7 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-The signed ARM64 build for commit `fe198c0` includes renewable generation, solar investment, the thermal emissions standard, and the pre-turn power and emissions forecasts. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48927980193/artifacts/16596302663)
+The signed ARM64 build for commit `6ec8332` includes grid batteries, cooperative grain reserves, and both reserve histories in The Green Transition. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48929237995/artifacts/16596349646)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 
@@ -118,6 +118,9 @@ Run S19 on three physical phones and one tablet. Record the model, Android versi
 5. Fund **Solar installation grants** and verify that the current month’s dispatch uses its existing panels. Save, restart offline, and check that the next forecast includes the new capacity. Open **Why?** and confirm that the renewable electricity chart lists wind, solar, and hydro separately.
 
 6. Select **Thermal emissions standard**. Compare the trade forecast with the baseline and check that it shows emissions, domestic generation, and imports. Confirm the standard is visible in the settled power report after ending the turn.
+
+7. Fund **Charge grid batteries** and save after the turn. Restart offline and confirm the stored charge and losses. During a grid shortage, check that the power report shows any energy returned to the grid.
+8. Fund **Cooperative grain reserves** during a surplus. Check that grain purchases appear in the food report and that a subsequent domestic shortfall draws from the reserve before imports. Inspect both reserve histories in **Why?**.
 
 Set `serial` to the device identifier shown by `adb devices` and `apk` to the local signed APK path. On the testing computer, collect the device settings and APK fingerprint. Run the same command again after changing the display or font size.
 
