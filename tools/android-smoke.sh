@@ -269,7 +269,7 @@ else
     verify_android_back
     verify_background_resume
     wait_for_message "Dashboard smoke test passed."
-    adb -e logcat -d -s godot Godot | grep -E 'Dashboard (performance|turn worker):|Campaign snapshot performance:'
+    adb -e logcat -d -s godot Godot | grep -E 'Dashboard (performance|turn worker):|Campaign snapshot performance:|Synthetic 8 MiB save:'
     verify_replay_digest
     printf '%s\n' "Android dashboard, bilateral trade, save/load recovery, and election passed."
 fi

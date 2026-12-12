@@ -693,6 +693,10 @@ func _run() -> void:
     if not await verify_saved_handover_and_legacy():
         return
 
+    if not use_android_taps and not load("res://tests/SavePayloadCheck.cs").new().call("Run"):
+        fail("The synthetic save round trip did not verify its payload.")
+        return
+
     if OS.get_name() == "Android":
         var marker := FileAccess.open(ANDROID_RELAUNCH_MARKER, FileAccess.WRITE)
         if marker == null:

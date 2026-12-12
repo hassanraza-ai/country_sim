@@ -6,5 +6,6 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../core/Sovereign.Core.csproj" />
+        <Compile Include="../tools/benchmarks/SavePayloadProbe.cs" Link="tests/SavePayloadProbe.cs" />
     </ItemGroup>
 </Project>
