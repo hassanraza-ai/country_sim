@@ -7,15 +7,19 @@ const int defaultSeeds = 3334;
 const int maximumSeeds = 100_000;
 bool scenarioMatrix = args.FirstOrDefault() == "--scenario-matrix";
 bool monetaryMatrix = args.FirstOrDefault() == "--monetary-matrix";
-bool matrix = scenarioMatrix || monetaryMatrix;
+bool powerMatrix = args.FirstOrDefault() == "--power-matrix";
+bool matrix = scenarioMatrix || monetaryMatrix || powerMatrix;
 var positional = matrix ? args[1..] : args;
 int seedCount = matrix ? 128 : defaultSeeds;
 if (positional.Length > 1 || positional.Length == 1 &&
     (!int.TryParse(positional[0], out seedCount) || seedCount is < 1 or > maximumSeeds))
 {
-    Console.Error.WriteLine($"Use [--scenario-matrix | --monetary-matrix] [seed count from 1 to {maximumSeeds}].");
+    Console.Error.WriteLine($"Use [--scenario-matrix | --monetary-matrix | --power-matrix] [seed count from 1 to {maximumSeeds}].");
     return 2;
 }
+
+if (powerMatrix)
+    return PowerBalance.Run(firstSeed, seedCount);
 
 CampaignScenario[] scenarios = monetaryMatrix ? [CampaignScenario.GreenTransition] : Enum.GetValues<CampaignScenario>();
 CampaignOptions[] settings = matrix
