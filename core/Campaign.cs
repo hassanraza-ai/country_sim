@@ -154,7 +154,8 @@ public sealed class Campaign
     internal const byte WindLullRulesVersion = 50;
     internal const byte UtilityResponseRulesVersion = 51;
     internal const byte SolarInvestmentRulesVersion = 52;
-    internal const byte CurrentRulesVersion = SolarInvestmentRulesVersion;
+    internal const byte EmissionsStandardRulesVersion = 53;
+    internal const byte CurrentRulesVersion = EmissionsStandardRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -200,6 +201,8 @@ public sealed class Campaign
         Policies = content?.Policies ?? [];
         if (SolarInvestmentModel is { } solarInvestment)
             Policies = Policies.Add(solarInvestment.Program);
+        if (EmissionsStandardModel is { } emissionsStandard)
+            Policies = Policies.Add(emissionsStandard.Program);
         Briefings = rulesVersion >= BriefingRulesVersion ? HarborBriefings.V1 : null;
         eventCatalog = Briefings is { } pack && content is not null
             ? new CampaignEvents([.. content.Events.Definitions, .. pack.Crises.Select(item => item.Event)], scenario.DurationMonths, pack)
@@ -339,6 +342,12 @@ public sealed class Campaign
         decimal installed = EconomySnapshot?.Power?.SolarBonusNextMonth ?? 0;
         return model.NextBonus(installed, programId) - installed;
     }
+
+    private EmissionsStandardRules? EmissionsStandardModel =>
+        RulesVersion >= EmissionsStandardRulesVersion && UsesIndustrialInputs ? EmissionsStandardRules.V1 : null;
+
+    public decimal? PreviewEmissionsStandard(int programId) =>
+        EmissionsStandardModel is { } model && model.Program.Id == programId ? model.PowerEmissionsLimit : null;
 
     public double PreviewCapacityInvestment(PolicyDefinition program)
     {
@@ -872,7 +881,8 @@ public sealed class Campaign
                 RulesVersion >= AirPollutionRulesVersion && UsesIndustrialInputs ? AirPollutionRules.V1 : null,
                 RulesVersion >= CultivableLandRulesVersion && UsesIndustrialInputs ? CultivableLandRules.V1 : null,
                 DrySpellModel?.RechargeMultiplier(calendar.Month.Month) ?? 1, WaterEfficiencyModel,
-                solarRules, HydroModel, WindLullModel?.ShareFor(calendar.Month.Month), utilityResponse, nextSolarBonus)
+                solarRules, HydroModel, WindLullModel?.ShareFor(calendar.Month.Month), utilityResponse, nextSolarBonus,
+                PreviewEmissionsStandard(program?.Id ?? 0))
             : null;
         if (RulesVersion >= EmissionsRulesVersion && economy?.Power is not null)
             economy = economy with { Emissions = EmissionsRules.V1.Account(economy) };

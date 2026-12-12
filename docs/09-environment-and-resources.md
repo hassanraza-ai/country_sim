@@ -194,7 +194,7 @@ The Green Transition's drought outlook projects the next three months under wett
 - Costs rise with warming.
 
 ### 6.5 Mitigation
-- Carbon tax, cap-and-trade.
+- Carbon tax, cap-and-trade. The Green Transition's thermal emissions standard caps emissions from domestic fossil generation for one turn. Renewables continue supplying the grid, and utilities may import more power if their domestic output falls. [Emissions standard balance values](../data/balance/emissions-standard-v1.json)
 - Renewable subsidies, nuclear.
 - Efficiency standards.
 - Land use, reforestation.

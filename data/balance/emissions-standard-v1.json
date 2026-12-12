@@ -1,0 +1,15 @@
+{
+    "version": 1,
+    "powerEmissionsLimit": 0.32,
+    "program": {
+        "id": 42,
+        "title": "Thermal emissions standard",
+        "category": 4,
+        "description": "Set a monthly emissions limit for Lydora’s thermal generators.",
+        "sectorId": "UTL",
+        "spending": 0.22,
+        "demandGrowth": 0,
+        "capacityChange": 0,
+        "importSupplyChange": 0
+    }
+}

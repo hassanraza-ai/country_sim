@@ -91,3 +91,5 @@ Version 50 records the wind availability share during the late-season lull. Repl
 Version 51 records the effect of utility reserve responses in the power report. Replay uses the accepted event choice to check temporary thermal capacity and utility demand. Demand savings end when the agreement expires.
 
 Version 52 records solar capacity funded through the Solar installation grants program. Replay checks the grants spending, cumulative capacity, and following month’s dispatch against the saved decisions. Earlier versions retain their original program catalog.
+
+Version 53 records the emissions limit when the thermal standard is funded. Replay checks that dispatch respects the cap and rebuilds emissions and fuel use from the settled decision. The existing policy decision field is unchanged.

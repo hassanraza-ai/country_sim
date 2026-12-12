@@ -11,7 +11,8 @@ public sealed record PowerGeneration(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double HydroCapacity = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? WindLullShare = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] UtilityResponse? Response = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] decimal SolarBonusNextMonth = 0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] decimal SolarBonusNextMonth = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ThermalEmissionsLimit = null)
 {
     [JsonIgnore]
     public decimal ClosingFuel => OpeningFuel + ImportedFuel - FuelBurned + FuelReservedForNextMonth;
@@ -28,7 +29,8 @@ internal sealed record PowerRules(
     public static PowerRules V1 { get; } = Load();
 
     public PowerGeneration Dispatch(PowerGeneration? previous, int month, double planned, double gridCapacity,
-        TradeMonth? trade, decimal importShare, SolarRules? solarRules = null, decimal availableHydro = 0, decimal? windLullShare = null)
+        TradeMonth? trade, decimal importShare, SolarRules? solarRules = null, decimal availableHydro = 0, decimal? windLullShare = null,
+        decimal? thermalEmissionsLimit = null)
     {
         decimal windCapacity = Floor((decimal)WindCapacity * (decimal)WindAvailability[month - 1] * (windLullShare ?? 1));
         decimal wind = Floor(Math.Min(windCapacity, (decimal)planned));
@@ -36,14 +38,18 @@ internal sealed record PowerRules(
         decimal solar = Floor(Math.Min(solarCapacity, (decimal)planned - wind));
         decimal hydroCapacity = Floor(availableHydro);
         decimal hydro = Floor(Math.Min(hydroCapacity, (decimal)planned - wind - solar));
-        decimal thermalTarget = Floor(Math.Min((decimal)ThermalCapacity, (decimal)planned - wind - solar - hydro));
+        decimal thermalLimit = (decimal)ThermalCapacity;
+        if (thermalEmissionsLimit is { } limit)
+            thermalLimit = Math.Min(thermalLimit, limit / (FuelPerThermalUnit * EmissionsRules.V1.PerFuelUnit));
+        decimal thermalTarget = Floor(Math.Min(thermalLimit, (decimal)planned - wind - solar - hydro));
         decimal opening = previous?.ClosingFuel ?? OpeningFuel;
         decimal imported = trade?.ImportIndustrialStock(GreenTransitionRules.Extraction,
             thermalTarget * FuelPerThermalUnit - opening, importShare, forFuel: true) ?? 0;
         decimal thermal = Floor(Math.Min(thermalTarget, (opening + imported) / FuelPerThermalUnit));
         return new((double)wind, (double)thermal, gridCapacity, (double)windCapacity, ThermalCapacity,
             opening, imported, thermal * FuelPerThermalUnit, 0, thermal < thermalTarget,
-            (double)solar, (double)solarCapacity, (double)hydro, (double)hydroCapacity, windLullShare);
+            (double)solar, (double)solarCapacity, (double)hydro, (double)hydroCapacity, windLullShare,
+            ThermalEmissionsLimit: thermalEmissionsLimit);
     }
 
     public decimal ReserveFuel(double extraction, decimal otherReservations) =>

@@ -52,7 +52,7 @@ internal sealed class SliceContent
         Events = new CampaignEvents(content.Events, scenario.DurationMonths);
     }
 
-    public static string? PolicyValidationError(PolicyDefinition? policy, Scenario scenario)
+    public static string? PolicyValidationError(PolicyDefinition? policy, Scenario scenario, bool requiresSectorEffect = true)
     {
         if (policy is null || policy.Id <= 0 ||
             string.IsNullOrWhiteSpace(policy.Title) || string.IsNullOrWhiteSpace(policy.Description) ||
@@ -67,7 +67,7 @@ internal sealed class SliceContent
         if (policy.ImportSupplyChange != 0 && !scenario.Trade.Partners.SelectMany(partner => partner.Routes)
             .Any(route => route.SectorId == policy.SectorId && route.ImportSupply > 0))
             return $"Sector '{policy.SectorId}' has no import route.";
-        return policy.DemandGrowth == 0 && policy.CapacityChange == 0 && policy.ImportSupplyChange == 0
+        return requiresSectorEffect && policy.DemandGrowth == 0 && policy.CapacityChange == 0 && policy.ImportSupplyChange == 0
             ? "A program needs at least one sector effect." : null;
     }
 
