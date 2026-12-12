@@ -54,6 +54,10 @@ public partial class MetricPanel : ScrollContainer
             "Stored wind energy rises when the batteries charge. Conversion losses and power sent back to the grid lower the stored balance."),
         (MetricId.GrainReserves, "Grain reserve stock", "Scenario units",
             "Surplus purchases build up the food reserve. Releases and spoilage reduce the stock."),
+        (MetricId.UnmetUtilityDemand, "Unmet utility demand", "Scenario units",
+            "Electricity demand that remains after domestic power and electricity imports."),
+        (MetricId.PowerFuelImports, "Power plant fuel imports", "Scenario units",
+            "Fuel brought in for thermal power plants this month, broken down by supplier."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -105,6 +109,7 @@ public partial class MetricPanel : ScrollContainer
             var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate or MetricId.CoreInflation
                 or MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.DomesticFoodCoverage or MetricId.DomesticGeneration
                 or MetricId.RenewableGenerationShare or MetricId.EmissionsPerMillionResidents or MetricId.EmissionsPerHundredOutputUnits
+                or MetricId.UnmetUtilityDemand or MetricId.PowerFuelImports
                 ? history[^1] : history[0];
             if (availability.Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);

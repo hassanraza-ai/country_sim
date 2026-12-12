@@ -1039,6 +1039,16 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         if not ("Scenario units per" in units and "Thermal power" in sources and "Agriculture" in sources):
             fail("Emissions intensity history did not report scenario units and contributing sectors.")
             return false
+    var shortage_metric := metric_picker.get_item_index(31)
+    if shortage_metric < 0 or metric_picker.get_item_index(32) < 0:
+        fail("The utility shortage and power fuel import histories were missing.")
+        return false
+    metric_picker.select(shortage_metric)
+    metric_picker.item_selected.emit(shortage_metric)
+    var supply_sources := (metrics.get_node("%ContributorNames") as Label).text
+    if not ("Utility demand" in supply_sources and "Domestic power supplied" in supply_sources):
+        fail("The utility shortage did not explain its demand and supply.")
+        return false
 
     for month in range(3):
         await resolve_turn(end_month)
