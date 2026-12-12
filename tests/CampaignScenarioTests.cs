@@ -583,6 +583,7 @@ public sealed class CampaignScenarioTests
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
         var campaign = new Campaign(2025, options);
         var earlier = new Campaign(2025, Campaign.ResourceReservesRulesVersion, options: options);
+        var windAndThermal = new Campaign(2025, Campaign.EnvironmentalNewsRulesVersion, options: options);
         var draft = new CampaignDecision(TaxPolicy.Baseline);
         decimal openingFuel = 0.5m;
         bool imported = false;
@@ -614,8 +615,10 @@ public sealed class CampaignScenarioTests
             Assert.Equal((double)forecast.Economy.Power!.ImportedFuel,
                 forecast.Trade.Flows.Sum(flow => flow.FuelImportQuantity), 6);
             openingFuel = power.ClosingFuel;
-            imported |= power.ImportedFuel > 0;
-            fuelLimited |= power.FuelLimited;
+            windAndThermal.EndMonth(draft);
+            var legacyPower = windAndThermal.EconomySnapshot!.Power!;
+            imported |= legacyPower.ImportedFuel > 0;
+            fuelLimited |= legacyPower.FuelLimited;
         }
         Assert.True(imported);
         Assert.True(fuelLimited);
@@ -690,7 +693,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionFuelPriorityReallocatesSharedImportSupply()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.FuelPriorityRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
         var priority = baseline with { PolicyId = 20 };
         Assert.Equal(0.6m, campaign.PreviewFuelImportPriority(20));
