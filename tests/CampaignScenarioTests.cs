@@ -597,6 +597,12 @@ public sealed class CampaignScenarioTests
         Assert.Equal(0.02m, supplied.Storage.Closing);
         Assert.Equal(supplied.WindOutput + 0.32, supplied.TotalOutput, 6);
         Assert.InRange(supplied.TotalOutput, 0, supplied.GridCapacity);
+
+        var full = depletedFuel with { Storage = new GridStorage(0.75m, 0.75m, 0, 0, 0) };
+        var supplyFromFull = PowerRules.V1.Dispatch(full, 9, 3, 3, null, 0,
+            windLullShare: 0.48m, storageRules: GridStorageRules.V1, chargeStorage: true);
+        Assert.Equal(0, supplyFromFull.Storage!.Charged);
+        Assert.Equal(0.32m, supplyFromFull.Storage.Discharged);
     }
 
     [Fact]
