@@ -33,6 +33,8 @@ public enum MetricId
     RenewableGenerationShare,
     GridStorage,
     GrainReserves,
+    EmissionsPerMillionResidents,
+    EmissionsPerHundredOutputUnits,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -60,8 +62,10 @@ public sealed record MetricMonth(
 internal static class CampaignMetrics
 {
     public static MetricMonth Capture(Scenario scenario, byte rulesVersion,
-        CountrySystems current, DateOnly month, CountrySystems? previous = null)
+        CountrySnapshot country, DateOnly month, CountrySnapshot? priorCountry = null)
     {
+        var current = country.Systems!;
+        var previous = priorCountry?.Systems;
         var report = current.LastReport;
         var demandDrivers = report is null ? ImmutableArray<MetricContributor>.Empty :
             ImmutableArray.Create(
@@ -84,9 +88,14 @@ internal static class CampaignMetrics
             if (economy.CorePrices is { } prices && previous?.Economy is { } priorEconomy)
                 AddCoreInflation(readings, scenario.Economy, economy, prices, priorEconomy);
             if (economy.Emissions is { } emissions)
-                readings.Add(new(MetricId.MonthlyEmissions, emissions.Total, previous?.Economy?.Emissions?.Total,
-                    [new("Thermal power", emissions.Power), new("Manufacturing", emissions.Manufacturing),
-                        new("Agriculture", emissions.Agriculture)], ExplainsLevel: true));
+            {
+                var priorEmissions = previous?.Economy?.Emissions;
+                AddEmissions(readings, MetricId.MonthlyEmissions, emissions, priorEmissions, 1, 1);
+                AddEmissions(readings, MetricId.EmissionsPerMillionResidents, emissions, priorEmissions,
+                    country.Population / 1_000_000d, (priorCountry?.Population ?? 0) / 1_000_000d);
+                AddEmissions(readings, MetricId.EmissionsPerHundredOutputUnits, emissions, priorEmissions,
+                    current.MonthlyOutput / 100, (previous?.MonthlyOutput ?? 0) / 100);
+            }
             if (economy.Air is { } air)
                 readings.Add(new(MetricId.AirPollution, (double)air.ClosingStock, (double?)previous?.Economy?.Air?.ClosingStock,
                     [new("Opening pollution", (double)air.OpeningStock), new("Dispersed", -(double)air.Dispersed),
@@ -198,7 +207,8 @@ internal static class CampaignMetrics
                 MetricId.BankDeposits or MetricId.BankLoans or MetricId.LoanToDepositRatio => MetricOwner.Banking,
                 MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.AgriculturalReservoir or MetricId.DomesticGeneration
                     or MetricId.PowerFuelStock or MetricId.RenewableGenerationShare or MetricId.GrainReserves
-                    or MetricId.GridStorage => MetricOwner.Environment,
+                    or MetricId.GridStorage or MetricId.EmissionsPerMillionResidents or MetricId.EmissionsPerHundredOutputUnits
+                    => MetricOwner.Environment,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);
@@ -212,6 +222,18 @@ internal static class CampaignMetrics
             };
         }
         return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
+    }
+
+    private static void AddEmissions(ImmutableArray<MetricReading>.Builder readings, MetricId id,
+        EmissionsReport emissions, EmissionsReport? prior, double denominator, double priorDenominator)
+    {
+        if (denominator <= 0 || !double.IsFinite(denominator))
+            return;
+        double? priorValue = prior is not null && priorDenominator > 0 && double.IsFinite(priorDenominator)
+            ? prior.Total / priorDenominator : null;
+        readings.Add(new(id, emissions.Total / denominator, priorValue,
+            [new("Thermal power", emissions.Power / denominator), new("Manufacturing", emissions.Manufacturing / denominator),
+                new("Agriculture", emissions.Agriculture / denominator)], ExplainsLevel: true));
     }
 
     private static double RenewableShare(PowerGeneration power) =>

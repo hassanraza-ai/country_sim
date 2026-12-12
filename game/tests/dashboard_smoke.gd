@@ -1022,6 +1022,18 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Wind" in generators and "Solar" in generators and "Hydro" in generators):
         fail("Renewable generation history did not show each source.")
         return false
+    for id in [29, 30]:
+        var intensity_index := metric_picker.get_item_index(id)
+        if intensity_index < 0:
+            fail("Emissions intensity history was missing.")
+            return false
+        metric_picker.select(intensity_index)
+        metric_picker.item_selected.emit(intensity_index)
+        var units := (metrics.get_node("%HistoryHeading") as Label).text
+        var sources := (metrics.get_node("%ContributorNames") as Label).text
+        if not ("Scenario units per" in units and "Thermal power" in sources and "Agriculture" in sources):
+            fail("Emissions intensity history did not report scenario units and contributing sectors.")
+            return false
 
     for month in range(3):
         await resolve_turn(end_month)

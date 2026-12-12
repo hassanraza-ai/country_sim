@@ -275,7 +275,7 @@ public sealed class Campaign
 
         MetricHistory = restored is not null && resolvedDecisions.Count > 0
             ? RestoreMetricHistory(restored, calendar.Month)
-            : [CampaignMetrics.Capture(scenario, rulesVersion, (restored ?? openingWorld).PlayerCountry.Systems!, calendar.Month)];
+            : [CampaignMetrics.Capture(scenario, rulesVersion, (restored ?? openingWorld).PlayerCountry, calendar.Month)];
         Publish(restored ?? openingWorld);
     }
 
@@ -1012,7 +1012,7 @@ public sealed class Campaign
         var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld,
             includeEnvironmentNews: RulesVersion >= EnvironmentalNewsRulesVersion,
             includeReserveNews: RulesVersion >= ReserveNewsRulesVersion);
-        var metrics = CampaignMetrics.Capture(scenario, RulesVersion, updatedCountry.Systems!, calendar.Month, systems);
+        var metrics = CampaignMetrics.Capture(scenario, RulesVersion, updatedCountry, calendar.Month, country);
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);
         Publish(nextWorld with { Events = nextEvents });
@@ -1138,7 +1138,7 @@ public sealed class Campaign
             throw new InvalidDataException("The saved campaign does not support these production and wage rules.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
-            scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
+            scenario, RulesVersion, restored.PlayerCountry, openingMonth, replay.World.PlayerCountry));
     }
 
     private bool CampaignOpen(int monthsResolved) => electionRules is not null &&

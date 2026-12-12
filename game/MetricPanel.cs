@@ -34,6 +34,10 @@ public partial class MetricPanel : ScrollContainer
         (MetricId.CoreInflation, "Core inflation", "Percent", "Monthly price change in the consumer basket excluding agriculture and food, and utilities."),
         (MetricId.MonthlyEmissions, "Monthly emissions", "Scenario units",
             "Modeled emissions from fuel burned for power, manufacturing, and agriculture."),
+        (MetricId.EmissionsPerMillionResidents, "Emissions per million residents", "Scenario units per million residents",
+            "Monthly emissions divided by Lydora’s population in millions."),
+        (MetricId.EmissionsPerHundredOutputUnits, "Emissions per 100 output units", "Scenario units per 100 units of output",
+            "Monthly emissions per 100 units of domestic economic output."),
         (MetricId.AirPollution, "Air pollution", "Scenario units",
             "Local pollution from thermal power and manufacturing. A share disperses each month. The remaining stock affects farm and factory output in the following month."),
         (MetricId.DomesticFoodCoverage, "Food demand covered", "Percent",
@@ -100,7 +104,7 @@ public partial class MetricPanel : ScrollContainer
             };
             var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate or MetricId.CoreInflation
                 or MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.DomesticFoodCoverage or MetricId.DomesticGeneration
-                or MetricId.RenewableGenerationShare
+                or MetricId.RenewableGenerationShare or MetricId.EmissionsPerMillionResidents or MetricId.EmissionsPerHundredOutputUnits
                 ? history[^1] : history[0];
             if (availability.Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);
