@@ -511,6 +511,54 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionGrainReservesCarryHarvestIntoShortageMonths()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var program = Assert.Single(campaign.Policies, item => item.Title == "Cooperative grain reserves");
+        var purchase = baseline with { PolicyId = program.Id };
+        Assert.Equal(1.4m, campaign.PreviewGrainPurchase(program.Id));
+        SectorSnapshot Farms(EconomySnapshot economy) => economy.Sectors.Single(sector => sector.Id == "AGR");
+
+        while (Farms(campaign.ForecastTrade(purchase).Economy).Grain!.Stored == 0)
+        {
+            campaign.EndMonth(baseline);
+            Assert.True(campaign.World.Calendar.MonthsRemaining > 1);
+        }
+
+        var routine = Farms(campaign.ForecastTrade(baseline).Economy);
+        var committed = Farms(campaign.ForecastTrade(purchase).Economy);
+        Assert.True(committed.Grain!.Stored > 0);
+        Assert.Equal(routine.MarketOutput - (double)committed.Grain.Stored, committed.MarketOutput, 6);
+        campaign.EndMonth(purchase);
+        var file = CampaignSave.Write(campaign, baseline);
+        var resumed = CampaignSave.Read(file).Campaign;
+        Assert.Equal(Farms(campaign.EconomySnapshot!).Grain, Farms(resumed.EconomySnapshot!).Grain);
+        Assert.Equal(file, CampaignSave.Write(resumed, baseline));
+
+        bool supplied = false;
+        while (!resumed.World.Calendar.IsComplete)
+        {
+            resumed.EndMonth(baseline);
+            var farms = Farms(resumed.EconomySnapshot!);
+            var grain = farms.Grain!;
+            Assert.InRange(grain.Closing, 0, grain.Capacity);
+            if (grain.Released == 0)
+                continue;
+
+            Assert.True(grain.Spoiled > 0);
+            Assert.Equal(farms.Output + (double)grain.Released, farms.MarketOutput, 6);
+            var coverage = resumed.MetricHistory[^1].Find(MetricId.DomesticFoodCoverage)!;
+            Assert.Contains(coverage.Contributors, source => source.Name == "Grain reserves" && source.Amount > 0);
+            supplied = true;
+            break;
+        }
+
+        Assert.True(supplied);
+    }
+
+    [Fact]
     public void GreenTransitionGridStorageShiftsWindSupplyAcrossTurns()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

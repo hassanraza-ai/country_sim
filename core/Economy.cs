@@ -37,10 +37,11 @@ public sealed record SectorSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double NextCapacityBonus = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectorSkills? Skills = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ResourceReserve? Reserve = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] decimal FuelReserved = 0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] decimal FuelReserved = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GrainReserve? Grain = null)
 {
     [JsonIgnore]
-    public double MarketOutput => Output - (double)((Inventory?.Added ?? 0) + FuelReserved);
+    public double MarketOutput => Output - (double)((Inventory?.Added ?? 0) + FuelReserved) + (Grain?.MarketAdjustment ?? 0);
 }
 
 public sealed record EconomySnapshot(
@@ -79,7 +80,7 @@ internal static class Economy
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
         CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0,
         SkillRules? skillRules = null, ResourceRules? resources = null, PowerRules? powerRules = null, int month = 1,
-        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null, CultivableLandRules? landRules = null, decimal rechargeMultiplier = 1, WaterEfficiencyRules? waterEfficiency = null, SolarRules? solarRules = null, HydroRules? hydroRules = null, decimal? windLullShare = null, UtilityResponse? utilityResponse = null, decimal nextSolarBonus = 0, decimal? thermalEmissionsLimit = null, GridStorageRules? storageRules = null)
+        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null, CultivableLandRules? landRules = null, decimal rechargeMultiplier = 1, WaterEfficiencyRules? waterEfficiency = null, SolarRules? solarRules = null, HydroRules? hydroRules = null, decimal? windLullShare = null, UtilityResponse? utilityResponse = null, decimal nextSolarBonus = 0, decimal? thermalEmissionsLimit = null, GridStorageRules? storageRules = null, GrainReserveRules? grainRules = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -178,6 +179,10 @@ internal static class Economy
             var reserve = reserves?[index];
             decimal powerFuel = sector.Id == GreenTransitionRules.Extraction ? fuelReserved : 0;
             double marketOutput = output - (double)((inventory?.Added ?? 0) + powerFuel);
+            var grain = grainRules is not null && sector.Id == grainRules.Program.SectorId
+                ? grainRules.Settle(old.Grain, marketOutput, demand[index], purchase: program?.Id == grainRules.Program.Id)
+                : null;
+            marketOutput += grain?.MarketAdjustment ?? 0;
             double demandChange = demand[index] / old.Demand - 1;
             double shortage = demand[index] - marketOutput;
             double domesticPriceIndex = old.PriceIndex;
@@ -215,6 +220,7 @@ internal static class Economy
                 Skills = skills?[index],
                 Reserve = reserve is null ? null : reserve with { Extracted = output },
                 FuelReserved = powerFuel,
+                Grain = grain,
             };
         }
 

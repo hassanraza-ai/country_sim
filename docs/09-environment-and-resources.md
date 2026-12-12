@@ -126,7 +126,9 @@ foodSecurity = f(domesticProduction, imports, stocks, affordability, distributio
 - Import dependence; export bans during crises.
 - Food prices and political stability.
 
-The Green Transition reports how much food demand is served by farms and market imports, how much goes unmet, and what the wage index can buy at food prices. The trade forecast shows those figures before the monthly demand shock, and the metric history attributes settled coverage to each supply source.
+Cooperative grain reserves can buy part of a surplus before exports. Stored grain spoils over time, and reserves release grain when farms fall short, before the market fills any remaining gap with imports. [Grain reserve balance values](../data/balance/grain-reserves-v1.json)
+
+The Green Transition reports how much food demand is served by farms, reserve releases, and market imports, how much goes unmet, and what the wage index can buy at food prices. The trade forecast shows those figures before the monthly demand shock, and the metric history attributes settled coverage to each supply source.
 
 ### 4.3 Diet transition
 - As incomes rise, demand shifts to meat, dairy, processed food.

@@ -146,9 +146,12 @@ internal static class CampaignMetrics
                 double? priorCoverage = previous is { Economy.Water: not null, Trade: { } previousTrade }
                     ? FoodSupply.Account(previous.Economy, previousTrade).Coverage * 100
                     : null;
-                readings.Add(new(MetricId.DomesticFoodCoverage, food.Coverage * 100, priorCoverage,
-                    [new("Domestic supply", food.Demand > 0 ? food.Domestic / food.Demand * 100 : 100),
-                        new("Food imports", food.Demand > 0 ? food.Imports / food.Demand * 100 : 0)], ExplainsLevel: true));
+                ImmutableArray<MetricContributor> supply =
+                    [new("Domestic supply", food.Demand > 0 ? (food.Domestic - food.ReserveSupply) / food.Demand * 100 : 100),
+                        new("Food imports", food.Demand > 0 ? food.Imports / food.Demand * 100 : 0)];
+                if (food.ReserveSupply > 0)
+                    supply = supply.Insert(1, new("Grain reserves", food.ReserveSupply / food.Demand * 100));
+                readings.Add(new(MetricId.DomesticFoodCoverage, food.Coverage * 100, priorCoverage, supply, ExplainsLevel: true));
             }
         }
 
