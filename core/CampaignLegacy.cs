@@ -58,10 +58,8 @@ internal sealed record CampaignLegacyRules(
             Dimension(LegacyDimension.Culture,
                 Points("Completed cultural exchanges", (double)exchanges / CulturalExchangesForFullCredit, 50),
                 Points("Partners with active cultural agreements", (double)culturalPartners / diplomacy.Relations.Length, 50)),
-            Dimension(LegacyDimension.Sustainability,
-                Points("Debt relative to annualized output", 1 - debtRatio / DebtToAnnualOutputForZeroPoints, 75),
-                Points("Balanced monthly accounts", (double)balancedMonths /
-                    campaign.Snapshot.DurationMonths, 25)));
+            Sustainability(campaign, 1 - debtRatio / DebtToAnnualOutputForZeroPoints,
+                (double)balancedMonths / campaign.Snapshot.DurationMonths));
 
         double multiplier = campaign.Options.Difficulty switch
         {
@@ -73,6 +71,34 @@ internal sealed record CampaignLegacyRules(
         double bonus = outcome.Objectives.Count(objective => objective.Status == CampaignObjectiveStatus.Met) * ObjectiveBonus;
         double score = Math.Round(Math.Clamp(baseScore * multiplier + bonus, 0, 100), 2);
         return new(score, Grade(score), baseScore, multiplier, bonus, dimensions);
+    }
+
+    private static LegacyDimensionScore Sustainability(Campaign campaign, double debt, double balancedMonths)
+    {
+        if (campaign.Options.Scenario != CampaignScenario.GreenTransition ||
+            campaign.RulesVersion < Campaign.EnvironmentalLegacyRulesVersion)
+        {
+            return Dimension(LegacyDimension.Sustainability,
+                Points("Debt relative to annualized output", debt, 75),
+                Points("Balanced monthly accounts", balancedMonths, 25));
+        }
+
+        var rules = EnvironmentalLegacyRules.V1;
+        var settled = campaign.MetricHistory.AsSpan()[1..];
+        double emissionsIntensity = 0, reservoir = 0;
+        foreach (var month in settled)
+        {
+            emissionsIntensity += month.Find(MetricId.EmissionsPerHundredOutputUnits)!.Value;
+            reservoir += month.Find(MetricId.AgriculturalReservoir)!.Value;
+        }
+
+        return Dimension(LegacyDimension.Sustainability,
+            Points("Debt relative to annualized output", debt, rules.DebtPoints),
+            Points("Balanced monthly accounts", balancedMonths, rules.BalancedMonthsPoints),
+            Points("Low emissions per 100 output units",
+                1 - emissionsIntensity / settled.Length / rules.EmissionsIntensityForZeroPoints, rules.EmissionsPoints),
+            Points("Agricultural reservoir buffer",
+                reservoir / settled.Length / (double)AgriculturalWaterRules.V1.StorageCapacity, rules.ReservoirPoints));
     }
 
     private static LegacyDimensionScore Dimension(LegacyDimension dimension, params LegacyContributor[] contributors) =>
@@ -103,4 +129,24 @@ internal sealed record CampaignLegacyRules(
     }
 
     private static bool Positive(double value) => double.IsFinite(value) && value > 0;
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record EnvironmentalLegacyRules(
+    int Version, int DebtPoints, int BalancedMonthsPoints, int EmissionsPoints, int ReservoirPoints,
+    double EmissionsIntensityForZeroPoints)
+{
+    public static EnvironmentalLegacyRules V1 { get; } = Load();
+
+    private static EnvironmentalLegacyRules Load()
+    {
+        var rules = ScenarioData.Load("Sovereign.EnvironmentalLegacy.V1.json",
+            ScenarioJsonContext.Default.EnvironmentalLegacyRules);
+        if (rules.Version != 1 || rules.DebtPoints is < 1 or > 100 || rules.BalancedMonthsPoints is < 1 or > 100 ||
+            rules.EmissionsPoints is < 1 or > 100 || rules.ReservoirPoints is < 1 or > 100 ||
+            rules.DebtPoints + rules.BalancedMonthsPoints + rules.EmissionsPoints + rules.ReservoirPoints != 100 ||
+            !double.IsFinite(rules.EmissionsIntensityForZeroPoints) || rules.EmissionsIntensityForZeroPoints <= 0)
+            throw new InvalidDataException("The environmental legacy rules are invalid.");
+        return rules;
+    }
 }

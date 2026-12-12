@@ -160,7 +160,8 @@ public sealed class Campaign
     internal const byte ReserveNewsRulesVersion = 56;
     internal const byte GridReinforcementRulesVersion = 57;
     internal const byte IrrigationRulesVersion = 58;
-    internal const byte CurrentRulesVersion = IrrigationRulesVersion;
+    internal const byte EnvironmentalLegacyRulesVersion = 59;
+    internal const byte CurrentRulesVersion = EnvironmentalLegacyRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;

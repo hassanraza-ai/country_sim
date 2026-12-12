@@ -44,4 +44,54 @@ public sealed class CampaignLegacyTests
         Assert.Equal(16.67, culture.Score, 2);
         Assert.Contains(culture.Contributors, item => item.Name == "Completed cultural exchanges" && item.Points == 16.67);
     }
+
+    [Theory]
+    [InlineData(CampaignLength.Short)]
+    [InlineData(CampaignLength.Full)]
+    public void GreenTransitionScoresSettledEmissionsAndReservoirAcrossTheCampaign(CampaignLength length)
+    {
+        var campaign = new Campaign(2025, new CampaignOptions(length, Scenario: CampaignScenario.GreenTransition));
+        Finish(campaign);
+        var settled = campaign.MetricHistory.Where(month => !month.IsOpening).ToArray();
+        double intensity = settled.Average(month => month.Find(MetricId.EmissionsPerHundredOutputUnits)!.Value);
+        double reservoir = settled.Average(month => month.Find(MetricId.AgriculturalReservoir)!.Value);
+        var sustainability = Sustainability(campaign);
+
+        Assert.Equal(new[] { 45d, 15d, 25d, 15d }, sustainability.Contributors.Select(item => item.Maximum));
+        Assert.Equal("Low emissions per 100 output units", sustainability.Contributors[2].Name);
+        Assert.Equal(Math.Round(Math.Clamp(1 - intensity / 4, 0, 1) * 25, 2), sustainability.Contributors[2].Points);
+        Assert.Equal("Agricultural reservoir buffer", sustainability.Contributors[3].Name);
+        Assert.Equal(Math.Round(reservoir / 1.5 * 15, 2), sustainability.Contributors[3].Points);
+
+        byte[] save = CampaignSave.Write(campaign, TaxPolicy.Baseline);
+        var loaded = CampaignSave.Read(save).Campaign;
+        Assert.Equal(Campaign.EnvironmentalLegacyRulesVersion, save[4]);
+        Assert.Equal(sustainability.Contributors.ToArray(), Sustainability(loaded).Contributors.ToArray());
+        Assert.Equal(campaign.LegacyReport!.Score, loaded.LegacyReport!.Score);
+    }
+
+    [Theory]
+    [InlineData(CampaignScenario.HarborRecovery, Campaign.EnvironmentalLegacyRulesVersion)]
+    [InlineData(CampaignScenario.DebtTrap, Campaign.EnvironmentalLegacyRulesVersion)]
+    [InlineData(CampaignScenario.GreenTransition, Campaign.IrrigationRulesVersion)]
+    public void OtherScenariosAndOlderGreenTransitionSavesRetainTheirFiscalScore(CampaignScenario scenario, byte version)
+    {
+        var campaign = new Campaign(2025, version, options: new CampaignOptions(CampaignLength.Short, Scenario: scenario));
+        Finish(campaign);
+        var loaded = CampaignSave.Read(CampaignSave.Write(campaign, TaxPolicy.Baseline)).Campaign;
+
+        Assert.Equal(version, loaded.RulesVersion);
+        Assert.Equal(new[] { 75d, 25d }, Sustainability(loaded).Contributors.Select(item => item.Maximum));
+        Assert.Equal(Sustainability(campaign).Contributors.ToArray(), Sustainability(loaded).Contributors.ToArray());
+    }
+
+    private static LegacyDimensionScore Sustainability(Campaign campaign) =>
+        Assert.Single(campaign.LegacyReport!.Dimensions, item => item.Dimension == LegacyDimension.Sustainability);
+
+    private static void Finish(Campaign campaign)
+    {
+        while (!campaign.Snapshot.IsComplete)
+            campaign.EndMonth(TaxPolicy.Baseline);
+        campaign.CompleteGovernment(campaign.GovernmentOptions[0].ChosenPartner);
+    }
 }

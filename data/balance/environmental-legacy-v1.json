@@ -1,0 +1,8 @@
+{
+    "version": 1,
+    "debtPoints": 45,
+    "balancedMonthsPoints": 15,
+    "emissionsPoints": 25,
+    "reservoirPoints": 15,
+    "emissionsIntensityForZeroPoints": 4.0
+}

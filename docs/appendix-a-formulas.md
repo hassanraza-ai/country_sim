@@ -517,6 +517,8 @@ Culture = normalize(culturalExports, trust, education, heritage)
 Sustainability = normalize(emissions, resources, debt, climateAdaptation)
 ```
 
+The Green Transition allocates 45 Sustainability points to debt relative to annualized output, 15 to the fraction of monthly accounts in balance, 25 to low emissions intensity, and 15 to the reservoir buffer. Zero average emissions earn full emissions credit, and four or more modeled units per 100 units of domestic output earn zero. For the reservoir, divide mean month-end stock by storage capacity. Both averages cover the settled turns of the campaign. [Balance values](../data/balance/environmental-legacy-v1.json)
+
 ### 13.2 Overall
 ```
 Legacy = Σ w_d * Dimension_d * difficultyMultiplier + scenarioBonus

@@ -103,3 +103,5 @@ Version 56 includes newspaper stories when grid batteries or grain reserves supp
 Version 57 gives the existing Grid maintenance crews program a carryover bonus. Replay uses capacity investment balance version 2, which includes the new project and retains the existing wear rate and bonus cap. Earlier campaigns keep balance version 1.
 
 Version 58 adds the Drip irrigation grants program. Replay uses water efficiency balance version 2, which applies the new grant to following-month agricultural water savings and forecasts. It uses the existing saved conservation balance.
+
+Version 59 adds emissions intensity and the agricultural reservoir buffer to The Green Transition's Sustainability score. The reader derives these from the settled history under the saved campaign rules. Older campaigns continue to use fiscal Sustainability. The snapshot and decision layout are unchanged.
