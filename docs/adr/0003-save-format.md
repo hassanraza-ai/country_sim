@@ -87,3 +87,5 @@ Version 48 records available solar capacity and dispatched solar output. Replay 
 Version 49 records available hydro capacity and dispatched hydro output. Replay derives river flow from the recharge used by the agricultural reservoir and checks the resulting generation and fuel use. The weather outlook projects dry and wet hydro capacity from those same rules.
 
 Version 50 records the wind availability share during the late-season lull. Replay checks the capacity loss, the resulting fuel and output conditions, and the end of the shock. Earlier versions continue with normal seasonal wind.
+
+Version 51 records the effect of utility reserve responses in the power report. Replay uses the accepted event choice to check temporary thermal capacity and utility demand. Demand savings end when the agreement expires.

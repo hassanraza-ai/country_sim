@@ -48,7 +48,7 @@ In The Green Transition, available wind supplies the grid first. Thermal plants 
 - Supplier concentration.
 - Chokepoints.
 - Strategic reserves. In The Green Transition, Winter fuel landing slots reserve a larger share of the shared extraction import allowance for power plants. Factories and construction can draw less imported stock when they compete for the same shipments. [Fuel priority balance values](../data/balance/fuel-priority-v1.json)
-- Grid reliability.
+- Grid reliability. When the utility board tests its reserve plan, hiring standby generators raises thermal capacity for one turn. A voluntary agreement instead reduces electricity demand for the month. The follow-up decisions can extend the rental or renew the savings. [Utility response balance values](../data/balance/utility-response-v1.json)
 
 The Why? screen charts how wind, solar, and thermal plants share domestic generation. Solar output follows the season. Wind and solar dispatch before thermal generation, within available grid capacity. [Solar balance values](../data/balance/solar-generation-v1.json)
 

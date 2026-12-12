@@ -123,6 +123,7 @@ internal sealed class CampaignEvents
             turn.Inbox.Remove(queued);
             var definition = Get(queued.DefinitionId);
             var option = definition.Options.Single(item => item.Id == selected.OptionId);
+            turn.SelectedChoice = (definition.Id, option.Id);
             turn.Cooldowns.RemoveAll(cooldown => cooldown.DefinitionId == definition.Id);
             turn.Cooldowns.Add(new EventCooldown(definition.Id, month.AddMonths(definition.CooldownMonths)));
             string? speaker = briefings?.Crisis(definition.Id)?.CharacterId;
@@ -251,6 +252,7 @@ internal sealed class EventTurn(CampaignEventsSnapshot previous)
 {
     public CampaignEventsSnapshot Previous { get; } = previous;
     public int NextInstanceId { get; set; } = previous.NextInstanceId;
+    public (int EventId, int OptionId)? SelectedChoice { get; set; }
     public List<QueuedEvent> Inbox { get; } = previous.Inbox.ToList();
     public List<EventCooldown> Cooldowns { get; } = previous.Cooldowns.ToList();
     public List<ScheduledEventEffect> Scheduled { get; } = previous.ScheduledEffects.ToList();

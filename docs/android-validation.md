@@ -90,7 +90,7 @@ adb install -r /tmp/sovereign-debug.apk
 
 ## Physical device check
 
-The signed ARM64 build for commit `b0bcb6d` includes the Green Transition’s energy and emissions systems, drought outlook, resource map, and grid fuel priority policy. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48793428624/artifacts/16526843255)
+The signed ARM64 build for commit `a448558` includes solar and hydro generation, wind lull warnings, and utility reserve choices in The Green Transition. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48927226505/artifacts/16596296336)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 
@@ -112,6 +112,8 @@ Run S19 on three physical phones and one tablet. Record the model, Android versi
 1. Start The Green Transition and verify the three-month drought outlook on the Policies screen. Advance to late spring and open **Resource map**. Select North Farms and confirm that the cropland detail and national warning fit at the enlarged font setting.
 2. Fund **Water meter replacement**. Compare the reservoir and food supply after the turn, then save and force-stop. Reopen offline and check that the installed water savings, month, and reservoir match the saved turn.
 3. During a thermal fuel shortage, compare the trade forecasts with and without **Winter fuel landing slots** selected. Record the fuel imports and whether the changed industrial import allocation is readable before advancing the turn.
+
+4. Compare the utility board’s standby and conservation options. Confirm the preview shows extra thermal capacity for the rental and lower utility demand for conservation. Check the rates and the dry-to-wet hydro range at the enlarged font setting.
 
 Set `serial` to the device identifier shown by `adb devices` and `apk` to the local signed APK path. On the testing computer, collect the device settings and APK fingerprint. Run the same command again after changing the display or font size.
 

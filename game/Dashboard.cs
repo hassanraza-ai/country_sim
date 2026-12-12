@@ -1169,6 +1169,7 @@ public partial class Dashboard : Control
         var world = campaign.World;
         var item = world.Events!.Inbox.Single(queued => queued.InstanceId == eventPicker.GetSelectedId());
         var option = campaign.GetEventDefinition(item.DefinitionId).Options.Single(choice => choice.Id == optionId);
+        var utilityResponse = campaign.PreviewUtilityResponse(item.DefinitionId, optionId);
         int monthsRemaining = world.Calendar.DurationMonths - world.Calendar.MonthsResolved;
         var details = option.Effects.Where(effect => effect.DelayMonths < monthsRemaining)
             .GroupBy(effect => effect.DelayMonths).OrderBy(group => group.Key).Select(group =>
@@ -1181,6 +1182,10 @@ public partial class Dashboard : Control
                     changes.Add($"{spending:F2} spending");
                 if (demand != 0)
                     changes.Add($"{PercentagePoints(demand)} demand growth");
+                if (group.Key == 0 && utilityResponse is { StandbyCapacity: > 0 } rent)
+                    changes.Add($"{rent.StandbyCapacity:F2} units of standby thermal capacity");
+                if (group.Key == 0 && utilityResponse is { DemandReduction: > 0 } conserve)
+                    changes.Add($"{conserve.DemandReduction:P0} less utility demand");
                 if (group.Any(effect => effect.FollowUpEventId != 0) && group.Key < monthsRemaining - 1)
                     changes.Add("follow-up briefing");
                 return changes.Count == 0 ? null : $"{timing} · {string.Join(" · ", changes)}";
@@ -1521,11 +1526,17 @@ public partial class Dashboard : Control
         string solar = power.SolarCapacity > 0 ? $" · Solar {power.SolarOutput:F2} / {power.SolarCapacity:F2}" : "";
         string hydro = power.HydroCapacity > 0 ? $" · Hydro {power.HydroOutput:F2} / {power.HydroCapacity:F2}" : "";
         string wind = power.WindLullShare is { } share ? $"\nWind lull reduced available wind capacity to {share:P0} of usual." : "";
+        string response = power.Response switch
+        {
+            { StandbyCapacity: > 0 } action => $"\nReserve rental added {action.StandbyCapacity:F2} units of thermal capacity.",
+            { DemandReduction: > 0 } action => $"\nVoluntary conservation reduced utility demand by {action.DemandReduction:P0}.",
+            _ => "",
+        };
         return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
             $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar}{hydro}\n" +
             $"Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
-            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}";
+            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}";
     }
 
     private static string DescribeAirPollution(AirPollution air) =>

@@ -511,6 +511,39 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionUtilityBoardChoiceChangesCapacityOrDemandForOneTurn()
+    {
+        var campaign = new Campaign(2025, new CampaignOptions(Scenario: CampaignScenario.GreenTransition));
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        for (int month = 1; month <= 4 && !campaign.World.Events!.Inbox.Any(item => item.DefinitionId == 6); month++)
+            campaign.EndMonth(baseline);
+        var board = Assert.Single(campaign.World.Events!.Inbox, item => item.DefinitionId == 6);
+        var rent = baseline with { Event = new EventResponse(board.InstanceId, 1) };
+        var conserve = baseline with { Event = new EventResponse(board.InstanceId, 2) };
+        Assert.Equal(0.65, campaign.PreviewUtilityResponse(6, 1)!.StandbyCapacity);
+        Assert.Null(campaign.PreviewUtilityResponse(29, 2));
+
+        var routine = campaign.ForecastTrade(baseline).Economy;
+        var rented = campaign.ForecastTrade(rent).Economy;
+        var conserved = campaign.ForecastTrade(conserve).Economy;
+        Assert.Equal(routine.Power!.ThermalCapacity + 0.65, rented.Power!.ThermalCapacity);
+        Assert.Equal(routine.Power.GridCapacity, rented.Power.GridCapacity);
+        Assert.Equal(0.08, conserved.Power!.Response!.DemandReduction);
+        Assert.True(conserved.Sectors.Single(sector => sector.Id == "UTL").Demand <
+            routine.Sectors.Single(sector => sector.Id == "UTL").Demand);
+
+        campaign.EndMonth(conserve);
+        var stored = campaign.EconomySnapshot!.Power!.Response;
+        var saved = CampaignSave.Write(campaign, baseline);
+        var resumed = CampaignSave.Read(saved).Campaign;
+        Assert.Equal(stored, resumed.EconomySnapshot!.Power!.Response);
+        var next = resumed.ForecastTrade(baseline).Economy;
+        Assert.Null(next.Power!.Response);
+        Assert.True(next.Sectors.Single(sector => sector.Id == "UTL").Demand >
+            resumed.EconomySnapshot!.Sectors.Single(sector => sector.Id == "UTL").Demand);
+    }
+
+    [Fact]
     public void GreenTransitionWindLullHasAdvanceWarningAndRecovers()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
