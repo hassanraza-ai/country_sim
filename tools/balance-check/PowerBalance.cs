@@ -14,22 +14,24 @@ internal static class PowerBalance
         int grain = catalog.Single(program => program.Title == "Cooperative grain reserves").Id;
         int crews = catalog.Single(program => program.Title == "Grid maintenance crews").Id;
         int irrigation = catalog.Single(program => program.Title == "Drip irrigation grants").Id;
-        (string Name, bool Invest, bool Cap, bool PrepareReserves, bool Adapt)[] plans =
+        (string Name, bool Invest, bool Cap, bool PrepareReserves, int Grid, int Irrigation)[] plans =
         [
-            ("Baseline", false, false, false, false),
-            ("Solar investment", true, false, false, false),
-            ("Autumn emissions standard", false, true, false, false),
-            ("Solar and autumn standard", true, true, false, false),
-            ("Prepared reserves", false, false, true, false),
-            ("Reserves and autumn standard", false, true, true, false),
-            ("Grid and irrigation investment", false, false, false, true),
-            ("Grid and irrigation with autumn standard", false, true, false, true),
+            ("Baseline", false, false, false, 0, 0),
+            ("Solar investment", true, false, false, 0, 0),
+            ("Autumn emissions standard", false, true, false, 0, 0),
+            ("Solar and autumn standard", true, true, false, 0, 0),
+            ("Prepared reserves", false, false, true, 0, 0),
+            ("Reserves and autumn standard", false, true, true, 0, 0),
+            ("Grid maintenance", false, false, false, crews, 0),
+            ("Drip irrigation", false, false, false, 0, irrigation),
+            ("Grid and irrigation investment", false, false, false, crews, irrigation),
+            ("Grid and irrigation with autumn standard", false, true, false, crews, irrigation),
         ];
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Console.WriteLine(FormattableString.Invariant(
             $"Power balance matrix · {seedCount * plans.Length} campaigns · seeds {firstSeed}–{firstSeed + (ulong)seedCount - 1}"));
 
-        foreach (var (name, invest, cap, prepareReserves, adapt) in plans)
+        foreach (var (name, invest, cap, prepareReserves, gridProgram, irrigationProgram) in plans)
         {
             double aggregateEmissions = 0, aggregateRenewable = 0, aggregatePower = 0, aggregateUnmet = 0;
             decimal aggregateFuelImports = 0, aggregateBatterySupply = 0, aggregateGrainReleased = 0;
@@ -48,14 +50,14 @@ internal static class PowerBalance
                 while (!campaign.World.Calendar.IsComplete)
                 {
                     int month = campaign.World.Calendar.Month.Month;
-                    int program = (month, prepareReserves, invest, cap, adapt) switch
+                    int program = (month, prepareReserves, invest, cap) switch
                     {
-                        (1 or 3, true, _, _, _) => grain,
-                        (7 or 8, true, _, _, _) => battery,
-                        (1 or 3 or 5, _, true, _, _) => solar,
-                        (>= 9 and <= 11, _, _, true, _) => standard,
-                        (2 or 4, _, _, _, true) => irrigation,
-                        (3 or 7, _, _, _, true) => crews,
+                        (1 or 3, true, _, _) => grain,
+                        (7 or 8, true, _, _) => battery,
+                        (1 or 3 or 5, _, true, _) => solar,
+                        (>= 9 and <= 11, _, _, true) => standard,
+                        (2 or 4, _, _, _) => irrigationProgram,
+                        (3 or 7, _, _, _) => gridProgram,
                         _ => 0,
                     };
                     campaign.EndMonth(new CampaignDecision(TaxPolicy.Baseline, PolicyId: program));
