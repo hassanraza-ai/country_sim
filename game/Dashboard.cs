@@ -1037,6 +1037,8 @@ public partial class Dashboard : Control
             changes.Add($"{waterSavings:0%} less water per unit of agricultural output");
         if (campaign.PreviewFuelImportPriority(program.Id) is { } fuelPriority)
             changes.Add($"{fuelPriority:P0} of shared extraction import allowance reserved for power plant fuel");
+        if (campaign.PreviewEmissionsStandard(program.Id) is { } emissionsLimit)
+            changes.Add($"{emissionsLimit:F2} units maximum thermal emissions this month");
         if (program.ImportSupplyChange != 0)
             changes.Add($"{program.ImportSupplyChange:+0.0%;-0.0%} import availability");
         programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";
@@ -1536,11 +1538,13 @@ public partial class Dashboard : Control
         };
         string solarInvestment = power.SolarBonusNextMonth > 0
             ? $"\nSolar capacity funded by grants next month {power.SolarBonusNextMonth:F2} units." : "";
+        string emissionsLimit = power.ThermalEmissionsLimit is { } limit
+            ? $"\nThermal emissions standard limits emissions to {limit:F2} units this month." : "";
         return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
             $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar}{hydro}\n" +
             $"Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
-            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}{solarInvestment}";
+            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}{solarInvestment}{emissionsLimit}";
     }
 
     private static string DescribeAirPollution(AirPollution air) =>

@@ -28,3 +28,22 @@ internal sealed record EmissionsRules(int Version, decimal PerFuelUnit, double P
         return rules;
     }
 }
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record EmissionsStandardRules(int Version, decimal PowerEmissionsLimit, PolicyDefinition Program)
+{
+    public static EmissionsStandardRules V1 { get; } = Load();
+
+    private static EmissionsStandardRules Load()
+    {
+        var rules = ScenarioData.Load("Sovereign.EmissionsStandard.V1.json", ScenarioJsonContext.Default.EmissionsStandardRules);
+        if (rules.Version != 1 || rules.PowerEmissionsLimit <= 0 ||
+            rules.Program is not { SectorId: GreenTransitionRules.Utilities, Spending: > 0 } ||
+            SliceContent.PolicyValidationError(rules.Program, Scenario.HarborRecovery, requiresSectorEffect: false) is not null ||
+            SliceContent.V1.Policies.Append(SolarInvestmentRules.V1.Program).Any(policy =>
+                policy.Id == rules.Program.Id || string.Equals(policy.Title, rules.Program.Title, StringComparison.OrdinalIgnoreCase)) ||
+            rules.Program.DemandGrowth != 0 || rules.Program.CapacityChange != 0 || rules.Program.ImportSupplyChange != 0)
+            throw new InvalidDataException("The thermal emissions standard balance values are invalid.");
+        return rules;
+    }
+}

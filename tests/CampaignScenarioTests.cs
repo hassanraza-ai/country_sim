@@ -511,6 +511,33 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionEmissionsStandardCapsDomesticThermalOutput()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var program = Assert.Single(campaign.Policies, policy => policy.Title == "Thermal emissions standard");
+        var regulated = baseline with { PolicyId = program.Id };
+        var usual = campaign.ForecastTrade(baseline);
+        var limited = campaign.ForecastTrade(regulated);
+        Assert.Equal(0.32m, campaign.PreviewEmissionsStandard(program.Id));
+        Assert.Equal(usual.Economy.Power!.WindOutput, limited.Economy.Power!.WindOutput);
+        Assert.Equal(usual.Economy.Power.SolarOutput, limited.Economy.Power.SolarOutput);
+        Assert.Equal(usual.Economy.Power.HydroOutput, limited.Economy.Power.HydroOutput);
+        Assert.True(limited.Economy.Power.ThermalOutput < usual.Economy.Power.ThermalOutput);
+        Assert.True(limited.Economy.Power.FuelBurned < usual.Economy.Power.FuelBurned);
+        Assert.InRange(limited.Economy.Emissions!.Power, 0, 0.32);
+        Assert.True(limited.Trade.UnmetDomesticDemand >= usual.Trade.UnmetDomesticDemand);
+
+        campaign.EndMonth(regulated);
+        var saved = CampaignSave.Write(campaign, baseline);
+        var resumed = CampaignSave.Read(saved).Campaign;
+        Assert.Equal(0.32m, resumed.EconomySnapshot!.Power!.ThermalEmissionsLimit);
+        Assert.Equal(saved, CampaignSave.Write(resumed, baseline));
+        Assert.Null(resumed.ForecastTrade(baseline).Economy.Power!.ThermalEmissionsLimit);
+    }
+
+    [Fact]
     public void GreenTransitionSolarProjectsAddCapacityFromNextMonth()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
