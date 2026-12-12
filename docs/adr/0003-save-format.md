@@ -85,3 +85,5 @@ Version 47 includes drought and rainfall recovery stories in the Lydora Herald. 
 Version 48 records available solar capacity and dispatched solar output. Replay checks wind, solar, thermal generation, and fuel use against the settled grid and trade. Earlier saves keep the original wind and thermal mix.
 
 Version 49 records available hydro capacity and dispatched hydro output. Replay derives river flow from the recharge used by the agricultural reservoir and checks the resulting generation and fuel use. The weather outlook projects dry and wet hydro capacity from those same rules.
+
+Version 50 records the wind availability share during the late-season lull. Replay checks the capacity loss, the resulting fuel and output conditions, and the end of the shock. Earlier versions continue with normal seasonal wind.
