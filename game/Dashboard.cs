@@ -684,7 +684,7 @@ public partial class Dashboard : Control
             if (economy.Power is { } power)
                 economyDetails.Text += "\n\n" + DescribePower(power);
             if (economy.Emissions is { } emissions)
-                economyDetails.Text += $"\nModeled emissions {emissions.Total:F2} units";
+                economyDetails.Text += "\n\n" + DescribeEmissions(emissions);
             if (economy.Air is { } air)
                 economyDetails.Text += "\n\n" + DescribeAirPollution(air);
             if (economy.Land is { } land)
@@ -922,6 +922,8 @@ public partial class Dashboard : Control
                 $"Unmet domestic demand {trade.UnmetDomesticDemand:F2} units\n\n" + string.Join("\n", supply);
             if (forecast.Economy.Power is { } power)
                 tradePreview.Text += "\n\n" + DescribePower(power);
+            if (forecast.Economy.Emissions is { } emissions)
+                tradePreview.Text += "\n\n" + DescribeEmissions(emissions);
             if (forecast.Economy.Air is { } air)
                 tradePreview.Text += "\n\n" + DescribeAirPollution(air);
             if (forecast.Economy.Land is { } land)
@@ -1546,6 +1548,10 @@ public partial class Dashboard : Control
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
             $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}{solarInvestment}{emissionsLimit}";
     }
+
+    private static string DescribeEmissions(EmissionsReport emissions) =>
+        $"Modeled emissions {emissions.Total:F2} units\n" +
+        $"Thermal power {emissions.Power:F2} · Manufacturing {emissions.Manufacturing:F2} · Agriculture {emissions.Agriculture:F2}";
 
     private static string DescribeAirPollution(AirPollution air) =>
         $"Air pollution · Closing stock {air.ClosingStock:F2} units · Dispersed {air.Dispersed:F2}" +

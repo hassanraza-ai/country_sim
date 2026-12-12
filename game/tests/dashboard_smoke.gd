@@ -898,6 +898,11 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not "0.32 units maximum thermal emissions this month" in program_details.text:
         fail("The thermal emissions standard did not preview the monthly cap.")
         return false
+    (dashboard.get_node("%PreviewTrade") as Button).pressed.emit()
+    var grid_forecast: Label = dashboard.get_node("%TradePreview")
+    if not ("Modeled emissions" in grid_forecast.text and "Thermal emissions standard" in grid_forecast.text):
+        fail("The trade forecast did not account for the selected thermal emissions standard.")
+        return false
     programs.select(programs.get_item_index(0))
     programs.item_selected.emit(programs.selected)
     var grid_metric := metric_picker.get_item_index(10)
