@@ -50,7 +50,7 @@ internal sealed record PowerRules(
             thermalTarget * FuelPerThermalUnit - opening, importShare, forFuel: true) ?? 0;
         decimal thermal = Floor(Math.Min(thermalTarget, (opening + imported) / FuelPerThermalUnit));
         decimal generationGap = (decimal)planned - wind - solar - hydro - thermal;
-        decimal discharged = chargeStorage ? 0 : storageRules?.Discharge(storageOpening, generationGap) ?? 0;
+        decimal discharged = charged > 0 ? 0 : storageRules?.Discharge(storageOpening, generationGap) ?? 0;
         var storage = storageRules is null ? null :
             new GridStorage(storageRules.Capacity, storageOpening, charged, charged * (1 - storageRules.ChargeEfficiency), discharged);
         return new((double)wind, (double)thermal, gridCapacity, (double)windCapacity, ThermalCapacity,
