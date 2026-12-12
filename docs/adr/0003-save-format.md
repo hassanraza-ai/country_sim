@@ -81,3 +81,7 @@ Version 45 records installed water conservation available in the following month
 Version 46 applies the grid fuel priority when Winter fuel landing slots is funded. Replay checks how the decision reallocates imports between fuel and industrial stock. It uses the existing decision tuple and trade records.
 
 Version 47 includes drought and rainfall recovery stories in the Lydora Herald. The stories report settled recharge and food coverage and use the existing newspaper entries. Earlier saves continue without the weather stories.
+
+Version 48 records available solar capacity and dispatched solar output. Replay checks wind, solar, thermal generation, and fuel use against the settled grid and trade. Earlier saves keep the original wind and thermal mix.
+
+Version 49 records available hydro capacity and dispatched hydro output. Replay derives river flow from the recharge used by the agricultural reservoir and checks the resulting generation and fuel use. The weather outlook projects dry and wet hydro capacity from those same rules.

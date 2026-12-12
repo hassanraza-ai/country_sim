@@ -878,7 +878,7 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         fail("The Green Transition did not open with its two economic objectives.")
         return false
     var outlook: Label = dashboard.get_node("%SeasonalOutlook")
-    if not ("Drought outlook" in outlook.text and "January" in outlook.text and "March" in outlook.text):
+    if not ("Drought outlook" in outlook.text and "January" in outlook.text and "March" in outlook.text and "Hydro capacity" in outlook.text):
         fail("The Green Transition did not show its opening three-month drought outlook.")
         return false
     var grid_metric := metric_picker.get_item_index(10)
@@ -917,7 +917,7 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Reserved from output" in economy.text and "Stock " in economy.text and "Extractable reserve" in economy.text):
         fail("The Green Transition did not report industrial inventories and extraction reserves.")
         return false
-    if not ("Power generation" in economy.text and "Wind" in economy.text and "Fuel on hand" in economy.text
+    if not ("Power generation" in economy.text and "Wind" in economy.text and "Solar" in economy.text and "Hydro" in economy.text and "Fuel on hand" in economy.text
             and "Modeled emissions" in economy.text and "Agricultural water" in economy.text and "Air pollution" in economy.text):
         fail("The Green Transition did not show generation, fuel, emissions, water, and air pollution.")
         return false

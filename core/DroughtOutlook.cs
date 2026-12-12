@@ -4,7 +4,8 @@ using System.Text.Json.Serialization;
 namespace Sovereign.Core;
 
 public sealed record DroughtOutlookMonth(
-    DateOnly Month, decimal DryClosingStock, decimal WetClosingStock, decimal DryShortfall, decimal WetShortfall, decimal RechargeMultiplier);
+    DateOnly Month, decimal DryClosingStock, decimal WetClosingStock, decimal DryShortfall, decimal WetShortfall, decimal RechargeMultiplier,
+    (decimal Dry, decimal Wet)? HydroCapacity = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record DroughtOutlookRules(int Version, int Months, decimal DryRechargeShare, decimal WetRechargeShare)
@@ -13,7 +14,7 @@ internal sealed record DroughtOutlookRules(int Version, int Months, decimal DryR
 
     public ImmutableArray<DroughtOutlookMonth> Project(CalendarSnapshot calendar,
         AgriculturalWaterRules water, AgriculturalWater? lastMonth, decimal requestedWater,
-        DrySpellRules? drySpell, WaterEfficiencyRules? efficiency)
+        DrySpellRules? drySpell, WaterEfficiencyRules? efficiency, HydroRules? hydro)
     {
         int months = Math.Min(Months, calendar.MonthsRemaining);
         var outlook = ImmutableArray.CreateBuilder<DroughtOutlookMonth>(months);
@@ -25,13 +26,16 @@ internal sealed record DroughtOutlookRules(int Version, int Months, decimal DryR
             DateOnly month = calendar.Month.AddMonths(index);
             decimal multiplier = drySpell?.RechargeMultiplier(month.Month) ?? 1;
             decimal typicalRecharge = water.MonthlyRecharge[month.Month - 1] * multiplier;
+            decimal dryRecharge = typicalRecharge * DryRechargeShare;
+            decimal wetRecharge = typicalRecharge * WetRechargeShare;
             decimal netDemand = requestedWater * (1 - conservation);
             (dryStock, decimal dryShortfall) =
-                ProjectMonth(dryStock, typicalRecharge * DryRechargeShare, water.StorageCapacity, netDemand);
+                ProjectMonth(dryStock, dryRecharge, water.StorageCapacity, netDemand);
             (wetStock, decimal wetShortfall) =
-                ProjectMonth(wetStock, typicalRecharge * WetRechargeShare, water.StorageCapacity, netDemand);
+                ProjectMonth(wetStock, wetRecharge, water.StorageCapacity, netDemand);
             conservation = efficiency?.NextGain(conservation, funded: false) ?? 0;
-            outlook.Add(new(month, dryStock, wetStock, dryShortfall, wetShortfall, multiplier));
+            outlook.Add(new(month, dryStock, wetStock, dryShortfall, wetShortfall, multiplier,
+                hydro is null ? null : (hydro.AvailableCapacity(dryRecharge), hydro.AvailableCapacity(wetRecharge))));
         }
         return outlook.MoveToImmutable();
     }

@@ -511,11 +511,79 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionHydropowerFollowsRainfallAndSurvivesReplay()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var legacy = new Campaign(2025, Campaign.SolarGenerationRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var january = campaign.ForecastTrade(baseline).Economy.Power!;
+        Assert.Equal(0.32, january.HydroCapacity);
+        Assert.Equal(january.HydroCapacity, january.HydroOutput);
+        Assert.True(january.FuelBurned < legacy.ForecastTrade(baseline).Economy.Power!.FuelBurned);
+
+        for (int month = 1; month <= 6; month++)
+        {
+            campaign.EndMonth(baseline);
+            legacy.EndMonth(baseline);
+        }
+
+        var july = campaign.ForecastDrought()[0];
+        Assert.Equal(new DateOnly(2025, 7, 1), july.Month);
+        Assert.Equal((0.059904m, 0.089856m), july.HydroCapacity!.Value);
+        Assert.Null(legacy.ForecastDrought()[0].HydroCapacity);
+        campaign.EndMonth(baseline);
+        legacy.EndMonth(baseline);
+        var dry = campaign.EconomySnapshot!;
+        Assert.Equal(0.07488, dry.Power!.HydroCapacity);
+        Assert.Equal(dry.Power.HydroCapacity, dry.Power.HydroOutput);
+        Assert.Equal(0, legacy.EconomySnapshot!.Power!.HydroCapacity);
+        var saved = CampaignSave.Write(campaign, baseline);
+        var resumed = CampaignSave.Read(saved);
+        Assert.Equal(dry.Power, resumed.Campaign.EconomySnapshot!.Power);
+        Assert.Equal(saved, CampaignSave.Write(resumed.Campaign, baseline));
+        var generation = resumed.Campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
+        Assert.Contains(generation.Contributors, source => source.Name == "Hydro" && source.Amount == dry.Power.HydroOutput);
+    }
+
+    [Fact]
+    public void GreenTransitionSolarDisplacesThermalPowerAndSurvivesReplay()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, Campaign.SolarGenerationRulesVersion, options: options);
+        var legacy = new Campaign(2025, Campaign.EnvironmentalNewsRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+
+        var forecast = campaign.ForecastTrade(baseline).Economy.Power!;
+        var withoutSolar = legacy.ForecastTrade(baseline).Economy.Power!;
+        Assert.Equal(0.124, forecast.SolarCapacity);
+        Assert.Equal(forecast.SolarCapacity, forecast.SolarOutput);
+        Assert.Equal(0, withoutSolar.SolarOutput);
+        Assert.True(forecast.FuelBurned < withoutSolar.FuelBurned);
+        Assert.Equal(withoutSolar.TotalOutput, forecast.TotalOutput, 6);
+
+        var curtailed = PowerRules.V1.Dispatch(null, 7, 1, 1, null, 0, SolarRules.V1);
+        Assert.Equal(0.5084, curtailed.SolarCapacity);
+        Assert.Equal(0, curtailed.SolarOutput);
+        Assert.Equal(1, curtailed.TotalOutput);
+
+        campaign.EndMonth(baseline);
+        var power = campaign.EconomySnapshot!.Power!;
+        var saved = CampaignSave.Write(campaign, baseline);
+        var restored = CampaignSave.Read(saved);
+        Assert.Equal(power, restored.Campaign.EconomySnapshot!.Power);
+        Assert.Equal(saved, CampaignSave.Write(restored.Campaign, baseline));
+        var generation = restored.Campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
+        Assert.Contains(generation.Contributors, source => source.Name == "Solar" && source.Amount == power.SolarOutput);
+    }
+
+    [Fact]
     public void GreenTransitionGenerationReconcilesGridOutputAndFuelAcrossTheCampaign()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
         var campaign = new Campaign(2025, options);
         var earlier = new Campaign(2025, Campaign.ResourceReservesRulesVersion, options: options);
+        var windAndThermal = new Campaign(2025, Campaign.EnvironmentalNewsRulesVersion, options: options);
         var draft = new CampaignDecision(TaxPolicy.Baseline);
         decimal openingFuel = 0.5m;
         bool imported = false;
@@ -528,7 +596,9 @@ public sealed class CampaignScenarioTests
             var power = current.Economy!.Power!;
             var utilities = current.Economy.Sectors.Single(sector => sector.Id == "UTL");
             var extraction = current.Economy.Sectors.Single(sector => sector.Id == "EXT");
-            Assert.Equal(power.WindOutput + power.ThermalOutput, utilities.Output, 6);
+            Assert.Equal(power.WindOutput + power.SolarOutput + power.HydroOutput + power.ThermalOutput, utilities.Output, 6);
+            Assert.InRange(power.SolarOutput, 0, power.SolarCapacity);
+            Assert.InRange(power.HydroOutput, 0, power.HydroCapacity);
             Assert.InRange(utilities.Output, 0, power.GridCapacity);
             var generation = campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
             var stock = campaign.MetricHistory[^1].Find(MetricId.PowerFuelStock)!;
@@ -545,8 +615,10 @@ public sealed class CampaignScenarioTests
             Assert.Equal((double)forecast.Economy.Power!.ImportedFuel,
                 forecast.Trade.Flows.Sum(flow => flow.FuelImportQuantity), 6);
             openingFuel = power.ClosingFuel;
-            imported |= power.ImportedFuel > 0;
-            fuelLimited |= power.FuelLimited;
+            windAndThermal.EndMonth(draft);
+            var legacyPower = windAndThermal.EconomySnapshot!.Power!;
+            imported |= legacyPower.ImportedFuel > 0;
+            fuelLimited |= legacyPower.FuelLimited;
         }
         Assert.True(imported);
         Assert.True(fuelLimited);
@@ -563,7 +635,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionEmissionsReconcileAndSurviveReplay()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.EmissionsRulesVersion, options: options);
         var old = new Campaign(2025, Campaign.PowerGenerationRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
         campaign.EndMonth(baseline);
@@ -621,7 +693,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionFuelPriorityReallocatesSharedImportSupply()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.FuelPriorityRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
         var priority = baseline with { PolicyId = 20 };
         Assert.Equal(0.6m, campaign.PreviewFuelImportPriority(20));
@@ -685,7 +757,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionDrySpellReducesRechargeAndRecovers()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.DrySpellRulesVersion, options: options);
         var older = new Campaign(2025, Campaign.CultivableLandRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
         for (int month = 1; month <= 4; month++)
@@ -829,7 +901,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionAirPollutionCarriesOverAndLimitsExposedSectors()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.AirPollutionRulesVersion, options: options);
         var older = new Campaign(2025, Campaign.AgriculturalWaterRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
         campaign.EndMonth(baseline);

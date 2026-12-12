@@ -41,7 +41,7 @@ public partial class MetricPanel : ScrollContainer
         (MetricId.AgriculturalReservoir, "Agricultural reservoir", "Scenario units",
             "Seasonal recharge and rainfall anomalies change the water available. Spill and farm withdrawals reduce the amount left at the end of a month."),
         (MetricId.DomesticGeneration, "Domestic power generation", "Scenario units",
-            "Electricity supplied by wind and fuel-fired plants, within available grid capacity."),
+            "Electricity supplied by wind, solar, hydro, and fuel-fired plants within available grid capacity."),
         (MetricId.PowerFuelStock, "Power plant fuel", "Scenario units",
             "Fuel imports and domestic extraction replenish the stock. Thermal generation draws down the available fuel."),
     ];
