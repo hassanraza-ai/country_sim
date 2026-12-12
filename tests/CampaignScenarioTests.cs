@@ -511,6 +511,37 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionSolarProjectsAddCapacityFromNextMonth()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var legacy = new Campaign(2025, Campaign.UtilityResponseRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var program = Assert.Single(campaign.Policies, policy => policy.Title == "Solar installation grants");
+        Assert.DoesNotContain(legacy.Policies, policy => policy.Id == program.Id);
+        Assert.DoesNotContain(new Campaign(2025).Policies, policy => policy.Id == program.Id);
+        Assert.Equal(0.3m, campaign.PreviewSolarInvestment(program.Id));
+
+        campaign.ScheduleProgram(campaign.World.Calendar.Month.AddMonths(1), program.Id);
+        campaign.EndMonth(baseline);
+        var before = campaign.EconomySnapshot!.Power!;
+        Assert.Equal(0m, before.SolarBonusNextMonth);
+        var checkpoint = CampaignSave.Read(CampaignSave.Write(campaign, baseline)).Campaign;
+        Assert.Equal(program.Id, checkpoint.ProgramDue!.Id);
+        checkpoint.EndMonth(baseline);
+        var approved = checkpoint.EconomySnapshot!.Power!;
+        Assert.Equal(0.1612, approved.SolarCapacity);
+        Assert.Equal(0.3m, approved.SolarBonusNextMonth);
+        var saved = CampaignSave.Write(checkpoint, baseline);
+        var recovered = CampaignSave.Read(saved).Campaign;
+        Assert.Equal(approved, recovered.EconomySnapshot!.Power);
+        var march = recovered.ForecastTrade(baseline).Economy.Power!;
+        Assert.Equal(0.3496, march.SolarCapacity);
+        Assert.Equal(0.3m, march.SolarBonusNextMonth);
+        Assert.Equal(0.9m, SolarInvestmentRules.V1.NextBonus(0.9m, program.Id));
+    }
+
+    [Fact]
     public void GreenTransitionUtilityBoardChoiceChangesCapacityOrDemandForOneTurn()
     {
         var campaign = new Campaign(2025, new CampaignOptions(Scenario: CampaignScenario.GreenTransition));

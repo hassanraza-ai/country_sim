@@ -10,7 +10,8 @@ public sealed record PowerGeneration(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double HydroOutput = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double HydroCapacity = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? WindLullShare = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] UtilityResponse? Response = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] UtilityResponse? Response = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] decimal SolarBonusNextMonth = 0)
 {
     [JsonIgnore]
     public decimal ClosingFuel => OpeningFuel + ImportedFuel - FuelBurned + FuelReservedForNextMonth;

@@ -55,7 +55,7 @@ The Why? screen charts how wind, solar, hydro, and thermal plants share domestic
 The Green Transition also uses run-of-river hydro. Incoming water determines how much the turbines can generate before the grid calls on thermal power. Dry months reduce hydro supply and can increase pressure on fuel and electricity imports. The water used to calculate river flow continues into the agricultural reservoir. [Hydro balance values](../data/balance/hydro-generation-v1.json) The power plant fuel chart accounts for opening stock, imports, fuel burned, and the amount reserved from domestic extraction.
 
 ### 2.5 Energy transition
-- Renewables buildout; storage; grid upgrades.
+- Renewables buildout; storage; grid upgrades. In The Green Transition, Solar installation grants fund additional capacity that comes online the following month. The new panels remain subject to seasonal sunlight and the grid limit. [Solar investment balance values](../data/balance/solar-investment-v1.json)
 - Nuclear option.
 - Fossil phase-out; stranded assets.
 - Costs, jobs, politics.
