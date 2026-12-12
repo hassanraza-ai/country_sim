@@ -993,8 +993,9 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     var resource_details: Label = dashboard.get_node("%ProvinceDetails")
     var resource_legend: Label = dashboard.get_node("%MapLegend")
     if not ("North Farms" in resource_details.text and "Cropland" in resource_details.text
-            and "water shortage possible" in resource_legend.text):
-        fail("The resource map did not connect cropland to the national drought outlook.")
+            and "F Cropland" in resource_legend.text and "Q Quarry" in resource_legend.text
+            and "P Port" in resource_legend.text and "F! Cropland at risk" in resource_legend.text):
+        fail("The resource map did not explain the resource markers and cropland warning.")
         return false
     resource_map.select(0)
     resource_map.item_selected.emit(0)
