@@ -1147,6 +1147,7 @@ func verify_diplomatic_booking(dashboard: Control) -> bool:
     var queued: Label = foreign.get_node("%DiplomacyQueue")
     var dispatch: Label = foreign.get_node("%DiplomaticDispatch")
     var budget: Label = dashboard.get_node("%BudgetGovernance")
+    var agenda: Label = dashboard.get_node("%GovernmentAgenda")
     screens.current_tab = screens.get_tab_idx_from_control(foreign)
     await get_tree().process_frame
     if not month.is_visible_in_tree() or not "February 2025" in month.text or book.disabled:
@@ -1156,6 +1157,9 @@ func verify_diplomatic_booking(dashboard: Control) -> bool:
     if not ("Northshore · State visit" in month.text and "0 of 7 committed" in budget.text):
         fail("Booking a visit did not leave this month's budget free.")
         return false
+    if not "February 2025 · Diplomacy · Northshore · State visit" in agenda.text:
+        fail("Booking a visit did not immediately update the government agenda.")
+        return false
 
     (dashboard.get_node("%Save") as Button).pressed.emit()
     (dashboard.get_node("%Restart") as Button).pressed.emit()
@@ -1164,7 +1168,6 @@ func verify_diplomatic_booking(dashboard: Control) -> bool:
         fail("Loading did not restore the booked visit.")
         return false
 
-    var agenda: Label = dashboard.get_node("%GovernmentAgenda")
     if not "February 2025 · Diplomacy · Northshore · State visit" in agenda.text:
         fail("The agenda did not restore the scheduled visit.")
         return false

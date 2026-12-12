@@ -23,7 +23,7 @@ public partial class DiplomacyPanel : ScrollContainer
     private Label bookingStatus = null!;
 
     public DiplomaticOrder? PendingOrder { get; private set; }
-    public event Action? PendingOrderChanged;
+    public event Action? OrdersChanged;
 
     public override void _Ready()
     {
@@ -55,14 +55,14 @@ public partial class DiplomacyPanel : ScrollContainer
             {
                 PendingOrder = selected;
                 ShowSelection();
-                PendingOrderChanged?.Invoke();
+                OrdersChanged?.Invoke();
             }
         };
         clear.Pressed += () =>
         {
             PendingOrder = null;
             ShowSelection();
-            PendingOrderChanged?.Invoke();
+            OrdersChanged?.Invoke();
         };
     }
 
@@ -205,6 +205,7 @@ public partial class DiplomacyPanel : ScrollContainer
         campaign.ScheduleDiplomacy(month, SelectedOrder());
         RefreshSchedule(month);
         ShowSelection();
+        OrdersChanged?.Invoke();
     }
 
     private void CancelBooking()
@@ -213,7 +214,7 @@ public partial class DiplomacyPanel : ScrollContainer
         campaign.CancelScheduledDiplomacy(month);
         RefreshSchedule(month);
         ShowSelection();
-        PendingOrderChanged?.Invoke();
+        OrdersChanged?.Invoke();
     }
 
     private string PartnerName(CountryId id) => campaign.World.GetCountry(id).Name;

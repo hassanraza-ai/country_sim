@@ -250,7 +250,7 @@ public partial class Dashboard : Control
             ShowConflictSchedule();
             RefreshGovernancePreview();
         };
-        diplomacyPanel.PendingOrderChanged += RefreshGovernancePreview;
+        diplomacyPanel.OrdersChanged += RefreshGovernancePreview;
         cabinetPanel.PendingOrdersChanged += RefreshGovernancePreview;
         endMonth = GetNode<Button>("%EndMonth");
         latestReport = GetNode<Button>("%LatestReport");
