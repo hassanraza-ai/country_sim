@@ -140,7 +140,9 @@ Before shipping a content change, check that each reachable branch reads coheren
 
 **Question:** Guarantee save compatibility across all updates?
 
-**Recommendation:** Guarantee within a major version; migrate across minor versions; warn on major. Ironman saves locked to version.
+**Accepted.** Within a major release, supported standard campaigns must remain playable after an update. A release can keep the original rules or use a tested migration. Major releases will identify supported save versions and any upgrade steps in their release notes. If Ironman ships, its saves will be pinned to their original rules.
+
+Current playtest builds read base-game save rules versions 1 through 58. Versions 1–4 restore by replaying recorded decisions. Versions 5–58 carry snapshots and retain their original rules when continued. An older build rejects a save from a newer rules version and leaves the file available for a compatible build. The compatibility tests restore a checkpoint and compare the finished campaign against an uninterrupted run for every supported rules version. [Save format](adr/0003-save-format.md) · [Compatibility tests](../tests/CampaignSaveTests.cs)
 
 ## 14. Modding Scope
 

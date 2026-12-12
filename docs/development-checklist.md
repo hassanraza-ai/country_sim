@@ -34,7 +34,7 @@ Use this checklist to work through the draft plan in dependency order. Each ID i
 - [ ] **A19** Select map fidelity and boundaries after device measurements and data review.
 - [ ] **A20** Confirm launch languages, translation ownership and community language policy.
 - [ ] **A21** Confirm intended content rating and sensitivity controls after scenario review.
-- [ ] **A22** Publish which saves will migrate or replay across releases.
+- [x] **A22** Publish which saves will migrate or replay across releases. [Save compatibility decision](17-open-questions.md#13-save-compatibility) · [Rules compatibility verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48934101609)
 - [ ] **A23** Set JSON mod boundaries, version guarantees and any later scripting milestone.
 - [ ] **A24** Set the depth and presentation of fictional intelligence systems.
 - [ ] **A25** Choose the depth of abstract strategic deterrence and its safeguards in the game.
@@ -124,7 +124,7 @@ Sources [Master scope](../README.md#5-scope-at-a-glance) · [First 90 days](16-f
 - [ ] **C08** Implement the world AI with filtered observations, goals, personalities, memory, explainable choices, difficulty scaling, and feedback-loop tests.
   - [x] Explain foreign governments’ opening policy and monthly decisions using the existing inflation and debt thresholds. Show the policy’s baseline effects in the country dossier. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48721089015) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48721090454)
   - [x] Give all 20 foreign economies versioned policy priorities that change their inflation and debt thresholds. Show the priority in the country dossier and retain earlier behavior when loading old saves. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48722879273) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48722880332)
-- [ ] **C09** Deliver the game/core bridge, background simulation, immutable snapshots, and cached or delta UI updates with cross-device replay checks.
+- [x] **C09** Deliver the game/core bridge, background simulation, immutable snapshots, and cached or delta UI updates with cross-device replay checks. [Background publication](https://github.com/hassanraza-ai/country_sim/actions/runs/48756384041) · [Latest dashboard replay](https://github.com/hassanraza-ai/country_sim/actions/runs/48933620178)
   - [x] Reuse unchanged map geometry and world pickers between turns while refreshing selected-country metrics. Rebuild lists when a loaded campaign has a different roster. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48717248195) · [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48717250820)
   - [x] Compare the completed dashboard campaign on Linux and Android. The Android workflow requires matching save digests for the same seeded decisions and election handover. [Desktop verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48717927276) · [Cross-platform replay](https://github.com/hassanraza-ai/country_sim/actions/runs/48717928346)
 - [ ] **C10** Implement production snapshot saves, schema headers and migrations, rotating autosaves, named slots, Ironman where approved, and diagnostic export.
