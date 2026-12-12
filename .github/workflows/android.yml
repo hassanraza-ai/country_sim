@@ -8,7 +8,14 @@ on:
       - 'core/**'
       - 'data/**'
       - 'tools/android-smoke.sh'
+      - 'tools/ci-install-godot.sh'
+      - '.github/actions/setup-android-build/**'
       - '.github/workflows/android.yml'
+  workflow_call:
+    inputs:
+      device_matrix:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       offline_session:
@@ -42,65 +49,14 @@ jobs:
     env:
       OFFLINE_SESSION: ${{ inputs.offline_session && '1' || '0' }}
       DEVICE_MATRIX: ${{ inputs.device_matrix && '1' || '0' }}
-      ARM64_APK: ${{ (inputs.device_matrix || inputs.arm64_playtest) && !inputs.offline_session && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Isolate Godot settings and data
-        run: |
-          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/godot-config" >> "$GITHUB_ENV"
-          echo "XDG_DATA_HOME=$RUNNER_TEMP/godot-data" >> "$GITHUB_ENV"
-          if [[ "$ARM64_APK" == 1 ]]; then
-            echo "GRADLE_USER_HOME=$RUNNER_TEMP/sovereign-gradle" >> "$GITHUB_ENV"
-          fi
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: |
-            8.0.x
-            9.0.x
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: 'build-tools;35.0.1 platforms;android-35 platform-tools'
-      - name: Install Godot .NET and Android templates
-        run: |
-          release=4.6.3-stable
-          base="https://github.com/godotengine/godot-builds/releases/download/$release"
-          curl -fsSL --retry 2 "$base/Godot_v${release}_mono_linux_x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
-          editor=$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_*_mono_linux*64' -executable -print -quit)
-          test -n "$editor"
-          echo "GODOT_EDITOR=$editor" >> "$GITHUB_ENV"
-
-          curl -fsSL --retry 2 "$base/Godot_v${release}_mono_export_templates.tpz" -o "$RUNNER_TEMP/godot-templates.zip"
-          unzip -q "$RUNNER_TEMP/godot-templates.zip" templates/android_debug.apk -d "$RUNNER_TEMP/godot-templates"
-          template_dir="$XDG_DATA_HOME/godot/export_templates/4.6.3.stable.mono"
-          mkdir -p "$template_dir"
-          mv "$RUNNER_TEMP/godot-templates/templates/android_debug.apk" "$template_dir/"
-          if [[ "$ARM64_APK" == 1 ]]; then
-            unzip -jq "$RUNNER_TEMP/godot-templates.zip" templates/android_source.zip -d "$template_dir"
-          fi
-          rm -f "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot-templates.zip"
+      - uses: ./.github/actions/setup-android-build
       - name: Export and inspect the debug APK
         run: |
-          mkdir -p "$XDG_CONFIG_HOME/godot"
-          cat > "$XDG_CONFIG_HOME/godot/editor_settings-4.6.tres" <<SETTINGS
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          SETTINGS
           dotnet build game/Sovereign.Game.sln -m:1 --disable-build-servers
           "$GODOT_EDITOR" --headless --path game --editor --import
-          template_args=()
-          if [[ "$ARM64_APK" == 1 ]]; then
-            sed -i '/^gradle_build\/use_gradle_build=false$/c\gradle_build/use_gradle_build=true\ngradle_build/compress_native_libraries=true' game/export_presets.cfg
-            template_args=(--install-android-build-template)
-          fi
-          "$GODOT_EDITOR" --headless --path game "${template_args[@]}" --export-debug "Android Debug" "$RUNNER_TEMP/sovereign-debug.apk"
+          "$GODOT_EDITOR" --headless --path game --export-debug "Android Debug" "$RUNNER_TEMP/sovereign-debug.apk"
           apk="$RUNNER_TEMP/sovereign-debug.apk"
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk"
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
@@ -119,29 +75,6 @@ jobs:
         with:
           name: sovereign-android-debug
           path: ${{ runner.temp }}/sovereign-debug.apk
-      - name: Export the ARM64 playtest APK
-        if: ${{ env.ARM64_APK == '1' }}
-        run: |
-          cp game/export_presets.cfg "$RUNNER_TEMP/original-export-presets.cfg"
-          trap 'mv "$RUNNER_TEMP/original-export-presets.cfg" game/export_presets.cfg' EXIT
-          sed -i 's/^architectures\/x86_64=true$/architectures\/x86_64=false/' game/export_presets.cfg
-          apk="$RUNNER_TEMP/sovereign-arm64-debug.apk"
-          "$GODOT_EDITOR" --headless --path game --export-debug "Android Debug" "$apk"
-          build_tools="$ANDROID_HOME/build-tools/35.0.1"
-          "$build_tools/apksigner" verify "$apk"
-          "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/arm64-badging.txt"
-          grep -E "^native-code: 'arm64-v8a'[[:blank:]]*$" "$RUNNER_TEMP/arm64-badging.txt"
-          unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libgodot_android.so'
-          if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/arm64-badging.txt"; then
-            exit 1
-          fi
-          printf 'ARM64 debug APK: %s bytes\n' "$(wc -c < "$apk")"
-          echo "MATRIX_PHONE_APK=$apk" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
-        if: ${{ env.ARM64_APK == '1' }}
-        with:
-          name: sovereign-arm64-debug
-          path: ${{ runner.temp }}/sovereign-arm64-debug.apk
       - name: Record the Linux replay reference
         if: ${{ !inputs.offline_session }}
         run: |
@@ -172,11 +105,6 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y python3-pil
           fi
-      - name: Free Android build space before testing
-        if: ${{ env.ARM64_APK == '1' }}
-        run: |
-          rm -rf "$RUNNER_TEMP/sovereign-gradle" "$RUNNER_TEMP/godot" "$RUNNER_TEMP/godot-data" game/android
-          df -h "$RUNNER_TEMP"
       - name: Test APK launch, save, and recovery on Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -186,7 +114,7 @@ jobs:
           emulator-boot-timeout: ${{ inputs.device_matrix && !inputs.offline_session && 240 || 600 }}
           emulator-options: >-
             -no-window -no-snapshot -noaudio -no-boot-anim
-            -gpu ${{ env.ARM64_APK == '1' && 'swangle' || 'swiftshader_indirect' }}
+            -gpu ${{ (inputs.device_matrix || inputs.arm64_playtest) && !inputs.offline_session && 'swangle' || 'swiftshader_indirect' }}
             ${{ inputs.device_matrix && !inputs.offline_session && '-skin 1600x2560' || '' }}
           script: ./tools/android-smoke.sh "$RUNNER_TEMP/sovereign-debug.apk" "$RUNNER_TEMP/sovereign-smoke.apk"
       - uses: actions/upload-artifact@v4
@@ -211,3 +139,41 @@ jobs:
               printf '%s\n' '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  arm64:
+    name: Sign the compact ARM64 APK
+    if: ${{ (inputs.device_matrix || inputs.arm64_playtest) && !inputs.offline_session }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-android-build
+        with:
+          gradle: 'true'
+      - name: Export and inspect the ARM64 playtest APK
+        run: |
+          dotnet build game/Sovereign.Game.sln -m:1 --disable-build-servers
+          "$GODOT_EDITOR" --headless --path game --editor --import
+          sed -i -e 's/^architectures\/x86_64=true$/architectures\/x86_64=false/' \
+            -e '/^gradle_build\/use_gradle_build=false$/c\gradle_build/use_gradle_build=true\ngradle_build/compress_native_libraries=true' \
+            game/export_presets.cfg
+          apk="$RUNNER_TEMP/sovereign-arm64-debug.apk"
+          "$GODOT_EDITOR" --headless --path game --install-android-build-template --export-debug "Android Debug" "$apk"
+          build_tools="$ANDROID_HOME/build-tools/35.0.1"
+          "$build_tools/apksigner" verify "$apk"
+          "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/arm64-badging.txt"
+          min_sdk=$(awk -F "'" '/^sdkVersion:/ { print $2 }' "$RUNNER_TEMP/arm64-badging.txt")
+          if ! [[ "$min_sdk" =~ ^[0-9]+$ ]] || (( min_sdk > 28 )); then
+            printf 'APK minimum SDK %s is incompatible with Android 9.\n' "${min_sdk:-missing}" >&2
+            exit 1
+          fi
+          grep -E "^native-code: 'arm64-v8a'[[:blank:]]*$" "$RUNNER_TEMP/arm64-badging.txt"
+          unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libgodot_android.so'
+          if grep -F 'android.permission.INTERNET' "$RUNNER_TEMP/arm64-badging.txt"; then
+            exit 1
+          fi
+          printf 'ARM64 debug APK: %s bytes\n' "$(wc -c < "$apk")" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-arm64-debug
+          path: ${{ runner.temp }}/sovereign-arm64-debug.apk

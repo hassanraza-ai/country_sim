@@ -1,0 +1,52 @@
+name: Set up Android build
+description: Install Godot, .NET, Java, and Android tools for APK exports
+inputs:
+  gradle:
+    description: Install the Android Gradle sources for a compact ARM64 export
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Isolate Godot and Gradle data
+      shell: bash
+      run: |
+        echo "XDG_CONFIG_HOME=$RUNNER_TEMP/godot-config" >> "$GITHUB_ENV"
+        echo "XDG_DATA_HOME=$RUNNER_TEMP/godot-data" >> "$GITHUB_ENV"
+        echo "GRADLE_USER_HOME=$RUNNER_TEMP/sovereign-gradle" >> "$GITHUB_ENV"
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: |
+          8.0.x
+          9.0.x
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: android-actions/setup-android@v4
+      with:
+        packages: 'build-tools;35.0.1 platforms;android-35 platform-tools'
+    - name: Install Godot and the Android export template
+      shell: bash
+      env:
+        USE_GRADLE: ${{ inputs.gradle }}
+      run: |
+        release=4.6.3-stable
+        bash tools/ci-install-godot.sh "$release"
+        base="https://github.com/godotengine/godot-builds/releases/download/$release"
+        curl -fsSL --retry 2 "$base/Godot_v${release}_mono_export_templates.tpz" -o "$RUNNER_TEMP/godot-templates.zip"
+        template_dir="$XDG_DATA_HOME/godot/export_templates/4.6.3.stable.mono"
+        mkdir -p "$template_dir"
+        template=android_debug.apk
+        if [[ "$USE_GRADLE" == true ]]; then
+          template=android_source.zip
+        fi
+        unzip -jq "$RUNNER_TEMP/godot-templates.zip" "templates/$template" -d "$template_dir"
+        rm "$RUNNER_TEMP/godot-templates.zip"
+        mkdir -p "$XDG_CONFIG_HOME/godot"
+        cat > "$XDG_CONFIG_HOME/godot/editor_settings-4.6.tres" <<SETTINGS
+        [gd_resource type="EditorSettings" format=3]
+
+        [resource]
+        export/android/java_sdk_path = "$JAVA_HOME"
+        export/android/android_sdk_path = "$ANDROID_HOME"
+        SETTINGS

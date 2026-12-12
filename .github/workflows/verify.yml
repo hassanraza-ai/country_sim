@@ -3,9 +3,10 @@ name: Verify
 on:
   push:
   pull_request:
+  workflow_call:
 
 concurrency:
-  group: verify-${{ github.ref }}
+  group: verify-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -20,83 +21,11 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: ./tools/verify.sh
-      - name: Measure the campaign tick and save-format spikes
-        run: |
-          dotnet build tools/benchmarks/Sovereign.Benchmarks.csproj -c Release -m:1 --disable-build-servers
-          dotnet tools/benchmarks/bin/Release/net8.0/Sovereign.Benchmarks.dll
-      - name: Sweep the Harbor Recovery balance
-        run: |
-          dotnet build tools/balance-check/Sovereign.BalanceCheck.csproj -c Release -m:1 --disable-build-servers
-          check=tools/balance-check/bin/Release/net8.0/Sovereign.BalanceCheck.dll
-          dotnet "$check" | tee "$RUNNER_TEMP/harbor-balance.txt"
-          dotnet "$check" > "$RUNNER_TEMP/harbor-balance-repeat.txt"
-          cmp "$RUNNER_TEMP/harbor-balance.txt" "$RUNNER_TEMP/harbor-balance-repeat.txt"
-          dotnet "$check" --scenario-matrix | tee "$RUNNER_TEMP/scenario-balance.txt"
-          dotnet "$check" --scenario-matrix > "$RUNNER_TEMP/scenario-balance-repeat.txt"
-          cmp "$RUNNER_TEMP/scenario-balance.txt" "$RUNNER_TEMP/scenario-balance-repeat.txt"
-          dotnet "$check" --monetary-matrix | tee "$RUNNER_TEMP/monetary-balance.txt"
-          dotnet "$check" --monetary-matrix > "$RUNNER_TEMP/monetary-balance-repeat.txt"
-          cmp "$RUNNER_TEMP/monetary-balance.txt" "$RUNNER_TEMP/monetary-balance-repeat.txt"
-          dotnet "$check" --power-matrix 32 | tee "$RUNNER_TEMP/power-balance.txt"
-          dotnet "$check" --power-matrix 32 > "$RUNNER_TEMP/power-balance-repeat.txt"
-          cmp "$RUNNER_TEMP/power-balance.txt" "$RUNNER_TEMP/power-balance-repeat.txt"
-      - name: Test the dashboard in Godot
+      - name: Install Godot .NET
+        run: bash tools/ci-install-godot.sh
+      - name: Test the dashboard and offline campaign in Godot
         timeout-minutes: 5
         run: |
-          archive=Godot_v4.6.3-stable_mono_linux_x86_64
-          curl --fail --silent --show-error --location --retry 2 \
-            "https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/${archive}.zip" \
-            --output "$RUNNER_TEMP/godot.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
-          editor=$(find "$RUNNER_TEMP/godot" -type f -name "Godot_*_mono_linux*64" -executable -print -quit)
-          test -n "$editor"
-          "$editor" --headless --path game --editor --import --quit
-          XDG_DATA_HOME="$RUNNER_TEMP/sovereign-smoke" "$editor" --headless --path game res://tests/DashboardSmoke.tscn
-          XDG_DATA_HOME="$RUNNER_TEMP/sovereign-offline-check" "$editor" --headless --path game res://tests/OfflineSession.tscn -- --quick-offline-check
-          echo "GODOT_EDITOR=$editor" >> "$GITHUB_ENV"
-      - name: Measure map and chart rendering
-        timeout-minutes: 4
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          LP_NUM_THREADS: '2'
-        run: |
-          if ! command -v xvfb-run > /dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y xvfb xauth libgl1-mesa-dri
-          fi
-          xvfb-run -a "$GODOT_EDITOR" --path tools/rendering --audio-driver Dummy -- --measure-rendering
-      - name: Capture the playable dashboard
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          LP_NUM_THREADS: '2'
-        run: |
-          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
-            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/dashboard.png"
-          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
-            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/metrics.png" metrics
-          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
-            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/event.png" event
-          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
-            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/election.png" election
-          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
-            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/diplomacy.png" diplomacy
-          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
-            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/guide.png" guide
-          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
-            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/tutorial.png" tutorial
-          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
-            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/saves.png" saves
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sovereign-dashboard-preview
-          path: |
-            ${{ runner.temp }}/dashboard.png
-            ${{ runner.temp }}/metrics.png
-            ${{ runner.temp }}/event.png
-            ${{ runner.temp }}/election.png
-            ${{ runner.temp }}/diplomacy.png
-            ${{ runner.temp }}/guide.png
-            ${{ runner.temp }}/tutorial.png
-            ${{ runner.temp }}/saves.png
-          if-no-files-found: error
-          retention-days: 7
+          "$GODOT_EDITOR" --headless --path game --editor --import --quit
+          XDG_DATA_HOME="$RUNNER_TEMP/sovereign-smoke" "$GODOT_EDITOR" --headless --path game res://tests/DashboardSmoke.tscn
+          XDG_DATA_HOME="$RUNNER_TEMP/sovereign-offline-check" "$GODOT_EDITOR" --headless --path game res://tests/OfflineSession.tscn -- --quick-offline-check

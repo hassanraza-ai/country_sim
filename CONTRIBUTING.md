@@ -10,6 +10,8 @@ Run the repository checks from the project root.
 ./tools/verify.sh
 ```
 
-The [Verify workflow](.github/workflows/verify.yml) also exercises the Godot dashboard, offline fixture, benchmarks, and reproducible balance sweep. For changes that affect Android play, use the [Android workflow](.github/workflows/android.yml) for APK export, launch, and checkpoint recovery. Link evidence for each completed checklist item.
+The Verify workflow runs the core checks, Godot dashboard smoke test, and a short offline replay on pushes and pull requests. The Playtest checks workflow runs benchmarks, balance sweeps, rendering measurements, and screenshots nightly. [Verify workflow](.github/workflows/verify.yml) · [Playtest checks workflow](.github/workflows/playtest.yml)
+
+Dispatch Playtest checks on the branch or tag you want testers to receive. It runs the desktop checks and builds the signed ARM64 APK alongside the four-profile Android matrix. For a standard Android smoke test, use the Android workflow. It also runs automatically when Android-related changes reach `main`. Link evidence for each completed checklist item. [Android workflow](.github/workflows/android.yml)
 
 Use the bug report or playtest feedback template to record findings. Share the build, scenario, device, and steps needed to see the issue. Use anonymous codes for participant notes. The [offline playtest protocol](docs/s18-playtest.md) defines the session evidence and device checks.
