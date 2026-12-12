@@ -101,10 +101,11 @@ internal static class CampaignMetrics
             AddTransitionMetrics(readings, scenario.Economy, transitionEconomy, previous?.Economy);
             if (transitionEconomy.Power is { } power)
             {
-                var prior = previous?.Economy?.Power;
-                readings.Add(new(MetricId.DomesticGeneration, Math.Round(power.WindOutput + power.ThermalOutput, 6),
-                    prior is null ? null : Math.Round(prior.WindOutput + prior.ThermalOutput, 6),
-                    [new("Wind", power.WindOutput), new("Thermal", power.ThermalOutput)], ExplainsLevel: true));
+                ImmutableArray<MetricContributor> generators = [new("Wind", power.WindOutput), new("Thermal", power.ThermalOutput)];
+                if (power.SolarCapacity > 0)
+                    generators = generators.Insert(1, new("Solar", power.SolarOutput));
+                readings.Add(new(MetricId.DomesticGeneration, power.TotalOutput, previous?.Economy?.Power?.TotalOutput,
+                    generators, ExplainsLevel: true));
                 readings.Add(new(MetricId.PowerFuelStock, (double)power.ClosingFuel, (double)power.OpeningFuel,
                     [new("Opening fuel", (double)power.OpeningFuel), new("Fuel imports", (double)power.ImportedFuel),
                         new("Fuel burned", -(double)power.FuelBurned), new("Domestic reserves added", (double)power.FuelReservedForNextMonth)],

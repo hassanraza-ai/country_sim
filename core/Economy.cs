@@ -79,7 +79,7 @@ internal static class Economy
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
         CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0,
         SkillRules? skillRules = null, ResourceRules? resources = null, PowerRules? powerRules = null, int month = 1,
-        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null, CultivableLandRules? landRules = null, decimal rechargeMultiplier = 1, WaterEfficiencyRules? waterEfficiency = null)
+        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null, CultivableLandRules? landRules = null, decimal rechargeMultiplier = 1, WaterEfficiencyRules? waterEfficiency = null, SolarRules? solarRules = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -156,7 +156,7 @@ internal static class Economy
             int utility = Array.FindIndex(definition.Sectors, sector => sector.Id == GreenTransitionRules.Utilities);
             int extraction = Array.FindIndex(definition.Sectors, sector => sector.Id == GreenTransitionRules.Extraction);
             fuelReserved = powerRules.ReserveFuel((double)industrial[extraction].Output, industrial[extraction].Inventory.Added);
-            power = powerRules.Dispatch(previous.Power, month, (double)industrial[utility].Output, capacity[utility], trade, industrialImportShare)
+            power = powerRules.Dispatch(previous.Power, month, (double)industrial[utility].Output, capacity[utility], trade, industrialImportShare, solarRules)
                 with { FuelReservedForNextMonth = fuelReserved };
         }
         var sectors = new SectorSnapshot[demand.Length];
@@ -166,7 +166,7 @@ internal static class Economy
             SectorSnapshot old = previous.Sectors[index];
             double output = industrial is null ? Round(capacityLimitedOutput[index] * employmentShare) : (double)industrial[index].Output;
             if (power is not null && sector.Id == GreenTransitionRules.Utilities)
-                output = Round(power.WindOutput + power.ThermalOutput);
+                output = power.TotalOutput;
             if (water is not null && sector.Id == "AGR")
                 water = water with { Used = (decimal)output * water.WaterPerUnit };
             var inventory = industrial is null ? null : industrial[index].Inventory;

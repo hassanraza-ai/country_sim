@@ -511,6 +511,37 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionSolarDisplacesThermalPowerAndSurvivesReplay()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var legacy = new Campaign(2025, Campaign.EnvironmentalNewsRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+
+        var forecast = campaign.ForecastTrade(baseline).Economy.Power!;
+        var withoutSolar = legacy.ForecastTrade(baseline).Economy.Power!;
+        Assert.Equal(0.124, forecast.SolarCapacity);
+        Assert.Equal(forecast.SolarCapacity, forecast.SolarOutput);
+        Assert.Equal(0, withoutSolar.SolarOutput);
+        Assert.True(forecast.FuelBurned < withoutSolar.FuelBurned);
+        Assert.Equal(withoutSolar.TotalOutput, forecast.TotalOutput, 6);
+
+        var curtailed = PowerRules.V1.Dispatch(null, 7, 1, 1, null, 0, SolarRules.V1);
+        Assert.Equal(0.5084, curtailed.SolarCapacity);
+        Assert.Equal(0, curtailed.SolarOutput);
+        Assert.Equal(1, curtailed.TotalOutput);
+
+        campaign.EndMonth(baseline);
+        var power = campaign.EconomySnapshot!.Power!;
+        var saved = CampaignSave.Write(campaign, baseline);
+        var restored = CampaignSave.Read(saved);
+        Assert.Equal(power, restored.Campaign.EconomySnapshot!.Power);
+        Assert.Equal(saved, CampaignSave.Write(restored.Campaign, baseline));
+        var generation = restored.Campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
+        Assert.Contains(generation.Contributors, source => source.Name == "Solar" && source.Amount == power.SolarOutput);
+    }
+
+    [Fact]
     public void GreenTransitionGenerationReconcilesGridOutputAndFuelAcrossTheCampaign()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
@@ -528,7 +559,8 @@ public sealed class CampaignScenarioTests
             var power = current.Economy!.Power!;
             var utilities = current.Economy.Sectors.Single(sector => sector.Id == "UTL");
             var extraction = current.Economy.Sectors.Single(sector => sector.Id == "EXT");
-            Assert.Equal(power.WindOutput + power.ThermalOutput, utilities.Output, 6);
+            Assert.Equal(power.WindOutput + power.SolarOutput + power.ThermalOutput, utilities.Output, 6);
+            Assert.InRange(power.SolarOutput, 0, power.SolarCapacity);
             Assert.InRange(utilities.Output, 0, power.GridCapacity);
             var generation = campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
             var stock = campaign.MetricHistory[^1].Find(MetricId.PowerFuelStock)!;
@@ -563,7 +595,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionEmissionsReconcileAndSurviveReplay()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.EmissionsRulesVersion, options: options);
         var old = new Campaign(2025, Campaign.PowerGenerationRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
         campaign.EndMonth(baseline);
@@ -685,7 +717,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionDrySpellReducesRechargeAndRecovers()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.DrySpellRulesVersion, options: options);
         var older = new Campaign(2025, Campaign.CultivableLandRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
         for (int month = 1; month <= 4; month++)
@@ -829,7 +861,7 @@ public sealed class CampaignScenarioTests
     public void GreenTransitionAirPollutionCarriesOverAndLimitsExposedSectors()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
-        var campaign = new Campaign(2025, options);
+        var campaign = new Campaign(2025, Campaign.AirPollutionRulesVersion, options: options);
         var older = new Campaign(2025, Campaign.AgriculturalWaterRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
         campaign.EndMonth(baseline);

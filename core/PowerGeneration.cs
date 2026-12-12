@@ -4,10 +4,15 @@ namespace Sovereign.Core;
 
 public sealed record PowerGeneration(
     double WindOutput, double ThermalOutput, double GridCapacity, double WindCapacity, double ThermalCapacity,
-    decimal OpeningFuel, decimal ImportedFuel, decimal FuelBurned, decimal FuelReservedForNextMonth, bool FuelLimited)
+    decimal OpeningFuel, decimal ImportedFuel, decimal FuelBurned, decimal FuelReservedForNextMonth, bool FuelLimited,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double SolarOutput = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double SolarCapacity = 0)
 {
     [JsonIgnore]
     public decimal ClosingFuel => OpeningFuel + ImportedFuel - FuelBurned + FuelReservedForNextMonth;
+
+    [JsonIgnore]
+    public double TotalOutput => Math.Round(WindOutput + SolarOutput + ThermalOutput, 6);
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -18,17 +23,19 @@ internal sealed record PowerRules(
     public static PowerRules V1 { get; } = Load();
 
     public PowerGeneration Dispatch(PowerGeneration? previous, int month, double planned, double gridCapacity,
-        TradeMonth? trade, decimal importShare)
+        TradeMonth? trade, decimal importShare, SolarRules? solarRules = null)
     {
         decimal windCapacity = Floor((decimal)WindCapacity * (decimal)WindAvailability[month - 1]);
         decimal wind = Floor(Math.Min(windCapacity, (decimal)planned));
-        decimal thermalTarget = Floor(Math.Min((decimal)ThermalCapacity, (decimal)planned - wind));
+        decimal solarCapacity = solarRules is null ? 0 : Floor(solarRules.Capacity * solarRules.MonthlyAvailability[month - 1]);
+        decimal solar = Floor(Math.Min(solarCapacity, (decimal)planned - wind));
+        decimal thermalTarget = Floor(Math.Min((decimal)ThermalCapacity, (decimal)planned - wind - solar));
         decimal opening = previous?.ClosingFuel ?? OpeningFuel;
         decimal imported = trade?.ImportIndustrialStock(GreenTransitionRules.Extraction,
             thermalTarget * FuelPerThermalUnit - opening, importShare, forFuel: true) ?? 0;
         decimal thermal = Floor(Math.Min(thermalTarget, (opening + imported) / FuelPerThermalUnit));
         return new((double)wind, (double)thermal, gridCapacity, (double)windCapacity, ThermalCapacity,
-            opening, imported, thermal * FuelPerThermalUnit, 0, thermal < thermalTarget);
+            opening, imported, thermal * FuelPerThermalUnit, 0, thermal < thermalTarget, (double)solar, (double)solarCapacity);
     }
 
     public decimal ReserveFuel(double extraction, decimal otherReservations) =>
@@ -46,6 +53,21 @@ internal sealed record PowerRules(
             rules.OpeningFuel <= 0 || rules.FuelPerThermalUnit <= 0 || rules.ExtractionFuelShare is <= 0 or >= 1 ||
             rules.FuelImportReserveShare is <= 0 or >= 1)
             throw new InvalidDataException("The power generation balance values are invalid.");
+        return rules;
+    }
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record SolarRules(int Version, decimal Capacity, decimal[] MonthlyAvailability)
+{
+    public static SolarRules V1 { get; } = Load();
+
+    private static SolarRules Load()
+    {
+        var rules = ScenarioData.Load("Sovereign.Solar.V1.json", ScenarioJsonContext.Default.SolarRules);
+        if (rules.Version != 1 || rules.Capacity <= 0 || rules.MonthlyAvailability is not { Length: 12 } ||
+            rules.MonthlyAvailability.Any(share => share is <= 0 or > 1))
+            throw new InvalidDataException("The solar generation balance values are invalid.");
         return rules;
     }
 }

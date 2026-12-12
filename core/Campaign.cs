@@ -149,7 +149,8 @@ public sealed class Campaign
     internal const byte WaterEfficiencyRulesVersion = 45;
     internal const byte FuelPriorityRulesVersion = 46;
     internal const byte EnvironmentalNewsRulesVersion = 47;
-    internal const byte CurrentRulesVersion = EnvironmentalNewsRulesVersion;
+    internal const byte SolarGenerationRulesVersion = 48;
+    internal const byte CurrentRulesVersion = SolarGenerationRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -815,7 +816,8 @@ public sealed class Campaign
                 powerRules, calendar.Month.Month, WaterModel,
                 RulesVersion >= AirPollutionRulesVersion && UsesIndustrialInputs ? AirPollutionRules.V1 : null,
                 RulesVersion >= CultivableLandRulesVersion && UsesIndustrialInputs ? CultivableLandRules.V1 : null,
-                DrySpellModel?.RechargeMultiplier(calendar.Month.Month) ?? 1, WaterEfficiencyModel)
+                DrySpellModel?.RechargeMultiplier(calendar.Month.Month) ?? 1, WaterEfficiencyModel,
+                RulesVersion >= SolarGenerationRulesVersion && UsesIndustrialInputs ? SolarRules.V1 : null)
             : null;
         if (RulesVersion >= EmissionsRulesVersion && economy?.Power is not null)
             economy = economy with { Emissions = EmissionsRules.V1.Account(economy) };
