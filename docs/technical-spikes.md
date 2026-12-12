@@ -8,7 +8,7 @@ The [Playtest checks workflow](../.github/workflows/playtest.yml) runs these mea
 | Monthly phase timing | Median and p95 across 2,400 turns | Each campaign contains the 21-country Harbor Recovery world. Timing covers decisions, domestic settlement, politics, foreign economies, and publication. The profiled and unprofiled campaigns produce byte-identical saves. |
 | Intermediate supply and production | Median 4.01 ms and maximum 6.14 ms across twelve 200-country batches | The prototype exercises 20 sectors and 21 synthetic supplier relationships per country. It checks stock conservation and reports 2,840 constrained sector outputs. [Benchmark log](https://github.com/hassanraza-ai/country_sim/actions/runs/48722011590) |
 | Integrated world fixture | 3.07 ms median and 3.20 ms p95 on Linux | 200 synthetic countries share tradeable sector stocks. Fidelity schedules 20 full, 40 regional, and 140 aggregate countries. The fixture verified 5,372 conserved shipments and matched the digest from an untimed replay. [Benchmark log](https://github.com/hassanraza-ai/country_sim/actions/runs/48936334867) |
-| Large save | Median and maximum encode/write and read/verify over seven iterations | A synthetic 8 MiB MessagePack input uses seeded high-entropy data. The test includes zstd, SHA-256, file I/O, and a synchronous flush. |
+| Large save | Median and maximum over seven headless Linux samples. Maximum over three samples in the dashboard smoke fixture. | Both workloads run the same seeded 8 MiB MessagePack probe. It includes zstd, SHA-256, an app-local file, a synchronous flush, and verification of every row after reading. |
 | Playable campaign save | Median and maximum save and restore over seven Linux samples. Android records the completed campaign's manual save and load. | The Linux case has 21 countries, ten settled turns, a diplomatic booking, and pending actions. Android times the dashboard operations and verifies closing save and recovery through its existing fixture. |
 | Map and chart | Median and 95th-percentile frame interval across 240 measured frames | The renderer pans and zooms one mesh of 3,500 synthetic provinces while updating a 120-point chart. It uses Linux software graphics in CI. |
 
@@ -68,3 +68,9 @@ The workflow for commit `8b60eed` recorded these measurements on the GitHub-host
 | Map and chart frame interval, llvmpipe | 12.51 ms | 14.59 ms p95 |
 
 The synthetic map and chart stayed under a 16.7 ms frame budget at the 95th percentile on this run. Complete the physical-device pass with real province geometry before using these figures for the Android performance gate.
+
+## Android save measurements
+
+The API 35 emulator wrote and verified three passes of the seeded 8 MiB payload. The slowest save took 103.27 ms and the slowest load took 66.68 ms, both within the 500 ms spike target. The populated 21-country campaign produced a 6,443-byte save, wrote in 3.19 ms, and loaded in 5.89 ms. The fixture recovered from a truncated checkpoint and restored the handover after a process restart. [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48948321319)
+
+The same probe ran seven times on Linux. Encoding, compression, and synchronous writes took 54.77 ms median and 70.26 ms maximum. Reads, decompression, and verification took 15.24 ms median and 18.68 ms maximum. Physical-device storage measurements and the production-world save remain open. [Linux benchmark](https://github.com/hassanraza-ai/country_sim/actions/runs/48948324616)

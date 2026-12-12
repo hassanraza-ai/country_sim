@@ -10,6 +10,8 @@ The optional `offline_session=true` run paces a 45-minute campaign under airplan
 
 Standard and matrix runs play the same seeded dashboard fixture on Linux first. Each Android run compares the SHA-256 digest of its completed save with the Linux reference, covering the world, decisions, and confirmed government handover.
 
+The standard run also force-stops the fixture process and launches it again to recover the handover. It reports save and load times for the playable campaign and three round trips of a separate 8 MiB payload in app storage. The large probe measures encoding, compression, flushing, reading, and verification. Its temporary file is removed afterward. [Save-format measurements](technical-spikes.md#android-save-measurements)
+
 ## Screen profiles
 
 Dispatch the Android workflow with `device_matrix=true` to test three phone layouts and one tablet layout. The same API 35 x86-64 emulator runs them sequentially in airplane mode.
@@ -107,7 +109,7 @@ All four API 35 emulator profiles passed touch, replay, save, and restart recove
 
 ## Physical device check
 
-The signed ARM64 build for commit `1146fb6` includes the Spanish tutorial, clearer launch recovery actions, and dated country estimates. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48947554524/artifacts/16605228108)
+The signed ARM64 build for commit `fe4e9eb` includes the Brazilian Portuguese tutorial, immediate updates to the government agenda after diplomatic bookings, and environmental Sustainability scoring for The Green Transition. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48948321319/artifacts/16605323340)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 
