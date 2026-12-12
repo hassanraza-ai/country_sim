@@ -7,8 +7,8 @@ func _initialize() -> void:
 
 func _capture() -> void:
     var args := OS.get_cmdline_user_args()
-    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election", "diplomacy", "guide", "tutorial", "saves"]):
-        push_error("Pass a PNG output path after --, optionally followed by metrics, event, election, diplomacy, guide, tutorial, or saves.")
+    if args.size() != 1 and (args.size() != 2 or args[1] not in ["metrics", "event", "election", "diplomacy", "guide", "tutorial", "saves", "resources"]):
+        push_error("Pass a PNG output path after --, optionally followed by metrics, event, election, diplomacy, guide, tutorial, saves, or resources.")
         quit(1)
         return
 
@@ -89,6 +89,21 @@ func _capture() -> void:
 
     if args.size() == 2 and args[1] == "saves":
         (dashboard.get_node("%OpenSaves") as Button).pressed.emit()
+
+    if args.size() == 2 and args[1] == "resources":
+        (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
+        var setup: Control = dashboard.get_node("%CampaignSetup")
+        var scenario: OptionButton = setup.get_node("%CampaignScenario")
+        scenario.select(scenario.get_item_index(2))
+        scenario.item_selected.emit(scenario.selected)
+        (setup.get_node("%StartCampaign") as Button).pressed.emit()
+        tutorial.hide()
+        var map_mode: OptionButton = dashboard.get_node("%MapMode")
+        map_mode.select(map_mode.get_item_index(3))
+        map_mode.item_selected.emit(map_mode.selected)
+        var provinces: OptionButton = dashboard.get_node("%ProvincePicker")
+        provinces.select(provinces.get_item_index(109))
+        provinces.item_selected.emit(provinces.selected)
 
     await process_frame
     await process_frame
