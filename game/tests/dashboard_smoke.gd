@@ -923,6 +923,21 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not "Buys up to 1.40 units" in program_details.text:
         fail("The grain program did not preview surplus purchases.")
         return false
+    var grid_crews := programs.get_item_index(5)
+    var irrigation := programs.get_item_index(45)
+    if grid_crews < 0 or irrigation < 0:
+        fail("The Green Transition did not offer grid repairs and irrigation grants.")
+        return false
+    programs.select(grid_crews)
+    programs.item_selected.emit(grid_crews)
+    if not "+4.5% restored capacity from next month" in program_details.text:
+        fail("The grid crews program did not show the following month's capacity gain.")
+        return false
+    programs.select(irrigation)
+    programs.item_selected.emit(irrigation)
+    if not "5.5% additional water savings per unit from next month" in program_details.text:
+        fail("The irrigation grants did not show the following month's water savings.")
+        return false
     programs.select(programs.get_item_index(0))
     programs.item_selected.emit(programs.selected)
     var grid_metric := metric_picker.get_item_index(10)
