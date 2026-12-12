@@ -27,6 +27,8 @@ public partial class ProvinceMap : Control
     private static readonly Color Grid = new("#234252");
     private static readonly Color Border = new("#142e2c");
     private static readonly Color SelectedBorder = new("#ffdf88");
+    private static readonly Color LabelInk = new("#f4f6ed");
+    private static readonly Color MarkerBackground = new("#17272d");
     private readonly Dictionary<int, ProvinceSnapshot> provinces = [];
     private MapShape[] shapes = [];
     private ProvinceMapMode mode;
@@ -121,8 +123,8 @@ public partial class ProvinceMap : Control
     {
         ProvinceMapMode.Population => $"Population · {minPopulation:N0} light to {maxPopulation:N0} dark",
         ProvinceMapMode.Terrain => "Terrain · Coast teal, plains green, highlands ochre",
-        ProvinceMapMode.Resources => "Resources · Cropland green, quarry ochre, ports blue" +
-            (waterWarning is { } month ? $"\nAmber cropland · National water shortage possible in {month:MMMM}" : ""),
+        ProvinceMapMode.Resources => "Resources · F Cropland · Q Quarry · P Port" +
+            (waterWarning is { } month ? $"\nF! Cropland at risk · National water shortage possible in {month:MMMM}" : ""),
         _ => "Political · Lydora’s provincial boundaries",
     };
 
@@ -168,11 +170,25 @@ public partial class ProvinceMap : Control
 
         foreach (var shape in shapes.Where(shape => provinces.ContainsKey(shape.Id)))
         {
-            Vector2 labelPosition = origin + shape.Center * scale + new Vector2(-47, 4);
-            DrawString(font, labelPosition, shape.Label, HorizontalAlignment.Center,
-                94, 11, new Color("#f4f6ed"));
+            var center = origin + shape.Center * scale;
+            DrawString(font, center + new Vector2(-47, 4), shape.Label, HorizontalAlignment.Center,
+                94, 11, LabelInk);
+            if (mode == ProvinceMapMode.Resources && GetResourceMarker(shape.Resource) is { } marker)
+            {
+                DrawRect(new Rect2(center + new Vector2(-10, 7), new Vector2(20, 14)), MarkerBackground);
+                DrawString(font, center + new Vector2(-10, 18), marker, HorizontalAlignment.Center,
+                    20, 11, LabelInk);
+            }
         }
     }
+
+    private string? GetResourceMarker(ProvinceResource resource) => resource switch
+    {
+        ProvinceResource.Cropland => waterWarning is null ? "F" : "F!",
+        ProvinceResource.Quarry => "Q",
+        ProvinceResource.Port => "P",
+        _ => null,
+    };
 
     public override void _GuiInput(InputEvent input)
     {
