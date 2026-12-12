@@ -881,6 +881,25 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Drought outlook" in outlook.text and "January" in outlook.text and "March" in outlook.text and "Hydro capacity" in outlook.text):
         fail("The Green Transition did not show its opening three-month drought outlook.")
         return false
+    var programs: OptionButton = dashboard.get_node("%ProgramPicker")
+    var program_details: Label = dashboard.get_node("%ProgramDetails")
+    var solar_grants := programs.get_item_index(41)
+    var emissions_standard := programs.get_item_index(42)
+    if solar_grants < 0 or emissions_standard < 0:
+        fail("The Green Transition did not show its energy programs.")
+        return false
+    programs.select(solar_grants)
+    programs.item_selected.emit(solar_grants)
+    if not "0.30 additional installed solar capacity from next month" in program_details.text:
+        fail("The solar grant did not preview the next month's capacity.")
+        return false
+    programs.select(emissions_standard)
+    programs.item_selected.emit(emissions_standard)
+    if not "0.32 units maximum thermal emissions this month" in program_details.text:
+        fail("The thermal emissions standard did not preview the monthly cap.")
+        return false
+    programs.select(programs.get_item_index(0))
+    programs.item_selected.emit(programs.selected)
     var grid_metric := metric_picker.get_item_index(10)
     if grid_metric < 0:
         fail("The Green Transition did not expose its grid history in Why?.")
