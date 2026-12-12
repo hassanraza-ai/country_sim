@@ -1,0 +1,152 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "TUTORIAL_ADVANCE_COUNCIL"
+msgstr "Voir le dossier du conseil"
+
+msgid "TUTORIAL_CLOSE"
+msgstr "Fermer le tutoriel"
+
+msgid "TUTORIAL_CONTINUE_PLAYING"
+msgstr "Continuer à jouer"
+
+#. {0} is the briefing written for this event.
+msgid "TUTORIAL_COUNCIL_BODY"
+msgstr "Le conseil est divisé sur le financement des réparations de toiture. {0}"
+
+#. {0} is the response’s spending and {1} is its effect on demand growth.
+msgid "TUTORIAL_COUNCIL_CHOICE_EFFECT"
+msgstr "Ce mois-ci · Dépenses {0} · Croissance de la demande {1}"
+
+#. {0} is a response label, {1} is the cost, {2} is the demand change, {3} is the month, and {4} is the approval percentage.
+msgid "TUTORIAL_COUNCIL_IMMEDIATE"
+msgstr "Votre choix (« {0} ») a coûté {1} et modifié la croissance de la demande de {2}. Ce coût figure dans les dépenses liées aux événements, dans le Budget. En fin de mois ({3}), le soutien au gouvernement était de {4} %."
+
+msgid "TUTORIAL_COUNCIL_TITLE"
+msgstr "3 sur 3 · Désaccord au conseil de Cedar Basin"
+
+#. Screen reader label for the tutorial’s choice list.
+msgid "TUTORIAL_DECISION_ACCESSIBILITY"
+msgstr "Choix du tutoriel"
+
+#. {0} is the signed numeric change. pp stands for percentage points.
+msgid "TUTORIAL_DEMAND_POINTS"
+msgstr "{0} pts"
+
+#. {0} is the immediate result summary. {1} is the follow-up article title.
+msgid "TUTORIAL_FOLLOW_UP_BODY"
+msgstr "{0}\n\nLe Herald a publié la suite sous le titre « {1} ». Lisez la nouvelle note dans la boîte de réception."
+
+msgid "TUTORIAL_FOLLOW_UP_TITLE"
+msgstr "Votre choix a des effets durables"
+
+#. {0} is the immediate result summary.
+msgid "TUTORIAL_FOLLOW_UP_UNAVAILABLE"
+msgstr "{0}\n\nLe contrat aurait donné lieu à une suite lors d’un prochain tour, mais la campagne se termine trop tôt."
+
+#. {0} is the tax rate, {1} is tax collected, {2} is the signed budget balance, {3} is the demand change, {4} is the program result sentence, {5} is agricultural output, and {6} is agricultural capacity.
+msgid "TUTORIAL_JANUARY_RESULTS_BODY"
+msgstr "Avec un taux de {0}, l’impôt sur le revenu a rapporté {1}. Le solde budgétaire était de {2}. La fiscalité a modifié la croissance de la demande de {3}.\n\n{4} L’agriculture a produit {5} pour une capacité de {6}."
+
+msgid "TUTORIAL_JANUARY_RESULTS_TITLE"
+msgstr "Résultats de janvier"
+
+#. Button confirming a choice of income tax rate.
+msgid "TUTORIAL_KEEP_TAX"
+msgstr "Conserver ce taux"
+
+msgid "TUTORIAL_NO_PROGRAM_EFFECT"
+msgstr "Ne pas engager de dépenses supplémentaires en janvier."
+
+#. Choice in the program selector.
+msgid "TUTORIAL_NO_PROGRAM_OPTION"
+msgstr "Aucun programme supplémentaire"
+
+#. January results when the player funded no additional policy.
+msgid "TUTORIAL_NO_PROGRAM_RESULT"
+msgstr "Aucune dépense de programme."
+
+msgid "TUTORIAL_PROGRAM_BODY"
+msgstr "Un programme mobilise des fonds ce mois-ci pour agir sur un secteur. Comparez le financement des réparations des séchoirs à grain avec l’option de conserver cet argent dans le budget."
+
+#. {0} is a program title and {1} is its cost.
+msgid "TUTORIAL_PROGRAM_OPTION"
+msgstr "{0} · {1}"
+
+#. {0} is a program title and {1} is its cost.
+msgid "TUTORIAL_PROGRAM_RESULTS"
+msgstr "Coût de « {0} » : {1}."
+
+msgid "TUTORIAL_PROGRAM_TITLE"
+msgstr "2 sur 3 · Financer un programme"
+
+msgid "TUTORIAL_RECAP_BODY"
+msgstr "Choisissez un taux d’imposition, décidez quoi financer et répondez à une note. Consultez le Budget et l’onglet Why? pour comprendre les résultats. Le Herald conserve la trace des décisions et de leurs suites."
+
+msgid "TUTORIAL_RECAP_TITLE"
+msgstr "Les décisions du mois"
+
+#. {0} is the signed change in farm capacity, formatted as a percentage.
+msgid "TUTORIAL_REPAIRS_EFFECT"
+msgstr "Capacité agricole de North Farms en janvier : {0}."
+
+msgid "TUTORIAL_RESOLVE_JANUARY"
+msgstr "Clore janvier"
+
+#. {0} is the name of the month whose turn the button resolves.
+msgid "TUTORIAL_RESOLVE_MONTH"
+msgstr "Clore le mois de {0}"
+
+msgid "TUTORIAL_RETURN_TO_CAMPAIGN"
+msgstr "Revenir à la campagne"
+
+#. {0} is the summary of the decision’s immediate effect and {1} is the month when the follow-up appears.
+msgid "TUTORIAL_SETTLEMENT_BODY"
+msgstr "{0}\n\nLe conseil examinera la suite après le tour du mois de {1}."
+
+msgid "TUTORIAL_SETTLEMENT_TITLE"
+msgstr "Premiers effets de la décision du conseil"
+
+msgid "TUTORIAL_SKIP"
+msgstr "Passer le tutoriel"
+
+msgid "TUTORIAL_START"
+msgstr "Démarrer le tutoriel"
+
+msgid "TUTORIAL_TAX_BASELINE_EFFECT"
+msgstr "Au taux de référence, l’impôt ne modifie pas la croissance de la demande."
+
+#. {0} is the formatted income tax rate.
+msgid "TUTORIAL_TAX_BASELINE_OPTION"
+msgstr "Taux de référence · {0}"
+
+msgid "TUTORIAL_TAX_BODY"
+msgstr "Une baisse d’impôt soutient la demande, mais rapporte moins par unité produite. Une hausse augmente le taux et peut freiner la demande."
+
+msgid "TUTORIAL_TAX_INCREASE_EFFECT"
+msgstr "La hausse du taux freine la croissance de la demande. Consultez les recettes après le tour."
+
+#. {0} is the formatted income tax rate.
+msgid "TUTORIAL_TAX_INCREASE_OPTION"
+msgstr "Hausse d’impôt · {0}"
+
+msgid "TUTORIAL_TAX_RELIEF_EFFECT"
+msgstr "La baisse d’impôt stimule la demande. Les recettes dépendent toujours de la quantité que les entreprises peuvent produire."
+
+#. {0} is the formatted income tax rate.
+msgid "TUTORIAL_TAX_RELIEF_OPTION"
+msgstr "Baisse d’impôt · {0}"
+
+msgid "TUTORIAL_TAX_TITLE"
+msgstr "1 sur 3 · Choisir le taux d’imposition"
+
+msgid "TUTORIAL_WELCOME_BODY"
+msgstr "Choisissez un taux d’imposition, décidez de financer ou non des réparations et tranchez un désaccord au conseil de Cedar Basin. Vos décisions s’appliquent à cette campagne."
+
+#. Heading for the optional guide shown on a fresh campaign.
+msgid "TUTORIAL_WELCOME_TITLE"
+msgstr "Vos premiers tours en Lydora"

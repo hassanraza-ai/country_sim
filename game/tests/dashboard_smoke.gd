@@ -27,6 +27,7 @@ func _notification(what: int) -> void:
 
 
 func _run() -> void:
+    TranslationServer.set_locale("en")
     use_android_taps = ProjectSettings.get_setting("application/config/android_touch_check", false)
     var dashboard: Control = load("res://Dashboard.tscn").instantiate()
     add_child(dashboard)
@@ -1502,7 +1503,7 @@ func verify_tutorial(dashboard: Control) -> bool:
     if tutorial.visible or not "Month 1 of 12" in overview.text:
         fail("Skipping the tutorial did not leave the opening campaign intact.")
         return false
-    if not await verify_pseudolocalized_tutorial(tutorial, open_tutorial):
+    if not await verify_tutorial_locales(tutorial, open_tutorial):
         return false
     open_tutorial.pressed.emit()
     if not tutorial.visible or selection.item_count != 3 or not "Choose income tax" in title.text:
@@ -1563,24 +1564,49 @@ func verify_tutorial(dashboard: Control) -> bool:
     return true
 
 
-func verify_pseudolocalized_tutorial(tutorial: Control, open_tutorial: Button) -> bool:
+func verify_tutorial_locales(tutorial: Control, open_tutorial: Button) -> bool:
     var original_locale := TranslationServer.get_locale()
-    TranslationServer.set_locale("fr")
+    TranslationServer.set_locale("it")
     var english_fallback := TranslationServer.translate(&"TUTORIAL_WELCOME_TITLE")
-    TranslationServer.set_locale(original_locale)
     if english_fallback != "Your first turns in Lydora":
         fail("The tutorial did not fall back to its English catalog.")
         return false
+
+    var title: Label = tutorial.get_node("%TutorialTitle")
+    var choice: OptionButton = tutorial.get_node("%TutorialChoice")
+    var next: Button = tutorial.get_node("%TutorialContinue")
+    var close: Button = tutorial.get_node("%TutorialClose")
+    var explanation: Label = tutorial.get_node("%TutorialExplanation")
+
+    TranslationServer.set_locale("fr")
+    open_tutorial.pressed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var original_choice := choice.selected
+    choice.select(choice.get_item_index(0))
+    choice.item_selected.emit(choice.selected)
+    var relief := choice.get_item_text(choice.get_item_index(0))
+    if not (title.text == "1 sur 3 · Choisir le taux d’imposition" and next.text == "Conserver ce taux"
+            and relief.begins_with("Baisse d’impôt · ") and "16" in relief and "{0}" not in relief
+            and "stimule la demande" in explanation.text and verify_overlay_layout(tutorial, "%TutorialContinue")):
+        fail("The French tutorial did not fit or explain the formatted tax choice.")
+        return false
+    choice.select(original_choice)
+    next.pressed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    if not (title.text == "2 sur 3 · Financer un programme" and next.text == "Clore janvier"
+            and "Capacité agricole de North Farms" in explanation.text and verify_overlay_layout(tutorial, "%TutorialContinue")):
+        fail("The French program lesson did not fit or explain the farm repair choice.")
+        return false
+    close.pressed.emit()
+    TranslationServer.set_locale(original_locale)
 
     TranslationServer.pseudolocalization_enabled = true
     open_tutorial.pressed.emit()
     await get_tree().process_frame
     await get_tree().process_frame
-    var title: Label = tutorial.get_node("%TutorialTitle")
-    var choice: OptionButton = tutorial.get_node("%TutorialChoice")
-    var next: Button = tutorial.get_node("%TutorialContinue")
-    var close: Button = tutorial.get_node("%TutorialClose")
-    var relief := choice.get_item_text(choice.get_item_index(0))
+    relief = choice.get_item_text(choice.get_item_index(0))
     var translated := title.text.begins_with("[") and next.text.begins_with("[") and "16" in relief and "{0}" not in relief
     var fits := verify_overlay_layout(tutorial, "%TutorialContinue")
     close.pressed.emit()
