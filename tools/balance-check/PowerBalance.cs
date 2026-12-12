@@ -10,43 +10,68 @@ internal static class PowerBalance
         var catalog = new Campaign(firstSeed, options).Policies;
         int solar = catalog.Single(program => program.Title == "Solar installation grants").Id;
         int standard = catalog.Single(program => program.Title == "Thermal emissions standard").Id;
-        (string Name, bool Invest, bool Cap)[] plans =
+        int battery = catalog.Single(program => program.Title == "Charge grid batteries").Id;
+        int grain = catalog.Single(program => program.Title == "Cooperative grain reserves").Id;
+        (string Name, bool Invest, bool Cap, bool PrepareReserves)[] plans =
         [
-            ("Baseline", false, false),
-            ("Solar investment", true, false),
-            ("Autumn emissions standard", false, true),
-            ("Solar and autumn standard", true, true),
+            ("Baseline", false, false, false),
+            ("Solar investment", true, false, false),
+            ("Autumn emissions standard", false, true, false),
+            ("Solar and autumn standard", true, true, false),
+            ("Prepared reserves", false, false, true),
+            ("Reserves and autumn standard", false, true, true),
         ];
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Console.WriteLine(FormattableString.Invariant(
             $"Power balance matrix · {seedCount * plans.Length} campaigns · seeds {firstSeed}–{firstSeed + (ulong)seedCount - 1}"));
 
-        foreach (var (name, invest, cap) in plans)
+        foreach (var (name, invest, cap, prepareReserves) in plans)
         {
             double aggregateEmissions = 0, aggregateRenewable = 0, aggregatePower = 0, aggregateUnmet = 0;
-            decimal aggregateFuelImports = 0;
+            decimal aggregateFuelImports = 0, aggregateBatterySupply = 0, aggregateGrainReleased = 0;
+            double aggregateUnmetFood = 0;
             for (int index = 0; index < seedCount; index++)
             {
                 ulong seed = firstSeed + (ulong)index;
                 var campaign = new Campaign(seed, options);
                 double emissions = 0, renewable = 0, generated = 0, unmet = 0;
-                decimal fuelImports = 0;
+                decimal fuelImports = 0, batterySupply = 0, grainReleased = 0;
+                double unmetFood = 0;
                 while (!campaign.World.Calendar.IsComplete)
                 {
                     int month = campaign.World.Calendar.Month.Month;
-                    int program = invest && month is 1 or 3 or 5 ? solar : cap && month is >= 9 and <= 11 ? standard : 0;
+                    int program = (month, prepareReserves, invest, cap) switch
+                    {
+                        (1 or 3, true, _, _) => grain,
+                        (7 or 8, true, _, _) => battery,
+                        (1 or 3 or 5, _, true, _) => solar,
+                        (>= 9 and <= 11, _, _, true) => standard,
+                        _ => 0,
+                    };
                     campaign.EndMonth(new CampaignDecision(TaxPolicy.Baseline, PolicyId: program));
                     var economy = campaign.EconomySnapshot!;
                     var power = economy.Power!;
                     var utilities = economy.Sectors.Single(sector => sector.Id == "UTL");
-                    var importedPower = campaign.TradeSnapshot!.Flows.Where(flow => flow.SectorId == utilities.Id)
+                    var trade = campaign.TradeSnapshot!;
+                    var batteryStock = power.Storage!;
+                    var food = FoodSupply.Account(economy, trade);
+                    var grainStock = food.Reserve!;
+                    var importedPower = trade.Flows.Where(flow => flow.SectorId == utilities.Id)
                         .Sum(flow => flow.MarketImportQuantity);
                     if (!double.IsFinite(power.TotalOutput) || power.TotalOutput < 0 || power.TotalOutput > power.GridCapacity + 0.000001 ||
                         power.ClosingFuel < 0 || power.ThermalEmissionsLimit is { } limit && economy.Emissions!.Power > (double)limit)
                         throw new InvalidDataException($"Invalid energy balance in {name}, seed {seed}, month {month}.");
+                    if (batteryStock.Closing < 0 || batteryStock.Closing > batteryStock.Capacity ||
+                        grainStock.Closing < 0 || grainStock.Closing > grainStock.Capacity ||
+                        batteryStock.Discharged > batteryStock.Opening || grainStock.Released > grainStock.Opening - grainStock.Spoiled ||
+                        power.WindOutput + (double)batteryStock.Charged > power.WindCapacity + 0.000001)
+                        throw new InvalidDataException($"Invalid reserve balance in {name}, seed {seed}, month {month}.");
 
                     emissions += economy.Emissions!.Power;
-                    renewable += power.WindOutput + power.SolarOutput + power.HydroOutput;
+                    renewable += power.WindOutput + power.SolarOutput + power.HydroOutput + (double)batteryStock.Discharged;
+                    batterySupply += batteryStock.Discharged;
+                    grainReleased += grainStock.Released;
+                    unmetFood += food.Unmet;
                     generated += power.TotalOutput;
                     fuelImports += power.ImportedFuel;
                     unmet += Math.Max(0, utilities.Demand - utilities.MarketOutput - importedPower);
@@ -57,13 +82,18 @@ internal static class PowerBalance
                 aggregatePower += generated;
                 aggregateFuelImports += fuelImports;
                 aggregateUnmet += unmet;
+                aggregateBatterySupply += batterySupply;
+                aggregateGrainReleased += grainReleased;
+                aggregateUnmetFood += unmetFood;
                 string recorded = FormattableString.Invariant(
-                    $"{name},{seed},{emissions:F6},{renewable:F6},{generated:F6},{fuelImports:F6},{unmet:F6}\n");
+                    $"{name},{seed},{emissions:F6},{renewable:F6},{generated:F6},{fuelImports:F6},{unmet:F6},{batterySupply:F6},{grainReleased:F6},{unmetFood:F6}\n");
                 digest.AppendData(Encoding.UTF8.GetBytes(recorded));
             }
 
             Console.WriteLine(FormattableString.Invariant(
                 $"{name} · renewable {aggregateRenewable / aggregatePower:P1} · thermal emissions {aggregateEmissions / seedCount:F2} · fuel imports {aggregateFuelImports / seedCount:F2} · unmet utility demand {aggregateUnmet / seedCount:F2}"));
+            Console.WriteLine(FormattableString.Invariant(
+                $"  Battery supply {aggregateBatterySupply / seedCount:F2} · grain released {aggregateGrainReleased / seedCount:F2} · unmet food demand {aggregateUnmetFood / seedCount:F2}"));
         }
 
         Console.WriteLine($"Result SHA-256 {Convert.ToHexString(digest.GetHashAndReset()).ToLowerInvariant()}");
