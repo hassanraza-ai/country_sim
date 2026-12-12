@@ -33,6 +33,10 @@ public enum MetricId
     RenewableGenerationShare,
     GridStorage,
     GrainReserves,
+    EmissionsPerMillionResidents,
+    EmissionsPerHundredOutputUnits,
+    UnmetUtilityDemand,
+    PowerFuelImports,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -60,8 +64,10 @@ public sealed record MetricMonth(
 internal static class CampaignMetrics
 {
     public static MetricMonth Capture(Scenario scenario, byte rulesVersion,
-        CountrySystems current, DateOnly month, CountrySystems? previous = null)
+        CountrySnapshot country, DateOnly month, CountrySnapshot? priorCountry = null)
     {
+        var current = country.Systems!;
+        var previous = priorCountry?.Systems;
         var report = current.LastReport;
         var demandDrivers = report is null ? ImmutableArray<MetricContributor>.Empty :
             ImmutableArray.Create(
@@ -84,9 +90,14 @@ internal static class CampaignMetrics
             if (economy.CorePrices is { } prices && previous?.Economy is { } priorEconomy)
                 AddCoreInflation(readings, scenario.Economy, economy, prices, priorEconomy);
             if (economy.Emissions is { } emissions)
-                readings.Add(new(MetricId.MonthlyEmissions, emissions.Total, previous?.Economy?.Emissions?.Total,
-                    [new("Thermal power", emissions.Power), new("Manufacturing", emissions.Manufacturing),
-                        new("Agriculture", emissions.Agriculture)], ExplainsLevel: true));
+            {
+                var priorEmissions = previous?.Economy?.Emissions;
+                AddEmissions(readings, MetricId.MonthlyEmissions, emissions, priorEmissions, 1, 1);
+                AddEmissions(readings, MetricId.EmissionsPerMillionResidents, emissions, priorEmissions,
+                    country.Population / 1_000_000d, (priorCountry?.Population ?? 0) / 1_000_000d);
+                AddEmissions(readings, MetricId.EmissionsPerHundredOutputUnits, emissions, priorEmissions,
+                    current.MonthlyOutput / 100, (previous?.MonthlyOutput ?? 0) / 100);
+            }
             if (economy.Air is { } air)
                 readings.Add(new(MetricId.AirPollution, (double)air.ClosingStock, (double?)previous?.Economy?.Air?.ClosingStock,
                     [new("Opening pollution", (double)air.OpeningStock), new("Dispersed", -(double)air.Dispersed),
@@ -124,6 +135,8 @@ internal static class CampaignMetrics
             }
             else if (report is null && rulesVersion >= Campaign.PowerGenerationRulesVersion)
                 readings.Add(new(MetricId.PowerFuelStock, (double)PowerRules.V1.OpeningFuel, null, []));
+            if (transitionEconomy.Power is { } settledPower && current.Trade is { } utilityTrade)
+                AddUtilitySecurity(readings, transitionEconomy, utilityTrade, settledPower, previous);
             if (transitionEconomy.Power?.Storage is { } battery)
                 readings.Add(new(MetricId.GridStorage, (double)battery.Closing, (double)battery.Opening,
                     [new("Opening charge", (double)battery.Opening), new("Wind stored", (double)battery.Charged),
@@ -198,7 +211,8 @@ internal static class CampaignMetrics
                 MetricId.BankDeposits or MetricId.BankLoans or MetricId.LoanToDepositRatio => MetricOwner.Banking,
                 MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.AgriculturalReservoir or MetricId.DomesticGeneration
                     or MetricId.PowerFuelStock or MetricId.RenewableGenerationShare or MetricId.GrainReserves
-                    or MetricId.GridStorage => MetricOwner.Environment,
+                    or MetricId.GridStorage or MetricId.EmissionsPerMillionResidents or MetricId.EmissionsPerHundredOutputUnits
+                    or MetricId.UnmetUtilityDemand or MetricId.PowerFuelImports => MetricOwner.Environment,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);
@@ -212,6 +226,18 @@ internal static class CampaignMetrics
             };
         }
         return new MetricMonth(recordedMonth, opening, readings.ToImmutable(), demandDrivers);
+    }
+
+    private static void AddEmissions(ImmutableArray<MetricReading>.Builder readings, MetricId id,
+        EmissionsReport emissions, EmissionsReport? prior, double denominator, double priorDenominator)
+    {
+        if (denominator <= 0 || !double.IsFinite(denominator))
+            return;
+        double? priorValue = prior is not null && priorDenominator > 0 && double.IsFinite(priorDenominator)
+            ? prior.Total / priorDenominator : null;
+        readings.Add(new(id, emissions.Total / denominator, priorValue,
+            [new("Thermal power", emissions.Power / denominator), new("Manufacturing", emissions.Manufacturing / denominator),
+                new("Agriculture", emissions.Agriculture / denominator)], ExplainsLevel: true));
     }
 
     private static double RenewableShare(PowerGeneration power) =>
@@ -286,6 +312,36 @@ internal static class CampaignMetrics
         double closingRatio = current.LoanToDepositRatio * 100;
         readings.Add(new(MetricId.LoanToDepositRatio, closingRatio, openingRatio,
             [new("Bank lending", ratioAfterLending - openingRatio), new("Bank deposits", closingRatio - ratioAfterLending)]));
+    }
+
+    private static void AddUtilitySecurity(ImmutableArray<MetricReading>.Builder readings, EconomySnapshot economy,
+        TradeSnapshot trade, PowerGeneration power, CountrySystems? previous)
+    {
+        var (demand, domestic, imports) = UtilitySupply(economy, trade);
+        double? priorUnmet = null;
+        if (previous is { Economy.Power: not null, Trade: { } priorTrade })
+        {
+            var prior = UtilitySupply(previous.Economy, priorTrade);
+            priorUnmet = Math.Round(prior.Demand - prior.Domestic - prior.Imports, 6);
+        }
+
+        readings.Add(new(MetricId.UnmetUtilityDemand, Math.Round(demand - domestic - imports, 6), priorUnmet,
+            [new("Utility demand", demand), new("Domestic power supplied", -domestic), new("Electricity imported", -imports)],
+            ExplainsLevel: true));
+        var suppliers = trade.Flows.Where(flow => flow.FuelImportQuantity > 0)
+            .GroupBy(flow => flow.Partner)
+            .Select(partner => new MetricContributor(partner.Key, partner.Sum(flow => flow.FuelImportQuantity)))
+            .ToImmutableArray();
+        readings.Add(new(MetricId.PowerFuelImports, (double)power.ImportedFuel,
+            (double?)previous?.Economy?.Power?.ImportedFuel, suppliers, ExplainsLevel: true));
+    }
+
+    private static (double Demand, double Domestic, double Imports) UtilitySupply(EconomySnapshot economy, TradeSnapshot trade)
+    {
+        var utility = economy.Sectors.Single(sector => sector.Id == GreenTransitionRules.Utilities);
+        double domestic = Math.Clamp(utility.MarketOutput, 0, utility.Demand);
+        double imports = trade.Flows.Where(flow => flow.SectorId == utility.Id).Sum(flow => flow.MarketImportQuantity);
+        return (utility.Demand, domestic, Math.Clamp(imports, 0, utility.Demand - domestic));
     }
 
     private static void AddTransitionMetrics(ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition,

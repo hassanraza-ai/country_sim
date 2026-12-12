@@ -48,6 +48,7 @@ In The Green Transition, available wind supplies the grid first. Thermal plants 
 - Supplier concentration.
 - Chokepoints.
 - Strategic reserves. In The Green Transition, Winter fuel landing slots reserve a larger share of the shared extraction import allowance for power plants. Factories and construction can draw less imported stock when they compete for the same shipments. [Fuel priority balance values](../data/balance/fuel-priority-v1.json)
+- The utility shortage history explains how much demand remained after electricity imports. The power plant fuel import history attributes fuel purchases to their suppliers.
 - Grid reliability. When the utility board tests its reserve plan, hiring standby generators raises thermal capacity for one turn. A voluntary agreement instead reduces electricity demand for the month. The follow-up decisions can extend the rental or renew the savings. [Utility response balance values](../data/balance/utility-response-v1.json)
 
 The Why? screen charts how wind, solar, hydro, and thermal plants share domestic generation. The renewable electricity chart shows each renewable source's contribution to the total. Solar output follows the season. Wind and solar dispatch before thermal generation, within available grid capacity. [Solar balance values](../data/balance/solar-generation-v1.json)
@@ -56,6 +57,7 @@ The Green Transition also uses run-of-river hydro. Incoming water determines how
 
 ### 2.5 Energy transition
 - Renewables buildout; storage; grid upgrades. In The Green Transition, Solar installation grants fund additional capacity that comes online the following month. The new panels remain subject to seasonal sunlight and the grid limit. [Solar investment balance values](../data/balance/solar-investment-v1.json)
+- Grid maintenance crews restore capacity immediately and leave another 4.5% of base grid capacity available from the following month. That bonus wears down by 5% per month. Projects that restore grid capacity share a 12% cap. [Grid investment balance values](../data/balance/capacity-investment-v2.json)
 - Grid batteries store wind power when funded. Charging diverts some current supply and loses a share in conversion. Later turns draw from stored energy when generators fall short, within the grid limit. [Grid storage balance values](../data/balance/grid-storage-v1.json)
 - Nuclear option.
 - Fossil phase-out; stranded assets.
@@ -167,7 +169,7 @@ emissions = Σ sources (energy, industry, agriculture, land use, waste)
 - Per capita and per GDP intensity.
 - Historical responsibility vs current emissions.
 
-The Green Transition reports modeled emissions from thermal fuel use, manufacturing, and agriculture. Each source has a scenario coefficient, and the Why? chart shows how those contributions add up over the campaign. These values use scenario units. [Emissions balance values](../data/balance/emissions-v1.json)
+The Green Transition reports modeled emissions from thermal fuel use, manufacturing, and agriculture. Why? shows each source’s contribution to monthly emissions, emissions per million residents, and emissions per 100 units of domestic output. All three charts use scenario emissions units. [Emissions balance values](../data/balance/emissions-v1.json)
 
 ### 6.2 Concentration & temperature
 Simplified:
@@ -191,7 +193,7 @@ Simplified:
 
 ### 6.4 Adaptation
 - Infrastructure (dikes, drainage, cooling).
-- Crop varieties, irrigation.
+- Crop varieties, irrigation. Drip irrigation grants fund water savings from the following month. The savings combine with water meter upgrades, wear down over time, and reduce projected farm withdrawals. [Water efficiency balance values](../data/balance/water-efficiency-v2.json)
 - Early warning, insurance.
 
 The Green Transition's drought outlook projects the next three months under wetter and drier recharge assumptions. It holds current farm demand constant, projects withdrawals at the installed efficiency, and shows how wetter or drier conditions change available hydro capacity. The forecast stops at the campaign handover. [Drought outlook balance values](../data/balance/drought-outlook-v1.json)

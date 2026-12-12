@@ -68,6 +68,50 @@ public sealed class CampaignMetricsTests
     }
 
     [Fact]
+    public void EmissionsIntensityUsesSettledPopulationAndOutputAndSurvivesReplay()
+    {
+        var campaign = new Campaign(2025, Campaign.EmissionsRulesVersion,
+            options: new CampaignOptions(Scenario: CampaignScenario.GreenTransition));
+        var decision = new CampaignDecision(TaxPolicy.Baseline);
+        var previous = campaign.MetricHistory[0];
+        Assert.Null(previous.Find(MetricId.EmissionsPerMillionResidents));
+        Assert.Null(previous.Find(MetricId.EmissionsPerHundredOutputUnits));
+
+        for (int turn = 0; turn < 3; turn++)
+        {
+            var country = campaign.AdvanceMonth(decision).PlayerCountry;
+            var settled = campaign.MetricHistory[^1];
+            double emissions = country.Systems!.Economy!.Emissions!.Total;
+            AssertIntensity(MetricId.EmissionsPerMillionResidents, country.Population / 1_000_000d);
+            AssertIntensity(MetricId.EmissionsPerHundredOutputUnits, country.Systems.MonthlyOutput / 100);
+
+            void AssertIntensity(MetricId id, double denominator)
+            {
+                var reading = settled.Find(id)!;
+                Assert.Equal(emissions / denominator, reading.Value, 6);
+                Assert.Equal(previous.Find(id)?.Value, reading.PreviousValue);
+                Assert.Equal(MetricOwner.Environment, reading.Provenance.Owner);
+                Assert.Equal(MetricConfidence.Reconciled, reading.Provenance.Confidence);
+                Assert.True(reading.ExplainsLevel);
+                var sources = settled.Find(MetricId.MonthlyEmissions)!.Contributors;
+                Assert.Equal(sources.Select(source => source with { Amount = source.Amount / denominator }),
+                    reading.Contributors);
+            }
+
+            previous = settled;
+        }
+
+        byte[] file = CampaignSave.Write(campaign, decision);
+        var restored = CampaignSave.Read(file);
+        Assert.Equal(file, CampaignSave.Write(restored.Campaign, restored.PendingDecision));
+        foreach (var id in new[] { MetricId.EmissionsPerMillionResidents, MetricId.EmissionsPerHundredOutputUnits })
+        {
+            Assert.Equal(campaign.MetricHistory.Select(month => month.Find(id)?.Value),
+                restored.Campaign.MetricHistory.Select(month => month.Find(id)?.Value));
+        }
+    }
+
+    [Fact]
     public void SavesRebuildHistoryIncludingAnEventResponseAndItsDelayedEffect()
     {
         var campaign = new Campaign(2025);

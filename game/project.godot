@@ -16,6 +16,10 @@ window/handheld/orientation=1
 [dotnet]
 project/assembly_name="Sovereign.Game"
 
+[internationalization]
+locale/translations=PackedStringArray("res://locale/tutorial.en.po")
+pseudolocalization/expansion_ratio=0.3
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

@@ -31,6 +31,7 @@ public partial class FirstSessionTutorial : ColorRect
         instructions = GetNode<Label>("%TutorialInstructions");
         explanation = GetNode<Label>("%TutorialExplanation");
         choice = GetNode<OptionButton>("%TutorialChoice");
+        choice.AccessibilityName = Text("TUTORIAL_DECISION_ACCESSIBILITY");
         next = GetNode<Button>("%TutorialContinue");
         close = GetNode<Button>("%TutorialClose");
         choice.ItemSelected += _ => ExplainChoice();
@@ -52,9 +53,9 @@ public partial class FirstSessionTutorial : ColorRect
         Show();
         if (welcome)
         {
-            SetStep(Step.Welcome, "Your first turns in Lydora",
-                "Choose a tax rate, decide whether to fund repairs, and settle a dispute in Cedar Basin’s council. Your decisions become part of this campaign.",
-                "Start tutorial");
+            SetStep(Step.Welcome, Text("TUTORIAL_WELCOME_TITLE"),
+                Text("TUTORIAL_WELCOME_BODY"),
+                Text("TUTORIAL_START"));
         }
         else
         {
@@ -93,34 +94,34 @@ public partial class FirstSessionTutorial : ColorRect
         var world = campaign.World;
         if (world.Calendar.MonthsResolved == 0 && campaign.Briefings is not null)
         {
-            SetStep(Step.Tax, "1 of 3 · Choose income tax",
-                "Lower taxes support demand but collect less from each unit of output. Higher taxes raise the rate and can weaken demand.",
-                "Keep this rate");
-            choice.AddItem($"Tax relief · {campaign.IncomeTaxRate(TaxPolicy.Relief):P0}", (int)TaxPolicy.Relief);
-            choice.AddItem($"Baseline · {campaign.IncomeTaxRate(TaxPolicy.Baseline):P0}", (int)TaxPolicy.Baseline);
-            choice.AddItem($"Tax increase · {campaign.IncomeTaxRate(TaxPolicy.Increase):P0}", (int)TaxPolicy.Increase);
+            SetStep(Step.Tax, Text("TUTORIAL_TAX_TITLE"),
+                Text("TUTORIAL_TAX_BODY"),
+                Text("TUTORIAL_KEEP_TAX"));
+            choice.AddItem(Format("TUTORIAL_TAX_RELIEF_OPTION", $"{campaign.IncomeTaxRate(TaxPolicy.Relief):P0}"), (int)TaxPolicy.Relief);
+            choice.AddItem(Format("TUTORIAL_TAX_BASELINE_OPTION", $"{campaign.IncomeTaxRate(TaxPolicy.Baseline):P0}"), (int)TaxPolicy.Baseline);
+            choice.AddItem(Format("TUTORIAL_TAX_INCREASE_OPTION", $"{campaign.IncomeTaxRate(TaxPolicy.Increase):P0}"), (int)TaxPolicy.Increase);
             choice.Select(choice.GetItemIndex((int)pending.Tax));
             ExplainChoice();
         }
         else if (world.Calendar.MonthsResolved == 1 && campaign.Briefings is not null)
         {
             var report = campaign.Snapshot.LastReport!;
-            string program = report.PolicyId == 0 ? "No program spending." :
-                $"{campaign.Policies.Single(item => item.Id == report.PolicyId).Title} cost {report.PolicySpending:F2}.";
+            string program = report.PolicyId == 0 ? Text("TUTORIAL_NO_PROGRAM_RESULT") :
+                Format("TUTORIAL_PROGRAM_RESULTS", campaign.Policies.Single(item => item.Id == report.PolicyId).Title,
+                    $"{report.PolicySpending:F2}");
             var agriculture = campaign.EconomySnapshot!.Sectors.Single(item => item.Id == "AGR");
-            SetStep(Step.JanuaryResults, "January results",
-                $"Income tax {report.TaxRate:P0} collected {report.Revenue - report.TariffRevenue:F2}. " +
-                $"The budget balance was {report.BudgetBalance:+0.00;-0.00;0.00}. " +
-                $"Tax policy shifted demand growth by {Points(report.TaxDemandEffect)}.\n\n" +
-                $"{program} Agriculture produced {agriculture.Output:F2} against a capacity of {agriculture.Capacity:F2}.",
-                "Advance to the council briefing");
+            SetStep(Step.JanuaryResults, Text("TUTORIAL_JANUARY_RESULTS_TITLE"),
+                Format("TUTORIAL_JANUARY_RESULTS_BODY", $"{report.TaxRate:P0}", $"{report.Revenue - report.TariffRevenue:F2}",
+                    $"{report.BudgetBalance:+0.00;-0.00;0.00}", Points(report.TaxDemandEffect), program,
+                    $"{agriculture.Output:F2}", $"{agriculture.Capacity:F2}"),
+                Text("TUTORIAL_ADVANCE_COUNCIL"));
         }
         else if (!world.Calendar.IsComplete && campaign.Briefings is not null && CouncilInInbox() is { } item)
         {
             var council = campaign.GetEventDefinition(item.DefinitionId);
-            SetStep(Step.Council, "3 of 3 · Cedar Basin’s council dispute",
-                $"The council is split over how to pay for roof repairs. {council.Briefing}",
-                $"Resolve {world.Calendar.Month:MMMM}");
+            SetStep(Step.Council, Text("TUTORIAL_COUNCIL_TITLE"),
+                Format("TUTORIAL_COUNCIL_BODY", council.Briefing),
+                Format("TUTORIAL_RESOLVE_MONTH", $"{world.Calendar.Month:MMMM}"));
             foreach (var option in council.Options)
                 choice.AddItem(option.Label, option.Id);
             choice.Select(pending.Event is { } saved && saved.InstanceId == item.InstanceId ? choice.GetItemIndex(saved.OptionId) : 0);
@@ -132,20 +133,20 @@ public partial class FirstSessionTutorial : ColorRect
         }
         else
         {
-            SetStep(Step.Recap, "The monthly decision cycle",
-                "Choose an income tax rate, decide what to fund, and respond to a briefing. Budget and Why? explain the settled numbers. The Herald keeps earlier decisions and follow-ups.",
-                "Back to the campaign");
+            SetStep(Step.Recap, Text("TUTORIAL_RECAP_TITLE"),
+                Text("TUTORIAL_RECAP_BODY"),
+                Text("TUTORIAL_RETURN_TO_CAMPAIGN"));
         }
     }
 
     private void ShowProgram()
     {
-        SetStep(Step.Program, "2 of 3 · Fund a program",
-            "A program spends money this turn to change conditions in a sector. Compare grain dryer repairs with keeping the money in the budget.",
-            "Resolve January");
-        choice.AddItem("No additional program", 0);
+        SetStep(Step.Program, Text("TUTORIAL_PROGRAM_TITLE"),
+            Text("TUTORIAL_PROGRAM_BODY"),
+            Text("TUTORIAL_RESOLVE_JANUARY"));
+        choice.AddItem(Text("TUTORIAL_NO_PROGRAM_OPTION"), 0);
         var repairs = campaign.Policies.Single(item => item.Id == 1);
-        choice.AddItem($"{repairs.Title} · {repairs.Spending:F2}", repairs.Id);
+        choice.AddItem(Format("TUTORIAL_PROGRAM_OPTION", repairs.Title, $"{repairs.Spending:F2}"), repairs.Id);
         choice.Select(1);
         ExplainChoice();
     }
@@ -153,10 +154,10 @@ public partial class FirstSessionTutorial : ColorRect
     private void ShowCouncilOutcome(DateOnly month, EventOption response)
     {
         var approval = campaign.MetricHistory.First(item => !item.IsOpening && item.Month == month).Find(MetricId.Approval)!;
-        string immediate = $"You chose {response.Label.ToLowerInvariant()}. " +
-            $"The decision cost {response.Effects.Where(effect => effect.DelayMonths == 0).Sum(effect => effect.Spending):F2} " +
-            $"and moved demand growth by {Points(response.Effects.Where(effect => effect.DelayMonths == 0).Sum(effect => effect.DemandGrowth))}. " +
-            $"That cost appears under event spending in Budget. Government approval closed {month:MMMM} at {approval.Value:F1}%.";
+        string immediate = Format("TUTORIAL_COUNCIL_IMMEDIATE", response.Label.ToLowerInvariant(),
+            $"{response.Effects.Where(effect => effect.DelayMonths == 0).Sum(effect => effect.Spending):F2}",
+            Points(response.Effects.Where(effect => effect.DelayMonths == 0).Sum(effect => effect.DemandGrowth)),
+            $"{month:MMMM}", $"{approval.Value:F1}");
         var followUp = response.Effects.First(effect => effect.FollowUpEventId != 0);
         DateOnly due = month.AddMonths(followUp.DelayMonths);
         string followUpTitle = campaign.GetEventDefinition(followUp.FollowUpEventId).Title;
@@ -164,13 +165,14 @@ public partial class FirstSessionTutorial : ColorRect
             entry.Kind == NewsKind.Briefing && entry.Headline == followUpTitle));
 
         if (!campaign.World.Calendar.IsComplete && campaign.World.Calendar.Month <= due)
-            SetStep(Step.Settlement, "The council’s first result",
-                $"{immediate}\n\nThe council will hear the follow-up after {due:MMMM} resolves.", $"Resolve {campaign.World.Calendar.Month:MMMM}");
+            SetStep(Step.Settlement, Text("TUTORIAL_SETTLEMENT_TITLE"),
+                Format("TUTORIAL_SETTLEMENT_BODY", immediate, $"{due:MMMM}"),
+                Format("TUTORIAL_RESOLVE_MONTH", $"{campaign.World.Calendar.Month:MMMM}"));
         else
-            SetStep(Step.FollowUp, "Your choice carries forward",
-                appeared ? $"{immediate}\n\nThe Herald recorded the follow-up under “{followUpTitle}.” Read the new briefing in Inbox."
-                    : $"{immediate}\n\nThe contract would bring a follow-up in a later turn. The remaining campaign calendar limits when it can appear.",
-                "Continue playing");
+            SetStep(Step.FollowUp, Text("TUTORIAL_FOLLOW_UP_TITLE"),
+                appeared ? Format("TUTORIAL_FOLLOW_UP_BODY", immediate, followUpTitle)
+                    : Format("TUTORIAL_FOLLOW_UP_UNAVAILABLE", immediate),
+                Text("TUTORIAL_CONTINUE_PLAYING"));
     }
 
     private QueuedEvent? CouncilInInbox() => campaign.World.Events?.Inbox.FirstOrDefault(item => item.DefinitionId == CouncilEventId);
@@ -194,7 +196,7 @@ public partial class FirstSessionTutorial : ColorRect
         title.Text = heading;
         instructions.Text = body;
         next.Text = button;
-        close.Text = screen == Step.Welcome ? "Skip tutorial" : "Close tutorial";
+        close.Text = screen == Step.Welcome ? Text("TUTORIAL_SKIP") : Text("TUTORIAL_CLOSE");
         choice.Clear();
         choice.Visible = screen is Step.Tax or Step.Program or Step.Council;
         explanation.Hide();
@@ -206,11 +208,12 @@ public partial class FirstSessionTutorial : ColorRect
         int id = choice.GetSelectedId();
         explanation.Text = step switch
         {
-            Step.Tax when id == (int)TaxPolicy.Relief => "Tax relief adds demand pressure. Revenue still depends on the output businesses can produce.",
-            Step.Tax when id == (int)TaxPolicy.Increase => "The higher rate reduces demand growth. Check collected revenue after the turn.",
-            Step.Tax => "The baseline rate leaves demand growth unchanged by tax policy.",
-            Step.Program when id == 0 => "Keep January spending unchanged by an additional program.",
-            Step.Program => $"North Farms gets {campaign.Policies.Single(item => item.Id == id).CapacityChange:+0.0%} agriculture capacity for January.",
+            Step.Tax when id == (int)TaxPolicy.Relief => Text("TUTORIAL_TAX_RELIEF_EFFECT"),
+            Step.Tax when id == (int)TaxPolicy.Increase => Text("TUTORIAL_TAX_INCREASE_EFFECT"),
+            Step.Tax => Text("TUTORIAL_TAX_BASELINE_EFFECT"),
+            Step.Program when id == 0 => Text("TUTORIAL_NO_PROGRAM_EFFECT"),
+            Step.Program => Format("TUTORIAL_REPAIRS_EFFECT",
+                $"{campaign.Policies.Single(item => item.Id == id).CapacityChange:+0.0%}"),
             Step.Council => ExplainCouncilChoice(id),
             _ => "",
         };
@@ -221,7 +224,7 @@ public partial class FirstSessionTutorial : ColorRect
     {
         var option = campaign.GetEventDefinition(CouncilEventId).Options.Single(item => item.Id == id);
         var effects = option.Effects.Where(effect => effect.DelayMonths == 0).ToArray();
-        return $"This turn · {effects.Sum(effect => effect.Spending):F2} spending · {Points(effects.Sum(effect => effect.DemandGrowth))} demand growth";
+        return Format("TUTORIAL_COUNCIL_CHOICE_EFFECT", $"{effects.Sum(effect => effect.Spending):F2}", Points(effects.Sum(effect => effect.DemandGrowth)));
     }
 
     private void Continue()
@@ -252,5 +255,9 @@ public partial class FirstSessionTutorial : ColorRect
         }
     }
 
-    private static string Points(double rate) => $"{rate * 100:+0.00;-0.00;0.00} pp";
+    private static string Text(string key) => TranslationServer.Translate(key).ToString();
+
+    private static string Format(string key, params object[] arguments) => string.Format(Text(key), arguments);
+
+    private static string Points(double rate) => Format("TUTORIAL_DEMAND_POINTS", $"{rate * 100:+0.00;-0.00;0.00}");
 }

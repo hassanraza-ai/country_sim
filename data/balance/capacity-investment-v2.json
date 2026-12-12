@@ -1,0 +1,11 @@
+{
+    "version": 2,
+    "depreciation": 0.05,
+    "maximumBonus": 0.12,
+    "projects": [
+        {"policyId": 4, "capacityGain": 0.025},
+        {"policyId": 5, "capacityGain": 0.045},
+        {"policyId": 6, "capacityGain": 0.025},
+        {"policyId": 37, "capacityGain": 0.035}
+    ]
+}

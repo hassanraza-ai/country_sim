@@ -158,7 +158,9 @@ public sealed class Campaign
     internal const byte GridStorageRulesVersion = 54;
     internal const byte GrainReserveRulesVersion = 55;
     internal const byte ReserveNewsRulesVersion = 56;
-    internal const byte CurrentRulesVersion = ReserveNewsRulesVersion;
+    internal const byte GridReinforcementRulesVersion = 57;
+    internal const byte IrrigationRulesVersion = 58;
+    internal const byte CurrentRulesVersion = IrrigationRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -210,6 +212,13 @@ public sealed class Campaign
             Policies = Policies.Add(storage.Program);
         if (GrainReserveModel is { } grain)
             Policies = Policies.Add(grain.Program);
+        if (WaterEfficiencyModel?.IrrigationProgram is { } irrigation)
+        {
+            if (Policies.Any(policy => policy.Id == irrigation.Id ||
+                string.Equals(policy.Title, irrigation.Title, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("The drip irrigation program duplicates an existing policy.");
+            Policies = Policies.Add(irrigation);
+        }
         Briefings = rulesVersion >= BriefingRulesVersion ? HarborBriefings.V1 : null;
         eventCatalog = Briefings is { } pack && content is not null
             ? new CampaignEvents([.. content.Events.Definitions, .. pack.Crises.Select(item => item.Event)], scenario.DurationMonths, pack)
@@ -266,7 +275,7 @@ public sealed class Campaign
 
         MetricHistory = restored is not null && resolvedDecisions.Count > 0
             ? RestoreMetricHistory(restored, calendar.Month)
-            : [CampaignMetrics.Capture(scenario, rulesVersion, (restored ?? openingWorld).PlayerCountry.Systems!, calendar.Month)];
+            : [CampaignMetrics.Capture(scenario, rulesVersion, (restored ?? openingWorld).PlayerCountry, calendar.Month)];
         Publish(restored ?? openingWorld);
     }
 
@@ -279,7 +288,9 @@ public sealed class Campaign
         RulesVersion >= IndustrialInputsRulesVersion && Options.Scenario == CampaignScenario.GreenTransition;
     private WageRules? WageModel => RulesVersion >= WageRulesVersion && UsesIndustrialInputs ? WageRules.V1 : null;
     private CapacityInvestment? InvestmentModel =>
-        RulesVersion >= CapacityInvestmentRulesVersion && UsesIndustrialInputs ? CapacityInvestment.V1 : null;
+        RulesVersion >= CapacityInvestmentRulesVersion && UsesIndustrialInputs
+            ? RulesVersion >= GridReinforcementRulesVersion ? CapacityInvestment.V2 : CapacityInvestment.V1
+            : null;
     private LaborRules? LaborModel => RulesVersion >= LaborParticipationRulesVersion && UsesIndustrialInputs ? LaborRules.V1 : null;
     public ImmutableArray<HouseholdWageIncome> DescribeHouseholdWages() =>
         EconomySnapshot is { Wages: not null } economy ? HouseholdWageRules.V1.Describe(scenario, economy) : [];
@@ -291,7 +302,9 @@ public sealed class Campaign
         RulesVersion >= DrySpellRulesVersion && UsesIndustrialInputs ? DrySpellRules.V1 : null;
 
     private WaterEfficiencyRules? WaterEfficiencyModel =>
-        RulesVersion >= WaterEfficiencyRulesVersion && UsesIndustrialInputs ? WaterEfficiencyRules.V1 : null;
+        RulesVersion >= WaterEfficiencyRulesVersion && UsesIndustrialInputs
+            ? RulesVersion >= IrrigationRulesVersion ? WaterEfficiencyRules.V2 : WaterEfficiencyRules.V1
+            : null;
 
     private HydroRules? HydroModel =>
         RulesVersion >= HydroGenerationRulesVersion && UsesIndustrialInputs ? HydroRules.V1 : null;
@@ -324,6 +337,16 @@ public sealed class Campaign
     }
 
     public decimal PreviewWaterConservation(int policyId) => WaterModel?.Gain(policyId) ?? 0;
+
+    public decimal? PreviewIrrigationInvestment(int policyId)
+    {
+        var efficiency = WaterEfficiencyModel;
+        if (efficiency?.IrrigationProgram?.Id != policyId)
+            return null;
+
+        decimal installed = EconomySnapshot?.Water?.ConservationNextMonth ?? 0;
+        return efficiency.NextGain(installed, funded: false, programId: policyId) - efficiency.NextGain(installed, funded: false);
+    }
 
     public decimal? PreviewFuelImportPriority(int policyId)
     {
@@ -989,7 +1012,7 @@ public sealed class Campaign
         var nextEvents = eventTurn is null ? null : eventCatalog.Finish(eventTurn, calendar.Month, nextWorld,
             includeEnvironmentNews: RulesVersion >= EnvironmentalNewsRulesVersion,
             includeReserveNews: RulesVersion >= ReserveNewsRulesVersion);
-        var metrics = CampaignMetrics.Capture(scenario, RulesVersion, updatedCountry.Systems!, calendar.Month, systems);
+        var metrics = CampaignMetrics.Capture(scenario, RulesVersion, updatedCountry, calendar.Month, country);
         resolvedDecisions.Add(decision);
         MetricHistory = MetricHistory.Add(metrics);
         Publish(nextWorld with { Events = nextEvents });
@@ -1115,7 +1138,7 @@ public sealed class Campaign
             throw new InvalidDataException("The saved campaign does not support these production and wage rules.");
 
         return replay.MetricHistory.Add(CampaignMetrics.Capture(
-            scenario, RulesVersion, restored.PlayerCountry.Systems!, openingMonth, replay.World.PlayerCountry.Systems));
+            scenario, RulesVersion, restored.PlayerCountry, openingMonth, replay.World.PlayerCountry));
     }
 
     private bool CampaignOpen(int monthsResolved) => electionRules is not null &&

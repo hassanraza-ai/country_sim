@@ -5,6 +5,7 @@ const ANDROID_RELAUNCH_MARKER := "user://dashboard-smoke-reopen"
 var turn_times: Array[float] = []
 var worker_times: Array[float] = []
 var simulation_times: Array[float] = []
+var publication_times: Array[float] = []
 var use_android_taps := false
 
 
@@ -124,6 +125,8 @@ func _run() -> void:
     var center: Vector2 = province_map.call("ProvinceCenter", 112)
     var position := province_map.get_global_transform_with_canvas() * center
     if not await click_at(position, "province", func() -> bool: return "Cedar Basin" in provinces.text):
+        return
+    if OS.get_name() == "Android" and not await verify_map_selection_redraw(province_map, 112):
         return
     if use_android_taps and not await save_profile_screenshot("map"):
         return
@@ -685,8 +688,9 @@ func _run() -> void:
         [turn_times.size(), elapsed_ms, save_bytes])
     print("Dashboard turn worker: slowest %.2f ms; simulation %.2f ms." %
         [worker_times.max(), simulation_times.max()])
-    print("Dashboard slowest turn: %.2f ms simulation; %.2f ms checkpoints and worker overhead; %.2f ms outside worker." %
-        [simulation_times[slowest_turn], checkpoint_ms, outside_worker_ms])
+    var publication_ms := publication_times[slowest_turn]
+    print("Dashboard slowest turn: %.2f ms simulation; %.2f ms checkpoints and worker overhead; %.2f ms dashboard update; %.2f ms scene scheduling and other overhead." %
+        [simulation_times[slowest_turn], checkpoint_ms, publication_ms, outside_worker_ms - publication_ms])
     print("Campaign snapshot performance: manual save %.2f ms; manual load %.2f ms; %d bytes." %
         [save_ms, load_ms, save_bytes])
     print("Campaign replay SHA-256: " + replay_hash)
@@ -708,12 +712,13 @@ func resolve_turn(end_month: Button, check_feedback := false) -> void:
     if not outcome[0] or resolution.visible:
         fail("The requested turn did not finish and return control to the dashboard.")
         return
-    if not (outcome[1] >= outcome[2] and outcome[2] >= outcome[3] and outcome[3] > 0.0):
-        fail("The dashboard did not report valid turn, worker, and simulation timings.")
+    if not (outcome[1] >= outcome[2] + outcome[4] and outcome[2] >= outcome[3] and outcome[3] > 0.0 and outcome[4] > 0.0):
+        fail("The dashboard did not report valid turn, worker, simulation, and dashboard update timings.")
         return
     turn_times.append(outcome[1])
     worker_times.append(outcome[2])
     simulation_times.append(outcome[3])
+    publication_times.append(outcome[4])
 
 
 func verify_cabinet(dashboard: Control) -> bool:
@@ -918,6 +923,21 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not "Buys up to 1.40 units" in program_details.text:
         fail("The grain program did not preview surplus purchases.")
         return false
+    var grid_crews := programs.get_item_index(5)
+    var irrigation := programs.get_item_index(45)
+    if grid_crews < 0 or irrigation < 0:
+        fail("The Green Transition did not offer grid repairs and irrigation grants.")
+        return false
+    programs.select(grid_crews)
+    programs.item_selected.emit(grid_crews)
+    if not "+4.5% restored capacity from next month" in program_details.text:
+        fail("The grid crews program did not show the following month's capacity gain.")
+        return false
+    programs.select(irrigation)
+    programs.item_selected.emit(irrigation)
+    if not "5.5% additional water savings per unit from next month" in program_details.text:
+        fail("The irrigation grants did not show the following month's water savings.")
+        return false
     programs.select(programs.get_item_index(0))
     programs.item_selected.emit(programs.selected)
     var grid_metric := metric_picker.get_item_index(10)
@@ -1021,6 +1041,28 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     var generators := (metrics.get_node("%ContributorNames") as Label).text
     if not ("Wind" in generators and "Solar" in generators and "Hydro" in generators):
         fail("Renewable generation history did not show each source.")
+        return false
+    for id in [29, 30]:
+        var intensity_index := metric_picker.get_item_index(id)
+        if intensity_index < 0:
+            fail("Emissions intensity history was missing.")
+            return false
+        metric_picker.select(intensity_index)
+        metric_picker.item_selected.emit(intensity_index)
+        var units := (metrics.get_node("%HistoryHeading") as Label).text
+        var sources := (metrics.get_node("%ContributorNames") as Label).text
+        if not ("Scenario units per" in units and "Thermal power" in sources and "Agriculture" in sources):
+            fail("Emissions intensity history did not report scenario units and contributing sectors.")
+            return false
+    var shortage_metric := metric_picker.get_item_index(31)
+    if shortage_metric < 0 or metric_picker.get_item_index(32) < 0:
+        fail("The utility shortage and power fuel import histories were missing.")
+        return false
+    metric_picker.select(shortage_metric)
+    metric_picker.item_selected.emit(shortage_metric)
+    var supply_sources := (metrics.get_node("%ContributorNames") as Label).text
+    if not ("Utility demand" in supply_sources and "Domestic power supplied" in supply_sources):
+        fail("The utility shortage did not explain its demand and supply.")
         return false
 
     for month in range(3):
@@ -1303,6 +1345,25 @@ func check_map_navigation(dashboard: Control, province_map: Control, provinces: 
     return true
 
 
+func verify_map_selection_redraw(province_map: Control, selected_id: int) -> bool:
+    await RenderingServer.frame_post_draw
+    var draw_count: Array[int] = [0]
+    var count_draw := func() -> void: draw_count[0] += 1
+    province_map.draw.connect(count_draw)
+    province_map.call("SelectProvince", selected_id)
+    await RenderingServer.frame_post_draw
+    var skipped_redraw := draw_count[0] == 0
+    province_map.call("SelectProvince", 101)
+    await RenderingServer.frame_post_draw
+    var changed_selection_redrew := draw_count[0] == 1
+    province_map.draw.disconnect(count_draw)
+    province_map.call("SelectProvince", selected_id)
+    if not skipped_redraw or not changed_selection_redrew:
+        fail("The province map should redraw only when its selection changes.")
+        return false
+    return true
+
+
 func save_profile_screenshot(mark: String) -> bool:
     await RenderingServer.frame_post_draw
     var screenshot := get_viewport().get_texture().get_image()
@@ -1398,6 +1459,8 @@ func verify_tutorial(dashboard: Control) -> bool:
     if tutorial.visible or not "Month 1 of 12" in overview.text:
         fail("Skipping the tutorial did not leave the opening campaign intact.")
         return false
+    if not await verify_pseudolocalized_tutorial(tutorial, open_tutorial):
+        return false
     open_tutorial.pressed.emit()
     if not tutorial.visible or selection.item_count != 3 or not "Choose income tax" in title.text:
         fail("The tutorial did not offer actual tax choices.")
@@ -1453,6 +1516,34 @@ func verify_tutorial(dashboard: Control) -> bool:
     restart.pressed.emit()
     if tutorial.visible or not "Month 1 of 12" in overview.text:
         fail("A completed tutorial reopened when starting a new campaign.")
+        return false
+    return true
+
+
+func verify_pseudolocalized_tutorial(tutorial: Control, open_tutorial: Button) -> bool:
+    var original_locale := TranslationServer.get_locale()
+    TranslationServer.set_locale("fr")
+    var english_fallback := TranslationServer.translate(&"TUTORIAL_WELCOME_TITLE")
+    TranslationServer.set_locale(original_locale)
+    if english_fallback != "Your first turns in Lydora":
+        fail("The tutorial did not fall back to its English catalog.")
+        return false
+
+    TranslationServer.pseudolocalization_enabled = true
+    open_tutorial.pressed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var title: Label = tutorial.get_node("%TutorialTitle")
+    var choice: OptionButton = tutorial.get_node("%TutorialChoice")
+    var next: Button = tutorial.get_node("%TutorialContinue")
+    var close: Button = tutorial.get_node("%TutorialClose")
+    var relief := choice.get_item_text(choice.get_item_index(0))
+    var translated := title.text.begins_with("[") and next.text.begins_with("[") and "16" in relief and "{0}" not in relief
+    var fits := verify_overlay_layout(tutorial, "%TutorialContinue")
+    close.pressed.emit()
+    TranslationServer.pseudolocalization_enabled = false
+    if not translated or not fits:
+        fail("The expanded tutorial did not render localized labels and substituted values within the viewport.")
         return false
     return true
 

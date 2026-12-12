@@ -94,7 +94,7 @@ All four API 35 emulator profiles passed touch, replay, save, and restart recove
 
 ## Physical device check
 
-The signed ARM64 build for commit `27de9e3` includes grid batteries, cooperative grain reserves, reserve histories, and newspaper reports when reserves are used. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48929619347/artifacts/16597821284)
+The signed ARM64 build for commit `67f2734` includes persistent grid repairs, drip irrigation, new utility and emissions charts, and the English tutorial catalog. [Download the ARM64 playtest APK](https://github.com/hassanraza-ai/country_sim/actions/runs/48933620178/artifacts/16599007327)
 
 Run S19 on three physical phones and one tablet. Record the model, Android version, RAM, display resolution, display and font settings, and APK commit for each device.
 
@@ -125,6 +125,8 @@ Run S19 on three physical phones and one tablet. Record the model, Android versi
 
 7. Fund **Charge grid batteries** and save after the turn. Restart offline and confirm the stored charge and losses. During a grid shortage, check that the power report shows any energy returned to the grid.
 8. Fund **Cooperative grain reserves** during a surplus. Check that grain purchases appear in the food report and that a subsequent domestic shortfall draws from the reserve before imports. Inspect both reserve histories in **Why?**.
+9. Compare **Grid maintenance crews** and **Drip irrigation grants** in the Policies preview. Fund each in a different month. The following forecast should include the extra grid capacity or lower water use per unit of farm output. Save and reopen offline to check that both gains carry over.
+10. Open **Why?** and check the charts for unmet electricity demand, power plant fuel imports by supplier, emissions per million residents, and emissions per 100 units of output. Check chart labels and source rows at the enlarged font setting.
 
 Set `serial` to the device identifier shown by `adb devices` and `apk` to the local signed APK path. On the testing computer, collect the device settings and APK fingerprint. Run the same command again after changing the display or font size.
 

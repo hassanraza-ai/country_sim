@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "fundedGain": 0.035,
+  "monthlyWear": 0.1,
+  "maximumGain": 0.15,
+  "irrigationGain": 0.055,
+  "irrigationProgram": {
+    "id": 45,
+    "title": "Drip irrigation grants",
+    "category": 0,
+    "description": "Fund efficient irrigation on Lydoran farms. Water savings start next month and wear down over time.",
+    "sectorId": "AGR",
+    "spending": 0.68,
+    "demandGrowth": 0,
+    "capacityChange": 0,
+    "importSupplyChange": 0
+  }
+}
