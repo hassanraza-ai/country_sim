@@ -151,6 +151,7 @@ public sealed record DossierReference(
 [JsonSerializable(typeof(PowerRules))]
 [JsonSerializable(typeof(SolarRules))]
 [JsonSerializable(typeof(HydroRules))]
+[JsonSerializable(typeof(WindLullRules))]
 [JsonSerializable(typeof(FuelPriorityRules))]
 [JsonSerializable(typeof(EmissionsRules))]
 [JsonSerializable(typeof(AgriculturalWaterRules))]

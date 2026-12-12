@@ -511,6 +511,40 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
+    public void GreenTransitionWindLullHasAdvanceWarningAndRecovers()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var legacy = new Campaign(2025, Campaign.HydroGenerationRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+
+        Assert.Null(campaign.ForecastWindLull());
+        for (int month = 1; month <= 8; month++)
+        {
+            if (month == 7)
+                Assert.Equal((new DateOnly(2025, 9, 1), 0.48m), campaign.ForecastWindLull()!.Value);
+            campaign.EndMonth(baseline);
+            legacy.EndMonth(baseline);
+        }
+
+        var forecast = campaign.ForecastTrade(baseline).Economy.Power!;
+        var normal = legacy.ForecastTrade(baseline).Economy.Power!;
+        Assert.Equal(0.48m, forecast.WindLullShare);
+        Assert.Equal(normal.WindCapacity * 0.48, forecast.WindCapacity, 6);
+        Assert.True(forecast.WindOutput < normal.WindOutput);
+        Assert.True(forecast.FuelBurned > normal.FuelBurned || forecast.TotalOutput < normal.TotalOutput);
+        campaign.EndMonth(baseline);
+        var settled = campaign.EconomySnapshot!.Power!;
+        var saved = CampaignSave.Write(campaign, baseline);
+        Assert.Equal(settled, CampaignSave.Read(saved).Campaign.EconomySnapshot!.Power);
+
+        campaign.EndMonth(baseline);
+        campaign.EndMonth(baseline);
+        Assert.Null(campaign.ForecastWindLull());
+        Assert.Null(campaign.ForecastTrade(baseline).Economy.Power!.WindLullShare);
+    }
+
+    [Fact]
     public void GreenTransitionHydropowerFollowsRainfallAndSurvivesReplay()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

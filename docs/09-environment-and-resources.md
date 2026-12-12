@@ -64,6 +64,7 @@ The Green Transition also uses run-of-river hydro. Incoming water determines how
 ### 2.6 Energy shocks
 - Price spikes (oil, gas).
 - Supply cuts (war, sanctions, embargo).
+- The Green Transition forecasts a late-season wind lull that cuts available wind generation. The grid turns to other generators and imports where available. [Wind lull balance values](../data/balance/wind-lull-v1.json)
 - Infrastructure attacks.
 - Effects: inflation, recession, protests, geopolitical leverage.
 

@@ -151,7 +151,8 @@ public sealed class Campaign
     internal const byte EnvironmentalNewsRulesVersion = 47;
     internal const byte SolarGenerationRulesVersion = 48;
     internal const byte HydroGenerationRulesVersion = 49;
-    internal const byte CurrentRulesVersion = HydroGenerationRulesVersion;
+    internal const byte WindLullRulesVersion = 50;
+    internal const byte CurrentRulesVersion = WindLullRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -279,6 +280,24 @@ public sealed class Campaign
 
     private HydroRules? HydroModel =>
         RulesVersion >= HydroGenerationRulesVersion && UsesIndustrialInputs ? HydroRules.V1 : null;
+
+    private WindLullRules? WindLullModel =>
+        RulesVersion >= WindLullRulesVersion && UsesIndustrialInputs ? WindLullRules.V1 : null;
+
+    public (DateOnly Month, decimal WindShare)? ForecastWindLull()
+    {
+        if (WindLullModel is not { } model)
+            return null;
+        var calendar = World.Calendar;
+        int horizon = Math.Min(3, calendar.MonthsRemaining);
+        for (int offset = 0; offset < horizon; offset++)
+        {
+            var month = calendar.Month.AddMonths(offset);
+            if (model.ShareFor(month.Month) is { } share)
+                return (month, share);
+        }
+        return null;
+    }
 
     public ImmutableArray<DroughtOutlookMonth> ForecastDrought()
     {
@@ -822,7 +841,7 @@ public sealed class Campaign
                 RulesVersion >= CultivableLandRulesVersion && UsesIndustrialInputs ? CultivableLandRules.V1 : null,
                 DrySpellModel?.RechargeMultiplier(calendar.Month.Month) ?? 1, WaterEfficiencyModel,
                 RulesVersion >= SolarGenerationRulesVersion && UsesIndustrialInputs ? SolarRules.V1 : null,
-                HydroModel)
+                HydroModel, WindLullModel?.ShareFor(calendar.Month.Month))
             : null;
         if (RulesVersion >= EmissionsRulesVersion && economy?.Power is not null)
             economy = economy with { Emissions = EmissionsRules.V1.Account(economy) };
