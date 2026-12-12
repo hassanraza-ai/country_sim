@@ -6,6 +6,33 @@ namespace Sovereign.Tests;
 public sealed class GridReinforcementTests
 {
     [Fact]
+    public void GridMaintenanceRaisesForecastCapacityAndCarriesHigherDemandIntoTheNextTurn()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, options);
+        var untreated = new Campaign(2025, options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var crews = campaign.Policies.Single(policy => policy.Title == "Grid maintenance crews");
+        var funded = baseline with { PolicyId = crews.Id };
+
+        var routine = campaign.ForecastTrade(baseline);
+        var reinforced = campaign.ForecastTrade(funded);
+        var routineSupply = UtilitySupply.Account(routine.Economy, routine.Trade);
+        var reinforcedSupply = UtilitySupply.Account(reinforced.Economy, reinforced.Trade);
+        Assert.True(reinforced.Economy.Power!.GridCapacity > routine.Economy.Power!.GridCapacity);
+        Assert.True(reinforcedSupply.Demand > routineSupply.Demand);
+        Assert.Equal(reinforcedSupply.Demand,
+            reinforcedSupply.Domestic + reinforcedSupply.Imports + reinforcedSupply.Unmet, 6);
+
+        campaign.EndMonth(funded);
+        untreated.EndMonth(baseline);
+        var next = campaign.ForecastTrade(baseline);
+        var untreatedNext = untreated.ForecastTrade(baseline);
+        Assert.True(UtilitySupply.Account(next.Economy, next.Trade).Demand >
+            UtilitySupply.Account(untreatedNext.Economy, untreatedNext.Trade).Demand);
+    }
+
+    [Fact]
     public void ScheduledGridMaintenanceAddsCapacityFromTheNextTurnAndSurvivesReopening()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);

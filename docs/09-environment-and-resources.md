@@ -57,7 +57,7 @@ The Green Transition also uses run-of-river hydro. Incoming water determines how
 
 ### 2.5 Energy transition
 - Renewables buildout; storage; grid upgrades. In The Green Transition, Solar installation grants fund additional capacity that comes online the following month. The new panels remain subject to seasonal sunlight and the grid limit. [Solar investment balance values](../data/balance/solar-investment-v1.json)
-- Grid maintenance crews restore capacity immediately and leave another 4.5% of base grid capacity available from the following month. That bonus wears down by 5% per month. Projects that restore grid capacity share a 12% cap. [Grid investment balance values](../data/balance/capacity-investment-v2.json)
+- Grid maintenance crews restore capacity immediately and leave another 4.5% of base grid capacity available from the following month. That bonus wears down by 5% per month. Projects that restore grid capacity share a 12% cap. The program also raises utility demand growth by 0.6 percentage points in the funded month. The trade forecast and settled economy report show unused grid capacity and how much demand was served domestically, served through imports, or left unmet. [Grid investment balance values](../data/balance/capacity-investment-v2.json)
 - Grid batteries store wind power when funded. Charging diverts some current supply and loses a share in conversion. Later turns draw from stored energy when generators fall short, within the grid limit. [Grid storage balance values](../data/balance/grid-storage-v1.json)
 - Nuclear option.
 - Fossil phase-out; stranded assets.
@@ -308,6 +308,8 @@ The power balance sweep ran six strategies across seeds 2025–2056. Emissions a
 | Reserves and autumn standard | 63.1% | 6.12 | 1.51 |
 
 The reserves strategy purchases grain in January and March and charges the grid batteries in July and August. With the autumn emissions standard in effect, it supplied an average of 0.68 units of stored electricity and 0.48 units of grain. The average unmet utility demand fell from 2.15 units with the standard alone to 1.51 units with the reserves prepared. [Verification run](https://github.com/hassanraza-ai/country_sim/actions/runs/48929255333)
+
+Funding Grid maintenance crews in March and July raised average unmet utility demand from 0.17 to 0.98 units across 32 seeds. The program raises demand from the previous month's level, which carries into later turns. The extra grid capacity helps when the network limits dispatch. Generation can still fall short when wind, water, or fuel is scarce. [Balance run](https://github.com/hassanraza-ai/country_sim/actions/runs/48934289960)
 
 
 | Indicator | Target |

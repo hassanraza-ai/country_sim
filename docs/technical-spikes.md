@@ -1,17 +1,18 @@
 # Technical spikes
 
-The [Verify workflow](../.github/workflows/verify.yml) runs these measurements with warm-ups and records the results in its job log. GitHub's Linux runner provides a repeatable environment for finding large regressions. Physical Android measurements remain a separate gate.
+The [Playtest checks workflow](../.github/workflows/playtest.yml) runs these measurements with warm-ups and records the results in its job log. GitHub's Linux runner provides a repeatable environment for finding large regressions. Physical Android measurements remain a separate gate.
 
 | Workload | Measurement | Scope |
 | --- | --- | --- |
 | Monthly campaign | Median and maximum over twelve turns of 200 independent campaigns, executed sequentially | The economy, trade, and politics run without the game engine. A full-world benchmark still needs shared trade clearing across all countries and the remaining world systems. |
 | Monthly phase timing | Median and p95 across 2,400 turns | Each campaign contains the 21-country Harbor Recovery world. Timing covers decisions, domestic settlement, politics, foreign economies, and publication. The profiled and unprofiled campaigns produce byte-identical saves. |
 | Intermediate supply and production | Median 4.01 ms and maximum 6.14 ms across twelve 200-country batches | The prototype exercises 20 sectors and 21 synthetic supplier relationships per country. It checks stock conservation and reports 2,840 constrained sector outputs. [Benchmark log](https://github.com/hassanraza-ai/country_sim/actions/runs/48722011590) |
+| Integrated world fixture | 3.07 ms median and 3.20 ms p95 on Linux | 200 synthetic countries share tradeable sector stocks. Fidelity schedules 20 full, 40 regional, and 140 aggregate countries. The fixture verified 5,372 conserved shipments and matched the digest from an untimed replay. [Benchmark log](https://github.com/hassanraza-ai/country_sim/actions/runs/48936334867) |
 | Large save | Median and maximum encode/write and read/verify over seven iterations | A synthetic 8 MiB MessagePack input uses seeded high-entropy data. The test includes zstd, SHA-256, file I/O, and a synchronous flush. |
 | Playable campaign save | Median and maximum save and restore over seven Linux samples. Android records the completed campaign's manual save and load. | The Linux case has 21 countries, ten settled turns, a diplomatic booking, and pending actions. Android times the dashboard operations and verifies closing save and recovery through its existing fixture. |
 | Map and chart | Median and 95th-percentile frame interval across 240 measured frames | The renderer pans and zooms one mesh of 3,500 synthetic provinces while updating a 120-point chart. It uses Linux software graphics in CI. |
 
-Verify also runs 10,002 twelve-month Harbor Recovery campaigns across 3,334 paired seeds. Every seed runs the same relief, baseline, and tax increase strategies with fixed outreach and a May ceasefire proposal. The report gives means and 5th/95th percentiles for output, debt, approval, and Legacy Score, government outcome counts, and a digest of the recorded results. CI repeats the sweep and compares both reports byte for byte.
+Playtest checks also runs 10,002 twelve-month Harbor Recovery campaigns across 3,334 paired seeds. Every seed runs the same relief, baseline, and tax increase strategies with fixed outreach and a May ceasefire proposal. The report gives means and 5th/95th percentiles for output, debt, approval, and Legacy Score, government outcome counts, and a digest of the recorded results. CI repeats the sweep and compares both reports byte for byte.
 
 In the first sweep, mean closing public debt was 158.93 for Tax relief, 135.52 for Baseline, and 116.46 for Tax increase. Keeping the same outreach in every run produced an incumbent majority in the first two cohorts and a coalition in every Tax increase run. The campaign seeds varied demand shocks while the decision paths stayed fixed. [Balance sweep results](https://github.com/hassanraza-ai/country_sim/actions/runs/48716961534)
 
@@ -41,6 +42,19 @@ Open `tools/rendering/project.godot` in Godot and run the project to inspect the
 | Events, metrics and snapshot publication | 20.30 µs | 30.80 µs |
 
 These measurements use the headless Linux runner and exclude UI updates and save I/O. [Benchmark log](https://github.com/hassanraza-ai/country_sim/actions/runs/48719639798)
+
+## Integrated world fixture
+
+The fixture runs the engine's fidelity scheduler, simplified foreign AI economy, and intermediate production allocator. The three tiers model 20, eight, and four sectors per country. Aggregate countries update their AI and production every third month. The fixture keeps their previous monthly output available for trade in the intervening months. A common market matches shortages and available surpluses in stable country order for each tradeable sector. The previous month's unserved demand feeds the next scheduled AI update. The benchmark checks every country's import and export bounds, reconciles the pool by sector, and compares a digest of the AI and market state for all twelve months.
+
+| Linux tick phase | Median | p95 |
+| --- | ---: | ---: |
+| Fidelity schedule | 0.07 ms | 0.07 ms |
+| AI economy and policy | 0.03 ms | 0.04 ms |
+| Intermediate production | 1.96 ms | 2.07 ms |
+| Shared goods market | 1.01 ms | 1.12 ms |
+
+The fixture uses quantity-only clearing, fixed demand, and one foreign AI policy model at every tier. The production campaign uses the 21-country world and bilateral trade. The full-world game tick and the mid-range Android timing still need separate verification.
 
 ## Linux baseline
 

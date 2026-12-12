@@ -317,16 +317,13 @@ internal static class CampaignMetrics
     private static void AddUtilitySecurity(ImmutableArray<MetricReading>.Builder readings, EconomySnapshot economy,
         TradeSnapshot trade, PowerGeneration power, CountrySystems? previous)
     {
-        var (demand, domestic, imports) = UtilitySupply(economy, trade);
-        double? priorUnmet = null;
-        if (previous is { Economy.Power: not null, Trade: { } priorTrade })
-        {
-            var prior = UtilitySupply(previous.Economy, priorTrade);
-            priorUnmet = Math.Round(prior.Demand - prior.Domestic - prior.Imports, 6);
-        }
+        var supply = UtilitySupply.Account(economy, trade);
+        double? priorUnmet = previous is { Economy: { Power: not null } priorEconomy, Trade: { } priorTrade }
+            ? UtilitySupply.Account(priorEconomy, priorTrade).Unmet : null;
 
-        readings.Add(new(MetricId.UnmetUtilityDemand, Math.Round(demand - domestic - imports, 6), priorUnmet,
-            [new("Utility demand", demand), new("Domestic power supplied", -domestic), new("Electricity imported", -imports)],
+        readings.Add(new(MetricId.UnmetUtilityDemand, supply.Unmet, priorUnmet,
+            [new("Utility demand", supply.Demand), new("Domestic power supplied", -supply.Domestic),
+                new("Electricity imported", -supply.Imports)],
             ExplainsLevel: true));
         var suppliers = trade.Flows.Where(flow => flow.FuelImportQuantity > 0)
             .GroupBy(flow => flow.Partner)
@@ -334,14 +331,6 @@ internal static class CampaignMetrics
             .ToImmutableArray();
         readings.Add(new(MetricId.PowerFuelImports, (double)power.ImportedFuel,
             (double?)previous?.Economy?.Power?.ImportedFuel, suppliers, ExplainsLevel: true));
-    }
-
-    private static (double Demand, double Domestic, double Imports) UtilitySupply(EconomySnapshot economy, TradeSnapshot trade)
-    {
-        var utility = economy.Sectors.Single(sector => sector.Id == GreenTransitionRules.Utilities);
-        double domestic = Math.Clamp(utility.MarketOutput, 0, utility.Demand);
-        double imports = trade.Flows.Where(flow => flow.SectorId == utility.Id).Sum(flow => flow.MarketImportQuantity);
-        return (utility.Demand, domestic, Math.Clamp(imports, 0, utility.Demand - domestic));
     }
 
     private static void AddTransitionMetrics(ImmutableArray<MetricReading>.Builder readings, EconomyDefinition definition,

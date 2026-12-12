@@ -94,6 +94,8 @@ jobs:
             --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/tutorial.png" tutorial
           xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
             --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/saves.png" saves
+          xvfb-run -a "$GODOT_EDITOR" --path game --resolution 720x960 --audio-driver Dummy \
+            --script "$(realpath tools/dashboard-preview.gd)" -- "$RUNNER_TEMP/resources.png" resources
       - uses: actions/upload-artifact@v4
         with:
           name: sovereign-dashboard-preview
@@ -106,6 +108,7 @@ jobs:
             ${{ runner.temp }}/guide.png
             ${{ runner.temp }}/tutorial.png
             ${{ runner.temp }}/saves.png
+            ${{ runner.temp }}/resources.png
           if-no-files-found: error
           retention-days: 7
   android:

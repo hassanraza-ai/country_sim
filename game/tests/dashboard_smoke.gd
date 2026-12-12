@@ -7,13 +7,27 @@ var worker_times: Array[float] = []
 var simulation_times: Array[float] = []
 var publication_times: Array[float] = []
 var use_android_taps := false
+var checking_android_resume := false
+var android_paused := false
+var android_resumed := false
 
 
 func _ready() -> void:
     call_deferred("_run")
 
 
+func _notification(what: int) -> void:
+    if not checking_android_resume:
+        return
+    if what == NOTIFICATION_APPLICATION_PAUSED:
+        android_paused = true
+        print("Android campaign paused.")
+    elif what == NOTIFICATION_APPLICATION_RESUMED and android_paused:
+        android_resumed = true
+
+
 func _run() -> void:
+    TranslationServer.set_locale("en")
     use_android_taps = ProjectSettings.get_setting("application/config/android_touch_check", false)
     var dashboard: Control = load("res://Dashboard.tscn").instantiate()
     add_child(dashboard)
@@ -379,6 +393,8 @@ func _run() -> void:
         fail("The summit did not preview the start of the trade agreement.")
         return
     queue_order.pressed.emit()
+    if OS.get_name() == "Android" and not use_android_taps and not await verify_background_resume(dashboard):
+        return
     save.pressed.emit()
     if status.text != "Campaign saved.":
         fail("The dashboard could not save February.")
@@ -930,8 +946,14 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         return false
     programs.select(grid_crews)
     programs.item_selected.emit(grid_crews)
-    if not "+4.5% restored capacity from next month" in program_details.text:
-        fail("The grid crews program did not show the following month's capacity gain.")
+    if not ("+4.5% restored capacity from next month" in program_details.text
+            and "+0.60 pp demand growth" in program_details.text and "Preview trade" in program_details.text):
+        fail("The grid crews program did not explain the capacity gain and higher demand.")
+        return false
+    (dashboard.get_node("%PreviewTrade") as Button).pressed.emit()
+    if not ("Unused grid capacity" in grid_forecast.text and "Electricity demand" in grid_forecast.text
+            and "Domestic" in grid_forecast.text and "Imported" in grid_forecast.text and "Unmet" in grid_forecast.text):
+        fail("The grid crews forecast did not show electricity supply and unused capacity.")
         return false
     programs.select(irrigation)
     programs.item_selected.emit(irrigation)
@@ -980,6 +1002,9 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Modeled emissions" in economy.text and "Agricultural water" in economy.text and "Air pollution" in economy.text):
         fail("The Green Transition did not show generation, fuel, emissions, water, and air pollution.")
         return false
+    if not ("Electricity demand" in economy.text and "Unused grid capacity" in economy.text):
+        fail("The settled economy report did not show the electricity balance.")
+        return false
     if not ("Food supply" in economy.text and "Food price index" in economy.text
             and "What wages buy" in economy.text and "Cultivable land" in economy.text):
         fail("The Green Transition did not show available land, food coverage, and affordability.")
@@ -993,8 +1018,9 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     var resource_details: Label = dashboard.get_node("%ProvinceDetails")
     var resource_legend: Label = dashboard.get_node("%MapLegend")
     if not ("North Farms" in resource_details.text and "Cropland" in resource_details.text
-            and "water shortage possible" in resource_legend.text):
-        fail("The resource map did not connect cropland to the national drought outlook.")
+            and "F Cropland" in resource_legend.text and "Q Quarry" in resource_legend.text
+            and "P Port" in resource_legend.text and "F! Cropland at risk" in resource_legend.text):
+        fail("The resource map did not explain the resource markers and cropland warning.")
         return false
     resource_map.select(0)
     resource_map.item_selected.emit(0)
@@ -1233,6 +1259,33 @@ func verify_back_navigation(dashboard: Control) -> bool:
     return true
 
 
+func verify_background_resume(dashboard: Control) -> bool:
+    var before := campaign_controls(dashboard)
+    checking_android_resume = true
+    print("Android campaign ready to background.")
+    var deadline := Time.get_ticks_msec() + 60000
+    while not android_resumed and Time.get_ticks_msec() < deadline:
+        await get_tree().process_frame
+    checking_android_resume = false
+    if not android_resumed or campaign_controls(dashboard) != before or get_viewport().gui_disable_input:
+        fail("Android did not resume the same campaign with its pending decisions and input.")
+        return false
+    print("Android campaign resumed with pending decisions.")
+    return true
+
+
+func campaign_controls(dashboard: Control) -> Array:
+    return [
+        dashboard.get_node("%Overview").text,
+        dashboard.get_node("%Report").text,
+        dashboard.get_node("%Screens").current_tab,
+        dashboard.get_node("%TaxPolicy").get_selected_id(),
+        dashboard.get_node("%TariffPolicy").get_selected_id(),
+        dashboard.get_node("%ProgramPicker").get_selected_id(),
+        dashboard.get_node("%Foreign").get_node("%DiplomacyQueue").text,
+    ]
+
+
 func verify_screen_menu(dashboard: Control, screens: TabContainer) -> bool:
     var button: MenuButton = dashboard.get_node("%OpenScreens")
     var menu := button.get_popup()
@@ -1459,7 +1512,7 @@ func verify_tutorial(dashboard: Control) -> bool:
     if tutorial.visible or not "Month 1 of 12" in overview.text:
         fail("Skipping the tutorial did not leave the opening campaign intact.")
         return false
-    if not await verify_pseudolocalized_tutorial(tutorial, open_tutorial):
+    if not await verify_tutorial_locales(tutorial, open_tutorial):
         return false
     open_tutorial.pressed.emit()
     if not tutorial.visible or selection.item_count != 3 or not "Choose income tax" in title.text:
@@ -1520,24 +1573,49 @@ func verify_tutorial(dashboard: Control) -> bool:
     return true
 
 
-func verify_pseudolocalized_tutorial(tutorial: Control, open_tutorial: Button) -> bool:
+func verify_tutorial_locales(tutorial: Control, open_tutorial: Button) -> bool:
     var original_locale := TranslationServer.get_locale()
-    TranslationServer.set_locale("fr")
+    TranslationServer.set_locale("it")
     var english_fallback := TranslationServer.translate(&"TUTORIAL_WELCOME_TITLE")
-    TranslationServer.set_locale(original_locale)
     if english_fallback != "Your first turns in Lydora":
         fail("The tutorial did not fall back to its English catalog.")
         return false
+
+    var title: Label = tutorial.get_node("%TutorialTitle")
+    var choice: OptionButton = tutorial.get_node("%TutorialChoice")
+    var next: Button = tutorial.get_node("%TutorialContinue")
+    var close: Button = tutorial.get_node("%TutorialClose")
+    var explanation: Label = tutorial.get_node("%TutorialExplanation")
+
+    TranslationServer.set_locale("fr")
+    open_tutorial.pressed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    var original_choice := choice.selected
+    choice.select(choice.get_item_index(0))
+    choice.item_selected.emit(choice.selected)
+    var relief := choice.get_item_text(choice.get_item_index(0))
+    if not (title.text == "1 sur 3 · Choisir le taux d’imposition" and next.text == "Conserver ce taux"
+            and relief.begins_with("Baisse d’impôt · ") and "16" in relief and "{0}" not in relief
+            and "stimule la demande" in explanation.text and verify_overlay_layout(tutorial, "%TutorialContinue")):
+        fail("The French tutorial did not fit or explain the formatted tax choice.")
+        return false
+    choice.select(original_choice)
+    next.pressed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    if not (title.text == "2 sur 3 · Financer un programme" and next.text == "Clore janvier"
+            and "Capacité agricole de North Farms" in explanation.text and verify_overlay_layout(tutorial, "%TutorialContinue")):
+        fail("The French program lesson did not fit or explain the farm repair choice.")
+        return false
+    close.pressed.emit()
+    TranslationServer.set_locale(original_locale)
 
     TranslationServer.pseudolocalization_enabled = true
     open_tutorial.pressed.emit()
     await get_tree().process_frame
     await get_tree().process_frame
-    var title: Label = tutorial.get_node("%TutorialTitle")
-    var choice: OptionButton = tutorial.get_node("%TutorialChoice")
-    var next: Button = tutorial.get_node("%TutorialContinue")
-    var close: Button = tutorial.get_node("%TutorialClose")
-    var relief := choice.get_item_text(choice.get_item_index(0))
+    relief = choice.get_item_text(choice.get_item_index(0))
     var translated := title.text.begins_with("[") and next.text.begins_with("[") and "16" in relief and "{0}" not in relief
     var fits := verify_overlay_layout(tutorial, "%TutorialContinue")
     close.pressed.emit()

@@ -311,7 +311,7 @@ English, Spanish, Portuguese (Brazil), French, German, Russian, Simplified Chine
 - Font support (CJK, Cyrillic, Arabic later).
 - Text expansion (German +30%).
 
-The first-session tutorial uses stable keys in an English Godot gettext catalog. Translator notes describe the arguments for formatted messages. The dashboard smoke test checks English fallback and opens the tax step with Godot’s expanded pseudolocalization, including a formatted tax rate and the primary action’s layout. [Tutorial catalog](../game/locale/tutorial.en.po)
+The first-session tutorial uses English and French Godot gettext catalogs, selected through the system locale. Translator notes describe the arguments for formatted messages. Scenario content such as the policy and crisis names comes from the English campaign data. The dashboard smoke test checks English fallback, the French tax and funding steps, and the English tax step with Godot’s expanded pseudolocalization. It checks formatted tax values, choice explanations, and access to the primary action. [English catalog](../game/locale/tutorial.en.po) · [French catalog](../game/locale/tutorial.fr.po)
 
 ### 7.3 Cultural adaptation
 - Sensitive topics localized carefully.
