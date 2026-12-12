@@ -289,6 +289,15 @@ risk = hazard * exposure * vulnerability
 
 ## 12. Balance Targets
 
+The power balance sweep ran four strategies across seeds 2025–2056. Emissions and unmet demand are per-campaign averages in scenario units. [Verification run](https://github.com/hassanraza-ai/country_sim/actions/runs/48928163485)
+
+| Strategy | Renewable share | Thermal emissions | Unmet utility demand |
+|---|---:|---:|---:|
+| Baseline | 60.1% | 6.98 | 0.17 |
+| Solar investment | 68.3% | 5.55 | 0.17 |
+| Autumn emissions standard | 64.2% | 5.86 | 2.15 |
+| Solar and autumn standard | 71.2% | 4.82 | 1.21 |
+
 | Indicator | Target |
 |---|---|
 | Energy consumption per capita | 20–300 GJ/year |
