@@ -4,6 +4,8 @@ Use the [development checklist](docs/development-checklist.md) to find the curre
 
 Follow [.editorconfig](.editorconfig) and the existing style in the core, game, and data files. Simulation rules live in the engine-independent core. Godot presents the published campaign state, collects decisions, and manages input and local saves. When changing a rule that affects deterministic replay or save compatibility, keep previous saves readable and document the new rule version in the [save format decision](docs/adr/0003-save-format.md).
 
+The shared build enables the .NET SDK analyzers for the core, game, tests, and tools. Verify runs on pushes and pull requests, and changes to the shared build settings also trigger the Android smoke check on main. Find current validation, active work, and the next gates on the [project board](docs/project-board.md).
+
 Run the repository checks from the project root.
 
 ```sh
