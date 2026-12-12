@@ -31,6 +31,8 @@ public enum MetricId
     DomesticGeneration,
     PowerFuelStock,
     RenewableGenerationShare,
+    GridStorage,
+    GrainReserves,
 }
 
 public sealed record MetricContributor(string Name, double Amount);
@@ -122,6 +124,22 @@ internal static class CampaignMetrics
             }
             else if (report is null && rulesVersion >= Campaign.PowerGenerationRulesVersion)
                 readings.Add(new(MetricId.PowerFuelStock, (double)PowerRules.V1.OpeningFuel, null, []));
+            if (transitionEconomy.Power?.Storage is { } battery)
+                readings.Add(new(MetricId.GridStorage, (double)battery.Closing, (double)battery.Opening,
+                    [new("Opening charge", (double)battery.Opening), new("Wind stored", (double)battery.Charged),
+                        new("Conversion loss", -(double)battery.Loss), new("Power supplied", -(double)battery.Discharged)],
+                    ExplainsLevel: true));
+            else if (report is null && rulesVersion >= Campaign.GridStorageRulesVersion)
+                readings.Add(new(MetricId.GridStorage, 0, null, []));
+
+            if (transitionEconomy.Sectors.First(sector => sector.Id == "AGR").Grain is { } grain)
+                readings.Add(new(MetricId.GrainReserves, (double)grain.Closing, (double)grain.Opening,
+                    [new("Opening stock", (double)grain.Opening), new("Grain purchased", (double)grain.Stored),
+                        new("Grain released", -(double)grain.Released), new("Spoilage", -(double)grain.Spoiled)],
+                    ExplainsLevel: true));
+            else if (report is null && rulesVersion >= Campaign.GrainReserveRulesVersion)
+                readings.Add(new(MetricId.GrainReserves, 0, null, []));
+
             if (rulesVersion >= Campaign.BankingRulesVersion)
                 AddBanking(readings, report?.Banking, previous?.LastReport?.Banking);
             if (rulesVersion >= Campaign.WageRulesVersion)
@@ -179,7 +197,8 @@ internal static class CampaignMetrics
                     or MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate => MetricOwner.Treasury,
                 MetricId.BankDeposits or MetricId.BankLoans or MetricId.LoanToDepositRatio => MetricOwner.Banking,
                 MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.AgriculturalReservoir or MetricId.DomesticGeneration
-                    or MetricId.PowerFuelStock or MetricId.RenewableGenerationShare => MetricOwner.Environment,
+                    or MetricId.PowerFuelStock or MetricId.RenewableGenerationShare or MetricId.GrainReserves
+                    or MetricId.GridStorage => MetricOwner.Environment,
                 _ => MetricOwner.Economy,
             };
             double explained = reading.Value - (reading.ExplainsLevel ? 0 : reading.PreviousValue ?? 0);

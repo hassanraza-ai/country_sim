@@ -551,6 +551,10 @@ public sealed class CampaignScenarioTests
             Assert.Equal(farms.Output + (double)grain.Released, farms.MarketOutput, 6);
             var coverage = resumed.MetricHistory[^1].Find(MetricId.DomesticFoodCoverage)!;
             Assert.Contains(coverage.Contributors, source => source.Name == "Grain reserves" && source.Amount > 0);
+            var stock = resumed.MetricHistory[^1].Find(MetricId.GrainReserves)!;
+            Assert.Equal((double)grain.Closing, stock.Value);
+            Assert.Equal(stock.Value, stock.Contributors.Sum(source => source.Amount), 6);
+            Assert.Contains(stock.Contributors, source => source.Name == "Grain released" && source.Amount < 0);
             supplied = true;
             break;
         }
@@ -580,6 +584,11 @@ public sealed class CampaignScenarioTests
         var after = resumed.EconomySnapshot!.Power!;
         Assert.Equal(campaign.EconomySnapshot!.Power, after);
         Assert.Equal(saved, CampaignSave.Write(resumed, baseline));
+
+        var stock = resumed.MetricHistory[^1].Find(MetricId.GridStorage)!;
+        Assert.Equal(0.34, stock.Value);
+        Assert.Equal(stock.Value, stock.Contributors.Sum(source => source.Amount), 6);
+        Assert.Contains(stock.Contributors, source => source.Name == "Conversion loss" && source.Amount < 0);
 
         var depletedFuel = after with { OpeningFuel = 0, ImportedFuel = 0, FuelBurned = 0, FuelReservedForNextMonth = 0 };
         var supplied = PowerRules.V1.Dispatch(depletedFuel, 9, 3, 3, null, 0,

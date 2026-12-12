@@ -46,6 +46,10 @@ public partial class MetricPanel : ScrollContainer
             "Fuel imports and domestic extraction replenish the stock. Thermal generation draws down the available fuel."),
         (MetricId.RenewableGenerationShare, "Renewable electricity share", "Percent",
             "Wind, solar, hydro, and wind power released from storage as a share of electricity supplied domestically."),
+        (MetricId.GridStorage, "Grid battery charge", "Scenario units",
+            "Stored wind energy rises when the batteries charge. Conversion losses and power sent back to the grid lower the stored balance."),
+        (MetricId.GrainReserves, "Grain reserve stock", "Scenario units",
+            "Surplus purchases build up the food reserve. Releases and spoilage reduce the stock."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -150,9 +154,7 @@ public partial class MetricPanel : ScrollContainer
 
         int index = monthPicker.Selected;
         var (month, reading) = series[index];
-        bool percent = reading.Id is MetricId.Unemployment or MetricId.Inflation or MetricId.Approval
-            or MetricId.DomesticUtilityCoverage or MetricId.NonExtractionOutputGrowth or MetricId.AnnualDebtInterestRate
-            or MetricId.LoanToDepositRatio or MetricId.CoreInflation;
+        bool percent = metric.Unit.StartsWith("Percent", StringComparison.Ordinal);
         string changeUnit = percent ? " pp" : "";
         value.Text = percent ? $"{reading.Value:F2}%" : $"{reading.Value:N2}";
         change.Text = reading.PreviousValue is { } previous

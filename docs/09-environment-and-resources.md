@@ -151,6 +151,8 @@ The Green Transition reports how much food demand is served by farms, reserve re
 
 The Green Transition tracks a shared agricultural reservoir. Seasonal rainfall recharges it, surplus water spills when it reaches capacity, and farming draws water according to actual output. When available water is low, farm production falls and food imports can fill part of the shortfall. Water meter replacement reduces the water required per unit of agricultural output for the month. [Water balance values](../data/balance/agricultural-water-v1.json)
 
+The grid battery and grain stock charts in Why? trace opening balances, additions, losses, and releases for each settled month.
+
 The reservoir chart in Why? traces changes from the opening stock through each settled month. It attributes the stock to recharge, weather anomalies, spill, and farm withdrawals.
 
 Water meter replacement also lowers the water required per unit of farm output in future months. Installed savings wear down gradually, and repeat investment can add capacity up to the balance limit. The drought outlook accounts for those installed savings. [Water efficiency balance values](../data/balance/water-efficiency-v1.json)
