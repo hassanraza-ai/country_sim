@@ -311,7 +311,7 @@ public partial class Dashboard : Control
         Refresh(campaign.World);
         if (saveFiles.HasFiles)
         {
-            savePanel.Open(saveFiles);
+            savePanel.Open(saveFiles, atLaunch: true);
         }
         else
         {

@@ -1665,6 +1665,18 @@ func verify_autosaves(dashboard: Control, post_overview: String, pre_overview: S
     if not "Recovery available" in picker.get_item_text(0):
         fail("The save manager did not identify the truncated autosave and available recovery.")
         return false
+    var relaunched: Control = load("res://Dashboard.tscn").instantiate()
+    add_child(relaunched)
+    var recovery: Control = relaunched.get_node("%SavePanel")
+    var recover: Button = recovery.get_node("%LoadSelected")
+    if not recovery.visible or recover.disabled or recover.text != "Recover campaign":
+        fail("Opening the game did not offer recovery for the damaged checkpoint.")
+        return false
+    recover.pressed.emit()
+    if recovery.visible or relaunched.get_node("%Overview").text != pre_overview:
+        fail("Recovering from the launch screen did not restore the saved month.")
+        return false
+    relaunched.queue_free()
     (panel.get_node("%ExportSaveDiagnostics") as Button).pressed.emit()
     var diagnostics: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://save-diagnostics.json"))
     if not diagnostics is Dictionary or diagnostics.get("schemaVersion") != 1 or diagnostics.get("slots", []).size() != 6:
@@ -1738,6 +1750,9 @@ func load_handover(dashboard: Control, panel: Control, after_process_restart := 
         fail("Relaunching the dashboard did not offer the latest handover autosave.")
         return false
     var load: Button = panel.get_node("%LoadSelected")
+    if load.text != "Continue campaign" or (panel.get_node("%SaveSelected") as Button).visible:
+        fail("Relaunch did not offer a continue action with save writes disabled.")
+        return false
     if after_process_restart and use_android_taps:
         var position := load.get_global_transform_with_canvas() * (load.size / 2.0)
         if not await click_at(position, "recover-handover", func() -> bool: return not panel.visible):

@@ -9,17 +9,20 @@ public partial class SavePanel : ColorRect
     private const string SlotNamesSection = "slots";
     private CampaignSaveFiles files = null!;
     private OptionButton picker = null!;
+    private Label title = null!;
     private Label details = null!;
     private Label message = null!;
     private Button load = null!;
     private Button save = null!;
     private Button close = null!;
+    private Button newCampaign = null!;
     private Control renameRow = null!;
     private LineEdit slotName = null!;
     private ConfigFile slotNames = new();
     private SlotRead?[] previews = [];
     private string[] slotStates = [];
     private string[] descriptions = [];
+    private bool atLaunch;
 
     internal event Action<SaveLocation>? SaveRequested;
     internal event Action<SaveLocation>? LoadRequested;
@@ -28,11 +31,13 @@ public partial class SavePanel : ColorRect
     public override void _Ready()
     {
         picker = GetNode<OptionButton>("%SavePicker");
+        title = GetNode<Label>("%SavesTitle");
         details = GetNode<Label>("%SaveDetails");
         message = GetNode<Label>("%SavePanelStatus");
         load = GetNode<Button>("%LoadSelected");
         save = GetNode<Button>("%SaveSelected");
         close = GetNode<Button>("%CloseSaves");
+        newCampaign = GetNode<Button>("%CreateFromSaves");
         renameRow = GetNode<Control>("%RenameSlot");
         slotName = GetNode<LineEdit>("%SlotName");
         picker.ItemSelected += _ =>
@@ -43,26 +48,31 @@ public partial class SavePanel : ColorRect
         load.Pressed += () => LoadRequested?.Invoke(files.Locations[picker.Selected]);
         save.Pressed += () => SaveRequested?.Invoke(files.Locations[picker.Selected]);
         close.Pressed += Hide;
-        GetNode<Button>("%CreateFromSaves").Pressed += () => NewCampaignRequested?.Invoke();
+        newCampaign.Pressed += () => NewCampaignRequested?.Invoke();
         GetNode<Button>("%ExportSaveDiagnostics").Pressed += ExportDiagnostics;
         GetNode<Button>("%ApplySlotName").Pressed += RenameSlot;
         slotName.TextSubmitted += _ => RenameSlot();
     }
 
-    internal void Open(CampaignSaveFiles saveFiles)
+    internal void Open(CampaignSaveFiles saveFiles, bool atLaunch = false)
     {
         files = saveFiles;
+        this.atLaunch = atLaunch;
         slotNames = ReadSlotNames();
         Reload();
         int firstAvailable = Array.FindIndex(previews, item => item is not null);
         picker.Select(Math.Max(0, firstAvailable));
-        message.Text = "";
+        title.Text = atLaunch ? "Resume a campaign" : "Campaign saves";
+        message.Text = atLaunch && firstAvailable < 0
+            ? "No readable save was found. You can start a new campaign." : "";
         ShowSelection();
         Show();
-        if (load.Disabled)
-            picker.GrabFocus();
-        else
+        if (!load.Disabled)
             load.GrabFocus();
+        else if (atLaunch)
+            newCampaign.GrabFocus();
+        else
+            picker.GrabFocus();
     }
 
     internal void ReportStatus(string status, bool refresh)
@@ -170,9 +180,12 @@ public partial class SavePanel : ColorRect
         details.Text = descriptions[index];
         load.Disabled = previews[index] is null;
         var location = files.Locations[index];
-        save.Visible = location.CanWrite;
+        load.Text = atLaunch && previews[index] is { } resume
+            ? resume.RecoveredBackup || location.PreviousOnly ? "Recover campaign" : "Continue campaign"
+            : "Load selected";
+        save.Visible = !atLaunch && location.CanWrite;
         save.Text = previews[index] is not null ? "Replace this save" : "Save here";
-        renameRow.Visible = location.CanRename;
+        renameRow.Visible = !atLaunch && location.CanRename;
         slotName.Text = location.CanRename ? DisplayName(location) : "";
     }
 
