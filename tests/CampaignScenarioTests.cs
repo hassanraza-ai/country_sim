@@ -555,6 +555,7 @@ public sealed class CampaignScenarioTests
             Assert.Equal((double)grain.Closing, stock.Value);
             Assert.Equal(stock.Value, stock.Contributors.Sum(source => source.Amount), 6);
             Assert.Contains(stock.Contributors, source => source.Name == "Grain released" && source.Amount < 0);
+            Assert.Contains(resumed.World.Events!.Newspaper[^1].Entries, entry => entry.Headline == "Grain reserves release supplies");
             supplied = true;
             break;
         }
