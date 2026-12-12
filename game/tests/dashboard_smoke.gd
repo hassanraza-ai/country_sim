@@ -967,6 +967,43 @@ func verify_campaign_setup(dashboard: Control) -> bool:
             and "Farm withdrawals" in (metrics.get_node("%ContributorNames") as Label).text):
         fail("Reservoir history did not attribute the settled water stock.")
         return false
+    var renewable_metric := metric_picker.get_item_index(26)
+    if renewable_metric < 0:
+        fail("Renewable generation history was missing.")
+        return false
+    metric_picker.select(renewable_metric)
+    metric_picker.item_selected.emit(renewable_metric)
+    var generators := (metrics.get_node("%ContributorNames") as Label).text
+    if not ("Wind" in generators and "Solar" in generators and "Hydro" in generators):
+        fail("Renewable generation history did not show each source.")
+        return false
+
+    for month in range(3):
+        await resolve_turn(end_month)
+    var events: OptionButton = dashboard.get_node("%EventPicker")
+    var board_index := -1
+    for index in range(events.item_count):
+        if "Utility board tests its reserve plan" in events.get_item_text(index):
+            board_index = index
+            break
+    if board_index < 0:
+        fail("The utility reserve decision did not reach the inbox.")
+        return false
+    events.select(board_index)
+    (dashboard.get_node("%OpenEvent") as Button).pressed.emit()
+    var choices: OptionButton = dashboard.get_node("%EventChoice")
+    var impact: Label = dashboard.get_node("%EventImpact")
+    choices.select(choices.get_item_index(1))
+    choices.item_selected.emit(choices.selected)
+    if not "standby thermal capacity" in impact.text:
+        fail("The utility decision did not preview reserve capacity.")
+        return false
+    choices.select(choices.get_item_index(2))
+    choices.item_selected.emit(choices.selected)
+    if not "8% less utility demand" in impact.text:
+        fail("The utility decision did not preview conservation.")
+        return false
+    (dashboard.get_node("%CancelEvent") as Button).pressed.emit()
     (dashboard.get_node("%NewCampaign") as Button).pressed.emit()
     scenario.select(scenario.get_item_index(0))
     length.select(length.get_item_index(0))
