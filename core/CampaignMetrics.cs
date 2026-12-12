@@ -135,8 +135,8 @@ internal static class CampaignMetrics
             }
             else if (report is null && rulesVersion >= Campaign.PowerGenerationRulesVersion)
                 readings.Add(new(MetricId.PowerFuelStock, (double)PowerRules.V1.OpeningFuel, null, []));
-            if (transitionEconomy.Power is { } settledPower && current.Trade is { } trade)
-                AddUtilitySecurity(readings, transitionEconomy, trade, settledPower, previous);
+            if (transitionEconomy.Power is { } settledPower && current.Trade is { } utilityTrade)
+                AddUtilitySecurity(readings, transitionEconomy, utilityTrade, settledPower, previous);
             if (transitionEconomy.Power?.Storage is { } battery)
                 readings.Add(new(MetricId.GridStorage, (double)battery.Closing, (double)battery.Opening,
                     [new("Opening charge", (double)battery.Opening), new("Wind stored", (double)battery.Charged),
