@@ -45,7 +45,7 @@ public partial class MetricPanel : ScrollContainer
         (MetricId.PowerFuelStock, "Power plant fuel", "Scenario units",
             "Fuel imports and domestic extraction replenish the stock. Thermal generation draws down the available fuel."),
         (MetricId.RenewableGenerationShare, "Renewable electricity share", "Percent",
-            "Wind, solar, and hydro output as a share of domestic electricity generation."),
+            "Wind, solar, hydro, and wind power released from storage as a share of electricity supplied domestically."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];

@@ -107,6 +107,8 @@ internal static class CampaignMetrics
                     renewable = renewable.Add(new("Solar", power.SolarOutput));
                 if (power.HydroCapacity > 0)
                     renewable = renewable.Add(new("Hydro", power.HydroOutput));
+                if (power.Storage is { Discharged: > 0 } storage)
+                    renewable = renewable.Add(new("Stored wind", (double)storage.Discharged));
                 var prior = previous?.Economy?.Power;
                 readings.Add(new(MetricId.DomesticGeneration, power.TotalOutput, prior?.TotalOutput,
                     renewable.Add(new("Thermal", power.ThermalOutput)), ExplainsLevel: true));
@@ -191,7 +193,7 @@ internal static class CampaignMetrics
     }
 
     private static double RenewableShare(PowerGeneration power) =>
-        ShareOfGeneration(power.WindOutput + power.SolarOutput + power.HydroOutput, power);
+        ShareOfGeneration(power.WindOutput + power.SolarOutput + power.HydroOutput + (double)(power.Storage?.Discharged ?? 0), power);
 
     private static double ShareOfGeneration(double output, PowerGeneration power) =>
         power.TotalOutput > 0 ? output / power.TotalOutput * 100 : 0;

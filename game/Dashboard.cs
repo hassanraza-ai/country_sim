@@ -1039,6 +1039,8 @@ public partial class Dashboard : Control
             changes.Add($"{waterSavings:0%} less water per unit of agricultural output");
         if (campaign.PreviewFuelImportPriority(program.Id) is { } fuelPriority)
             changes.Add($"{fuelPriority:P0} of shared extraction import allowance reserved for power plant fuel");
+        if (campaign.PreviewStorageCharge(program.Id) is { } charge)
+            changes.Add($"Stores up to {charge:F2} units of this month's wind output");
         if (campaign.PreviewEmissionsStandard(program.Id) is { } emissionsLimit)
             changes.Add($"{emissionsLimit:F2} units maximum thermal emissions this month");
         if (program.ImportSupplyChange != 0)
@@ -1542,11 +1544,14 @@ public partial class Dashboard : Control
             ? $"\nSolar capacity funded by grants next month {power.SolarBonusNextMonth:F2} units." : "";
         string emissionsLimit = power.ThermalEmissionsLimit is { } limit
             ? $"\nThermal emissions standard limits emissions to {limit:F2} units this month." : "";
+        string storage = power.Storage is { } battery
+            ? $"\nGrid batteries {battery.Closing:F2} / {battery.Capacity:F2} units · Charged {battery.Charged:F2} · Loss {battery.Loss:F2} · Supplied {battery.Discharged:F2}"
+            : "";
         return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
             $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar}{hydro}\n" +
             $"Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
-            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}{solarInvestment}{emissionsLimit}";
+            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}{solarInvestment}{emissionsLimit}{storage}";
     }
 
     private static string DescribeEmissions(EmissionsReport emissions) =>
