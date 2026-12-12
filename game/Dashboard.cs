@@ -685,7 +685,7 @@ public partial class Dashboard : Control
                 {sectorOutput}
                 """;
             if (economy.Power is { } power)
-                economyDetails.Text += "\n\n" + DescribePower(power);
+                economyDetails.Text += "\n\n" + DescribePower(power, economy, systems.Trade);
             if (economy.Emissions is { } emissions)
                 economyDetails.Text += "\n\n" + DescribeEmissions(emissions);
             if (economy.Air is { } air)
@@ -924,7 +924,7 @@ public partial class Dashboard : Control
                 $"Exports {trade.Exports:F2} · Imports {trade.Imports:F2} · Duties {trade.TariffRevenue:F2}\n" +
                 $"Unmet domestic demand {trade.UnmetDomesticDemand:F2} units\n\n" + string.Join("\n", supply);
             if (forecast.Economy.Power is { } power)
-                tradePreview.Text += "\n\n" + DescribePower(power);
+                tradePreview.Text += "\n\n" + DescribePower(power, forecast.Economy, trade);
             if (forecast.Economy.Emissions is { } emissions)
                 tradePreview.Text += "\n\n" + DescribeEmissions(emissions);
             if (forecast.Economy.Air is { } air)
@@ -1054,7 +1054,10 @@ public partial class Dashboard : Control
             changes.Add($"{emissionsLimit:F2} units maximum thermal emissions this month");
         if (program.ImportSupplyChange != 0)
             changes.Add($"{program.ImportSupplyChange:+0.0%;-0.0%} import availability");
-        programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}";
+        string gridEffect = investment > 0 && program.SectorId == "UTL"
+            ? "\nWind, water, and fuel availability still affect generation. Use Preview trade to check how much demand the grid can serve."
+            : "";
+        programDetails.Text = $"{program.Description}\n{string.Join(" · ", changes)}{gridEffect}";
     }
 
     private void RefreshProgramSchedule(bool preserveSelection = false)
@@ -1537,8 +1540,15 @@ public partial class Dashboard : Control
         return $"{sector.Name}  Imports {demandShare:P0} of demand · Unmet {unmet:F2} units{concentration}";
     }
 
-    private static string DescribePower(PowerGeneration power)
+    private static string DescribePower(PowerGeneration power, EconomySnapshot economy, TradeSnapshot? trade)
     {
+        string electricity = "";
+        if (trade is not null)
+        {
+            var supply = UtilitySupply.Account(economy, trade);
+            electricity = $"\nElectricity demand {supply.Demand:F2} · Domestic {supply.Domestic:F2} · Imported {supply.Imports:F2} · Unmet {supply.Unmet:F2}";
+        }
+        double unusedGridCapacity = Math.Max(0, power.GridCapacity - power.TotalOutput);
         string shortage = power.FuelLimited ? "\nFuel shortage limited thermal generation." : "";
         string solar = power.SolarCapacity > 0 ? $" · Solar {power.SolarOutput:F2} / {power.SolarCapacity:F2}" : "";
         string hydro = power.HydroCapacity > 0 ? $" · Hydro {power.HydroOutput:F2} / {power.HydroCapacity:F2}" : "";
@@ -1556,7 +1566,7 @@ public partial class Dashboard : Control
         string storage = power.Storage is { } battery
             ? $"\nGrid batteries {battery.Closing:F2} / {battery.Capacity:F2} units · Charged {battery.Charged:F2} · Loss {battery.Loss:F2} · Supplied {battery.Discharged:F2}"
             : "";
-        return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
+        return $"Power generation · Grid capacity {power.GridCapacity:F2} units · Unused grid capacity {unusedGridCapacity:F2}{electricity}\n" +
             $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar}{hydro}\n" +
             $"Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +

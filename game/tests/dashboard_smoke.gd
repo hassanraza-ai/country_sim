@@ -946,8 +946,14 @@ func verify_campaign_setup(dashboard: Control) -> bool:
         return false
     programs.select(grid_crews)
     programs.item_selected.emit(grid_crews)
-    if not "+4.5% restored capacity from next month" in program_details.text:
-        fail("The grid crews program did not show the following month's capacity gain.")
+    if not ("+4.5% restored capacity from next month" in program_details.text
+            and "+0.60 pp demand growth" in program_details.text and "Preview trade" in program_details.text):
+        fail("The grid crews program did not explain the capacity gain and higher demand.")
+        return false
+    (dashboard.get_node("%PreviewTrade") as Button).pressed.emit()
+    if not ("Unused grid capacity" in grid_forecast.text and "Electricity demand" in grid_forecast.text
+            and "Domestic" in grid_forecast.text and "Imported" in grid_forecast.text and "Unmet" in grid_forecast.text):
+        fail("The grid crews forecast did not show electricity supply and unused capacity.")
         return false
     programs.select(irrigation)
     programs.item_selected.emit(irrigation)
@@ -995,6 +1001,9 @@ func verify_campaign_setup(dashboard: Control) -> bool:
     if not ("Power generation" in economy.text and "Wind" in economy.text and "Solar" in economy.text and "Hydro" in economy.text and "Fuel on hand" in economy.text
             and "Modeled emissions" in economy.text and "Agricultural water" in economy.text and "Air pollution" in economy.text):
         fail("The Green Transition did not show generation, fuel, emissions, water, and air pollution.")
+        return false
+    if not ("Electricity demand" in economy.text and "Unused grid capacity" in economy.text):
+        fail("The settled economy report did not show the electricity balance.")
         return false
     if not ("Food supply" in economy.text and "Food price index" in economy.text
             and "What wages buy" in economy.text and "Cultivable land" in economy.text):
