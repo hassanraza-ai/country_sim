@@ -2,7 +2,7 @@
 
 Use this checklist to work through the draft plan in dependency order. Each ID identifies a runnable piece of work or an acceptance check. Mark an item complete when its stated result is verified and link the commit, test run, measurement, or decision. A closed prototype item covers the scope stated on that line. Later production work has separate items.
 
-**Current validation** The 45-minute offline emulator run passed. All four layouts passed touch, replay, and restart recovery in the latest measured matrix. The run exceeded the 500 ms turn target under software rendering. V01, S18, and S19 still need physical hardware, and S18 needs external playtester feedback. [Emulator matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48720469941) · [Offline session](https://github.com/hassanraza-ai/country_sim/actions/runs/48545474128)
+**Current validation** The 45-minute offline emulator run passed. All four layouts passed touch, replay, and restart recovery in the latest measured matrix. The slowest turns ranged from 957 to 1,919 ms under software rendering, above the 500 ms target. V01, S18, and S19 still need physical hardware, and S18 needs external playtester feedback. [Emulator matrix](https://github.com/hassanraza-ai/country_sim/actions/runs/48933521545/artifacts/16599162865) · [Offline session](https://github.com/hassanraza-ai/country_sim/actions/runs/48545474128)
 
 ## A. Alignment and project setup
 

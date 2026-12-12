@@ -42,6 +42,15 @@ The worker starts when the player ends the month. The dashboard publishes the se
 
 Build `67f2734` matched the Linux replay digest on the standard API 35 emulator. The slowest of 21 measured turns took 163.02 ms, and the completed save was 6,443 bytes. The compact ARM64 signing job also passed. [Android verification](https://github.com/hassanraza-ai/country_sim/actions/runs/48933620178)
 
+The four-profile run at `1dade42` passed touch, replay, and process restart on every layout. The software-rendered emulator exceeded the 500 ms target on all four. Dashboard publication took less than 3 ms during each slowest turn. Scene scheduling and other overhead accounted for most of the elapsed time on three layouts. The tall phone spent most of its slowest turn in checkpoints and other worker overhead. Maven Central rate-limited the separate signing job in this run. [Matrix results](https://github.com/hassanraza-ai/country_sim/actions/runs/48933521545/artifacts/16599162865)
+
+| Profile | Slowest turn (ms) | Simulation (ms) | Checkpoints and other worker time (ms) | Dashboard publication (ms) | Scene scheduling and other time (ms) |
+|---|---:|---:|---:|---:|---:|
+| Small phone | 956.91 | 0.15 | 59.87 | 2.57 | 894.31 |
+| Standard phone | 1,292.65 | 0.17 | 140.87 | 1.73 | 1,149.88 |
+| Tall phone | 1,072.97 | 0.16 | 792.53 | 1.78 | 278.50 |
+| Tablet | 1,919.24 | 0.25 | 89.94 | 1.62 | 1,827.43 |
+
 Build `3124ba0` completed all four layouts, matched the Linux save digest, and restored the confirmed government after each restart. All four layouts missed the 500 ms turn target. The slowest turns ranged from 1,067.76 ms to 2,299.10 ms. The highest reported simulation time across the four profiles was 105.07 ms. [Matrix results](https://github.com/hassanraza-ai/country_sim/actions/runs/48757181593/artifacts/16510025945)
 
 Build `6fa03b7` also matched the Linux save and recovered the handover on every layout. Its four slowest turns ranged from 1,199.90 ms to 1,569.15 ms, with simulation at or below 57.89 ms across the profiles. Every layout exceeded the 500 ms turn target. [Matrix results](https://github.com/hassanraza-ai/country_sim/actions/runs/48772016142/artifacts/16517726134)
