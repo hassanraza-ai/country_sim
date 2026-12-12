@@ -1630,6 +1630,20 @@ func verify_tutorial_locales(tutorial: Control, open_tutorial: Button) -> bool:
         fail("The Spanish tutorial did not fit or explain the formatted tax choice.")
         return false
     close.pressed.emit()
+
+    TranslationServer.set_locale("pt_BR")
+    open_tutorial.pressed.emit()
+    await get_tree().process_frame
+    await get_tree().process_frame
+    choice.select(choice.get_item_index(0))
+    choice.item_selected.emit(choice.selected)
+    relief = choice.get_item_text(choice.get_item_index(0))
+    if not (title.text == "1 de 3 · Definir o imposto de renda" and next.text == "Manter esta alíquota"
+            and relief.begins_with("Redução de imposto · ") and "16" in relief and "{0}" not in relief
+            and "estimula a demanda" in explanation.text and verify_overlay_layout(tutorial, "%TutorialContinue")):
+        fail("The Brazilian Portuguese tutorial did not fit or explain the formatted tax choice.")
+        return false
+    close.pressed.emit()
     TranslationServer.set_locale(original_locale)
 
     TranslationServer.pseudolocalization_enabled = true

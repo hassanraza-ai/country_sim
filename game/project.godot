@@ -17,7 +17,7 @@ window/handheld/orientation=1
 project/assembly_name="Sovereign.Game"
 
 [internationalization]
-locale/translations=PackedStringArray("res://locale/tutorial.en.po", "res://locale/tutorial.es.po", "res://locale/tutorial.fr.po")
+locale/translations=PackedStringArray("res://locale/tutorial.en.po", "res://locale/tutorial.es.po", "res://locale/tutorial.fr.po", "res://locale/tutorial.pt_BR.po")
 pseudolocalization/expansion_ratio=0.3
 
 [rendering]
