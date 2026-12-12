@@ -1169,6 +1169,7 @@ public partial class Dashboard : Control
         var world = campaign.World;
         var item = world.Events!.Inbox.Single(queued => queued.InstanceId == eventPicker.GetSelectedId());
         var option = campaign.GetEventDefinition(item.DefinitionId).Options.Single(choice => choice.Id == optionId);
+        var utilityResponse = campaign.PreviewUtilityResponse(item.DefinitionId, optionId);
         int monthsRemaining = world.Calendar.DurationMonths - world.Calendar.MonthsResolved;
         var details = option.Effects.Where(effect => effect.DelayMonths < monthsRemaining)
             .GroupBy(effect => effect.DelayMonths).OrderBy(group => group.Key).Select(group =>
@@ -1181,6 +1182,10 @@ public partial class Dashboard : Control
                     changes.Add($"{spending:F2} spending");
                 if (demand != 0)
                     changes.Add($"{PercentagePoints(demand)} demand growth");
+                if (group.Key == 0 && utilityResponse is { StandbyCapacity: > 0 } rent)
+                    changes.Add($"{rent.StandbyCapacity:F2} units of standby thermal capacity");
+                if (group.Key == 0 && utilityResponse is { DemandReduction: > 0 } conserve)
+                    changes.Add($"{conserve.DemandReduction:P0} less utility demand");
                 if (group.Any(effect => effect.FollowUpEventId != 0) && group.Key < monthsRemaining - 1)
                     changes.Add("follow-up briefing");
                 return changes.Count == 0 ? null : $"{timing} · {string.Join(" · ", changes)}";

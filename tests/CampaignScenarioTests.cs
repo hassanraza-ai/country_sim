@@ -520,6 +520,8 @@ public sealed class CampaignScenarioTests
         var board = Assert.Single(campaign.World.Events!.Inbox, item => item.DefinitionId == 6);
         var rent = baseline with { Event = new EventResponse(board.InstanceId, 1) };
         var conserve = baseline with { Event = new EventResponse(board.InstanceId, 2) };
+        Assert.Equal(0.65, campaign.PreviewUtilityResponse(6, 1)!.StandbyCapacity);
+        Assert.Null(campaign.PreviewUtilityResponse(29, 2));
 
         var routine = campaign.ForecastTrade(baseline).Economy;
         var rented = campaign.ForecastTrade(rent).Economy;

@@ -319,6 +319,12 @@ public sealed class Campaign
         return policyId == priority.ProgramId ? priority.ImportReserveShare : null;
     }
 
+    private UtilityResponseRules? UtilityResponseModel =>
+        RulesVersion >= UtilityResponseRulesVersion && UsesIndustrialInputs ? UtilityResponseRules.V1 : null;
+
+    public UtilityResponse? PreviewUtilityResponse(int eventId, int optionId) =>
+        UtilityResponseModel?.Find((eventId, optionId));
+
     public double PreviewCapacityInvestment(PolicyDefinition program)
     {
         if (InvestmentModel is not { } rules)
@@ -831,9 +837,7 @@ public sealed class Campaign
         if (powerRules is not null && PreviewFuelImportPriority(program?.Id ?? 0) is { } fuelShare)
             powerRules = powerRules with { FuelImportReserveShare = fuelShare };
 
-        var utilityResponse = RulesVersion >= UtilityResponseRulesVersion && powerRules is not null
-            ? UtilityResponseRules.V1.Find(eventTurn?.SelectedChoice)
-            : null;
+        var utilityResponse = UtilityResponseModel?.Find(eventTurn?.SelectedChoice);
         if (powerRules is not null && utilityResponse is { StandbyCapacity: > 0 })
             powerRules = powerRules with { ThermalCapacity = powerRules.ThermalCapacity + utilityResponse.StandbyCapacity };
 
