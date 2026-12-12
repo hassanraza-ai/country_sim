@@ -6,13 +6,15 @@ public sealed record PowerGeneration(
     double WindOutput, double ThermalOutput, double GridCapacity, double WindCapacity, double ThermalCapacity,
     decimal OpeningFuel, decimal ImportedFuel, decimal FuelBurned, decimal FuelReservedForNextMonth, bool FuelLimited,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double SolarOutput = 0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double SolarCapacity = 0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double SolarCapacity = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double HydroOutput = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double HydroCapacity = 0)
 {
     [JsonIgnore]
     public decimal ClosingFuel => OpeningFuel + ImportedFuel - FuelBurned + FuelReservedForNextMonth;
 
     [JsonIgnore]
-    public double TotalOutput => Math.Round(WindOutput + SolarOutput + ThermalOutput, 6);
+    public double TotalOutput => Math.Round(WindOutput + SolarOutput + HydroOutput + ThermalOutput, 6);
 }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -23,19 +25,22 @@ internal sealed record PowerRules(
     public static PowerRules V1 { get; } = Load();
 
     public PowerGeneration Dispatch(PowerGeneration? previous, int month, double planned, double gridCapacity,
-        TradeMonth? trade, decimal importShare, SolarRules? solarRules = null)
+        TradeMonth? trade, decimal importShare, SolarRules? solarRules = null, decimal availableHydro = 0)
     {
         decimal windCapacity = Floor((decimal)WindCapacity * (decimal)WindAvailability[month - 1]);
         decimal wind = Floor(Math.Min(windCapacity, (decimal)planned));
         decimal solarCapacity = solarRules is null ? 0 : Floor(solarRules.Capacity * solarRules.MonthlyAvailability[month - 1]);
         decimal solar = Floor(Math.Min(solarCapacity, (decimal)planned - wind));
-        decimal thermalTarget = Floor(Math.Min((decimal)ThermalCapacity, (decimal)planned - wind - solar));
+        decimal hydroCapacity = Floor(availableHydro);
+        decimal hydro = Floor(Math.Min(hydroCapacity, (decimal)planned - wind - solar));
+        decimal thermalTarget = Floor(Math.Min((decimal)ThermalCapacity, (decimal)planned - wind - solar - hydro));
         decimal opening = previous?.ClosingFuel ?? OpeningFuel;
         decimal imported = trade?.ImportIndustrialStock(GreenTransitionRules.Extraction,
             thermalTarget * FuelPerThermalUnit - opening, importShare, forFuel: true) ?? 0;
         decimal thermal = Floor(Math.Min(thermalTarget, (opening + imported) / FuelPerThermalUnit));
         return new((double)wind, (double)thermal, gridCapacity, (double)windCapacity, ThermalCapacity,
-            opening, imported, thermal * FuelPerThermalUnit, 0, thermal < thermalTarget, (double)solar, (double)solarCapacity);
+            opening, imported, thermal * FuelPerThermalUnit, 0, thermal < thermalTarget,
+            (double)solar, (double)solarCapacity, (double)hydro, (double)hydroCapacity);
     }
 
     public decimal ReserveFuel(double extraction, decimal otherReservations) =>
@@ -68,6 +73,23 @@ internal sealed record SolarRules(int Version, decimal Capacity, decimal[] Month
         if (rules.Version != 1 || rules.Capacity <= 0 || rules.MonthlyAvailability is not { Length: 12 } ||
             rules.MonthlyAvailability.Any(share => share is <= 0 or > 1))
             throw new InvalidDataException("The solar generation balance values are invalid.");
+        return rules;
+    }
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+internal sealed record HydroRules(int Version, decimal Capacity, decimal OutputPerRecharge)
+{
+    public static HydroRules V1 { get; } = Load();
+
+    public decimal AvailableCapacity(AgriculturalWater? water) =>
+        Math.Min(Capacity, (water?.Recharge ?? 0) * OutputPerRecharge);
+
+    private static HydroRules Load()
+    {
+        var rules = ScenarioData.Load("Sovereign.Hydro.V1.json", ScenarioJsonContext.Default.HydroRules);
+        if (rules.Version != 1 || rules.Capacity <= 0 || rules.OutputPerRecharge <= 0)
+            throw new InvalidDataException("The hydro generation balance values are invalid.");
         return rules;
     }
 }

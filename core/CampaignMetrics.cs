@@ -104,6 +104,8 @@ internal static class CampaignMetrics
                 ImmutableArray<MetricContributor> generators = [new("Wind", power.WindOutput), new("Thermal", power.ThermalOutput)];
                 if (power.SolarCapacity > 0)
                     generators = generators.Insert(1, new("Solar", power.SolarOutput));
+                if (power.HydroCapacity > 0)
+                    generators = generators.Insert(generators.Length - 1, new("Hydro", power.HydroOutput));
                 readings.Add(new(MetricId.DomesticGeneration, power.TotalOutput, previous?.Economy?.Power?.TotalOutput,
                     generators, ExplainsLevel: true));
                 readings.Add(new(MetricId.PowerFuelStock, (double)power.ClosingFuel, (double)power.OpeningFuel,

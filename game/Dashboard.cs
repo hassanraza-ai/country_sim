@@ -1514,8 +1514,10 @@ public partial class Dashboard : Control
     {
         string shortage = power.FuelLimited ? "\nFuel shortage limited thermal generation." : "";
         string solar = power.SolarCapacity > 0 ? $" · Solar {power.SolarOutput:F2} / {power.SolarCapacity:F2}" : "";
+        string hydro = power.HydroCapacity > 0 ? $" · Hydro {power.HydroOutput:F2} / {power.HydroCapacity:F2}" : "";
         return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
-            $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar} · Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
+            $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar}{hydro}\n" +
+            $"Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
             $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}";
     }

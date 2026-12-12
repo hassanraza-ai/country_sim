@@ -79,7 +79,7 @@ internal static class Economy
         ImmutableArray<MinisterialTaskResult> ministerialTasks, IndustrialInputs? industrialInputs = null, WageRules? wageRules = null,
         CapacityInvestment? investment = null, LaborRules? laborRules = null, decimal industrialImportShare = 0,
         SkillRules? skillRules = null, ResourceRules? resources = null, PowerRules? powerRules = null, int month = 1,
-        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null, CultivableLandRules? landRules = null, decimal rechargeMultiplier = 1, WaterEfficiencyRules? waterEfficiency = null, SolarRules? solarRules = null)
+        AgriculturalWaterRules? waterRules = null, AirPollutionRules? airRules = null, CultivableLandRules? landRules = null, decimal rechargeMultiplier = 1, WaterEfficiencyRules? waterEfficiency = null, SolarRules? solarRules = null, HydroRules? hydroRules = null)
     {
         // Apply capacity limits first, then ration scarce labor across industries by their hiring needs.
         var demand = new double[definition.Sectors.Length];
@@ -156,7 +156,8 @@ internal static class Economy
             int utility = Array.FindIndex(definition.Sectors, sector => sector.Id == GreenTransitionRules.Utilities);
             int extraction = Array.FindIndex(definition.Sectors, sector => sector.Id == GreenTransitionRules.Extraction);
             fuelReserved = powerRules.ReserveFuel((double)industrial[extraction].Output, industrial[extraction].Inventory.Added);
-            power = powerRules.Dispatch(previous.Power, month, (double)industrial[utility].Output, capacity[utility], trade, industrialImportShare, solarRules)
+            power = powerRules.Dispatch(previous.Power, month, (double)industrial[utility].Output, capacity[utility], trade,
+                industrialImportShare, solarRules, hydroRules?.AvailableCapacity(water) ?? 0)
                 with { FuelReservedForNextMonth = fuelReserved };
         }
         var sectors = new SectorSnapshot[demand.Length];

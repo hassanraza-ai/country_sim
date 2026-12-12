@@ -511,10 +511,40 @@ public sealed class CampaignScenarioTests
     }
 
     [Fact]
-    public void GreenTransitionSolarDisplacesThermalPowerAndSurvivesReplay()
+    public void GreenTransitionHydropowerFollowsRainfallAndSurvivesReplay()
     {
         var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
         var campaign = new Campaign(2025, options);
+        var legacy = new Campaign(2025, Campaign.SolarGenerationRulesVersion, options: options);
+        var baseline = new CampaignDecision(TaxPolicy.Baseline);
+        var january = campaign.ForecastTrade(baseline).Economy.Power!;
+        Assert.Equal(0.32, january.HydroCapacity);
+        Assert.Equal(january.HydroCapacity, january.HydroOutput);
+        Assert.True(january.FuelBurned < legacy.ForecastTrade(baseline).Economy.Power!.FuelBurned);
+
+        for (int month = 1; month <= 7; month++)
+        {
+            campaign.EndMonth(baseline);
+            legacy.EndMonth(baseline);
+        }
+
+        var dry = campaign.EconomySnapshot!;
+        Assert.Equal(0.07488, dry.Power!.HydroCapacity);
+        Assert.Equal(dry.Power.HydroCapacity, dry.Power.HydroOutput);
+        Assert.Equal(0, legacy.EconomySnapshot!.Power!.HydroCapacity);
+        var saved = CampaignSave.Write(campaign, baseline);
+        var resumed = CampaignSave.Read(saved);
+        Assert.Equal(dry.Power, resumed.Campaign.EconomySnapshot!.Power);
+        Assert.Equal(saved, CampaignSave.Write(resumed.Campaign, baseline));
+        var generation = resumed.Campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
+        Assert.Contains(generation.Contributors, source => source.Name == "Hydro" && source.Amount == dry.Power.HydroOutput);
+    }
+
+    [Fact]
+    public void GreenTransitionSolarDisplacesThermalPowerAndSurvivesReplay()
+    {
+        var options = new CampaignOptions(Scenario: CampaignScenario.GreenTransition);
+        var campaign = new Campaign(2025, Campaign.SolarGenerationRulesVersion, options: options);
         var legacy = new Campaign(2025, Campaign.EnvironmentalNewsRulesVersion, options: options);
         var baseline = new CampaignDecision(TaxPolicy.Baseline);
 
@@ -559,8 +589,9 @@ public sealed class CampaignScenarioTests
             var power = current.Economy!.Power!;
             var utilities = current.Economy.Sectors.Single(sector => sector.Id == "UTL");
             var extraction = current.Economy.Sectors.Single(sector => sector.Id == "EXT");
-            Assert.Equal(power.WindOutput + power.SolarOutput + power.ThermalOutput, utilities.Output, 6);
+            Assert.Equal(power.WindOutput + power.SolarOutput + power.HydroOutput + power.ThermalOutput, utilities.Output, 6);
             Assert.InRange(power.SolarOutput, 0, power.SolarCapacity);
+            Assert.InRange(power.HydroOutput, 0, power.HydroCapacity);
             Assert.InRange(utilities.Output, 0, power.GridCapacity);
             var generation = campaign.MetricHistory[^1].Find(MetricId.DomesticGeneration)!;
             var stock = campaign.MetricHistory[^1].Find(MetricId.PowerFuelStock)!;
