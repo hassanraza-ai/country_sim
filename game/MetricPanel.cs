@@ -44,6 +44,8 @@ public partial class MetricPanel : ScrollContainer
             "Electricity supplied by wind, solar, hydro, and fuel-fired plants within available grid capacity."),
         (MetricId.PowerFuelStock, "Power plant fuel", "Scenario units",
             "Fuel imports and domestic extraction replenish the stock. Thermal generation draws down the available fuel."),
+        (MetricId.RenewableGenerationShare, "Renewable electricity share", "Percent",
+            "Wind, solar, and hydro output as a share of domestic electricity generation."),
     ];
 
     private ImmutableArray<MetricMonth> history = [];
@@ -94,6 +96,7 @@ public partial class MetricPanel : ScrollContainer
             };
             var availability = metric.Id is MetricId.PrimaryBalance or MetricId.AnnualDebtInterestRate or MetricId.CoreInflation
                 or MetricId.MonthlyEmissions or MetricId.AirPollution or MetricId.DomesticFoodCoverage or MetricId.DomesticGeneration
+                or MetricId.RenewableGenerationShare
                 ? history[^1] : history[0];
             if (availability.Find(requiredBaseline) is not null)
                 metricPicker.AddItem(metric.Name, (int)metric.Id);

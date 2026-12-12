@@ -1,0 +1,16 @@
+{
+    "version": 1,
+    "capacityPerProject": 0.3,
+    "maximumBonus": 0.9,
+    "program": {
+        "id": 41,
+        "title": "Solar installation grants",
+        "category": 0,
+        "description": "Fund rooftop installations that supply the Lydoran grid from next month.",
+        "sectorId": "UTL",
+        "spending": 0.78,
+        "demandGrowth": 0,
+        "capacityChange": 0,
+        "importSupplyChange": 0
+    }
+}

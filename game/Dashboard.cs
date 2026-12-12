@@ -1018,6 +1018,8 @@ public partial class Dashboard : Control
 
         string sector = campaign.EconomySnapshot!.Sectors.Single(item => item.Id == program.SectorId).Name;
         var changes = new List<string> { $"{program.Spending:F2} spending · {sector}" };
+        if (campaign.PreviewSolarInvestment(program.Id) is { } solar)
+            changes.Add(solar > 0 ? $"{solar:F2} additional installed solar capacity from next month" : "Planned solar capacity is fully installed");
         if (campaign.PreviewGovernance(new CampaignDecision(TaxPolicy.Baseline, PolicyId: program.Id)) is { } governance)
             changes.Add($"{governance.Program.PoliticalCapital} political capital · {governance.Program.AdministrativeCapacity} administrative capacity");
         if (program.DemandGrowth != 0)
@@ -1185,7 +1187,7 @@ public partial class Dashboard : Control
                 if (group.Key == 0 && utilityResponse is { StandbyCapacity: > 0 } rent)
                     changes.Add($"{rent.StandbyCapacity:F2} units of standby thermal capacity");
                 if (group.Key == 0 && utilityResponse is { DemandReduction: > 0 } conserve)
-                    changes.Add($"{conserve.DemandReduction:P0} less utility demand");
+                    changes.Add($"{conserve.DemandReduction:0%} less utility demand");
                 if (group.Any(effect => effect.FollowUpEventId != 0) && group.Key < monthsRemaining - 1)
                     changes.Add("follow-up briefing");
                 return changes.Count == 0 ? null : $"{timing} · {string.Join(" · ", changes)}";
@@ -1532,11 +1534,13 @@ public partial class Dashboard : Control
             { DemandReduction: > 0 } action => $"\nVoluntary conservation reduced utility demand by {action.DemandReduction:P0}.",
             _ => "",
         };
+        string solarInvestment = power.SolarBonusNextMonth > 0
+            ? $"\nSolar capacity funded by grants next month {power.SolarBonusNextMonth:F2} units." : "";
         return $"Power generation · Grid capacity {power.GridCapacity:F2} units\n" +
             $"Wind {power.WindOutput:F2} / {power.WindCapacity:F2}{solar}{hydro}\n" +
             $"Thermal {power.ThermalOutput:F2} / {power.ThermalCapacity:F2}\n" +
             $"Fuel on hand {power.ClosingFuel:F2} · Imported {power.ImportedFuel:F2} · Burned {power.FuelBurned:F2}" +
-            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}";
+            $" · Reserved from extraction {power.FuelReservedForNextMonth:F2}{shortage}{wind}{response}{solarInvestment}";
     }
 
     private static string DescribeAirPollution(AirPollution air) =>

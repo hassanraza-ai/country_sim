@@ -153,7 +153,8 @@ public sealed class Campaign
     internal const byte HydroGenerationRulesVersion = 49;
     internal const byte WindLullRulesVersion = 50;
     internal const byte UtilityResponseRulesVersion = 51;
-    internal const byte CurrentRulesVersion = UtilityResponseRulesVersion;
+    internal const byte SolarInvestmentRulesVersion = 52;
+    internal const byte CurrentRulesVersion = SolarInvestmentRulesVersion;
 
     private readonly Scenario scenario;
     private readonly int durationMonths;
@@ -196,6 +197,9 @@ public sealed class Campaign
         balanceRules = BalanceRules.V1;
         foreignPolicies = rulesVersion >= ForeignPriorityRulesVersion ? AiPolicyCatalog.V1 : null;
         content = rulesVersion >= SliceContentRulesVersion ? SliceContent.V1 : null;
+        Policies = content?.Policies ?? [];
+        if (SolarInvestmentModel is { } solarInvestment)
+            Policies = Policies.Add(solarInvestment.Program);
         Briefings = rulesVersion >= BriefingRulesVersion ? HarborBriefings.V1 : null;
         eventCatalog = Briefings is { } pack && content is not null
             ? new CampaignEvents([.. content.Events.Definitions, .. pack.Crises.Select(item => item.Event)], scenario.DurationMonths, pack)
@@ -325,6 +329,17 @@ public sealed class Campaign
     public UtilityResponse? PreviewUtilityResponse(int eventId, int optionId) =>
         UtilityResponseModel?.Find((eventId, optionId));
 
+    private SolarInvestmentRules? SolarInvestmentModel =>
+        RulesVersion >= SolarInvestmentRulesVersion && UsesIndustrialInputs ? SolarInvestmentRules.V1 : null;
+
+    public decimal? PreviewSolarInvestment(int programId)
+    {
+        if (SolarInvestmentModel is not { } model || model.Program.Id != programId)
+            return null;
+        decimal installed = EconomySnapshot?.Power?.SolarBonusNextMonth ?? 0;
+        return model.NextBonus(installed, programId) - installed;
+    }
+
     public double PreviewCapacityInvestment(PolicyDefinition program)
     {
         if (InvestmentModel is not { } rules)
@@ -422,7 +437,7 @@ public sealed class Campaign
             yield return date;
     }
 
-    public ImmutableArray<PolicyDefinition> Policies => content?.Policies ?? [];
+    public ImmutableArray<PolicyDefinition> Policies { get; }
     public ImmutableArray<MinisterDefinition> Ministers => cabinetRules?.Ministers ?? [];
     public ImmutableArray<MinisterialTaskDefinition> MinisterialTasks => cabinetRules?.Tasks ?? [];
     public bool SupportsProgramSchedule => RulesVersion >= ProgramScheduleRulesVersion;
@@ -841,6 +856,12 @@ public sealed class Campaign
         if (powerRules is not null && utilityResponse is { StandbyCapacity: > 0 })
             powerRules = powerRules with { ThermalCapacity = powerRules.ThermalCapacity + utilityResponse.StandbyCapacity };
 
+        var solarRules = RulesVersion >= SolarGenerationRulesVersion && UsesIndustrialInputs ? SolarRules.V1 : null;
+        decimal openingSolarBonus = systems.Economy?.Power?.SolarBonusNextMonth ?? 0;
+        if (solarRules is not null && openingSolarBonus > 0)
+            solarRules = solarRules with { Capacity = solarRules.Capacity + openingSolarBonus };
+        decimal nextSolarBonus = SolarInvestmentModel?.NextBonus(openingSolarBonus, program?.Id ?? 0) ?? 0;
+
         EconomySnapshot? economy = systems.Economy is { } previous
             ? Economy.Resolve(scenario.Economy, previous, growthRate, tradeMonth, program,
                 GetSeasonalAdjustments(calendar.Month), previousSeason, tasks, UsesIndustrialInputs ? IndustrialInputs.V1 : null,
@@ -851,8 +872,7 @@ public sealed class Campaign
                 RulesVersion >= AirPollutionRulesVersion && UsesIndustrialInputs ? AirPollutionRules.V1 : null,
                 RulesVersion >= CultivableLandRulesVersion && UsesIndustrialInputs ? CultivableLandRules.V1 : null,
                 DrySpellModel?.RechargeMultiplier(calendar.Month.Month) ?? 1, WaterEfficiencyModel,
-                RulesVersion >= SolarGenerationRulesVersion && UsesIndustrialInputs ? SolarRules.V1 : null,
-                HydroModel, WindLullModel?.ShareFor(calendar.Month.Month), utilityResponse)
+                solarRules, HydroModel, WindLullModel?.ShareFor(calendar.Month.Month), utilityResponse, nextSolarBonus)
             : null;
         if (RulesVersion >= EmissionsRulesVersion && economy?.Power is not null)
             economy = economy with { Emissions = EmissionsRules.V1.Account(economy) };

@@ -89,3 +89,5 @@ Version 49 records available hydro capacity and dispatched hydro output. Replay 
 Version 50 records the wind availability share during the late-season lull. Replay checks the capacity loss, the resulting fuel and output conditions, and the end of the shock. Earlier versions continue with normal seasonal wind.
 
 Version 51 records the effect of utility reserve responses in the power report. Replay uses the accepted event choice to check temporary thermal capacity and utility demand. Demand savings end when the agreement expires.
+
+Version 52 records solar capacity funded through the Solar installation grants program. Replay checks the grants spending, cumulative capacity, and following month’s dispatch against the saved decisions. Earlier versions retain their original program catalog.

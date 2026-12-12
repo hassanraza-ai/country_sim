@@ -26,6 +26,7 @@
         <EmbeddedResource Include="../data/balance/extraction-reserves-v1.json" LogicalName="Sovereign.ResourceReserves.V1.json" />
         <EmbeddedResource Include="../data/balance/power-generation-v1.json" LogicalName="Sovereign.Power.V1.json" />
         <EmbeddedResource Include="../data/balance/solar-generation-v1.json" LogicalName="Sovereign.Solar.V1.json" />
+        <EmbeddedResource Include="../data/balance/solar-investment-v1.json" LogicalName="Sovereign.SolarInvestment.V1.json" />
         <EmbeddedResource Include="../data/balance/hydro-generation-v1.json" LogicalName="Sovereign.Hydro.V1.json" />
         <EmbeddedResource Include="../data/balance/wind-lull-v1.json" LogicalName="Sovereign.WindLull.V1.json" />
         <EmbeddedResource Include="../data/balance/utility-response-v1.json" LogicalName="Sovereign.UtilityResponse.V1.json" />
