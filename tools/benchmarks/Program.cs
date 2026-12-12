@@ -116,8 +116,8 @@ static void BenchmarkMonthlyPhases()
 static void BenchmarkIntermediateInputs()
 {
     using var catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "launch-sectors-v1.json")));
-    string[] sectorIds = catalog.RootElement.GetProperty("sectors").EnumerateArray()
-        .Select(sector => sector.GetProperty("id").GetString()!).ToArray();
+    var sectors = catalog.RootElement.GetProperty("sectors").EnumerateArray().ToArray();
+    string[] sectorIds = sectors.Select(sector => sector.GetProperty("id").GetString()!).ToArray();
     if (sectorIds.Length != 20 || sectorIds.Distinct(StringComparer.Ordinal).Count() != 20)
         throw new InvalidDataException("The benchmark needs 20 unique launch sector IDs.");
 
@@ -161,6 +161,10 @@ static void BenchmarkIntermediateInputs()
     Console.WriteLine($"Synthetic intermediate allocation · {countryCount} countries · {sectorIds.Length} sectors · " +
         $"{inputs.Length} input requirements · {bottlenecks} constrained outputs");
     Report("Intermediate supply and production", samples);
+
+    var tradedSectors = sectors.Where(sector => sector.GetProperty("tradability").GetString() != "no")
+        .Select(sector => sector.GetProperty("id").GetString()!).ToHashSet(StringComparer.Ordinal);
+    IntegratedWorldBenchmark.Run(countryCount, months, sectorIds, tradedSectors, inputs);
 }
 
 static void BenchmarkWorldSnapshot()
