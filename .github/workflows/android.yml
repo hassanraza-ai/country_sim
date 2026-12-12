@@ -9,6 +9,7 @@ on:
       - 'data/**'
       - 'tools/android-smoke.sh'
       - 'tools/ci-install-godot.sh'
+      - 'Directory.Build.props'
       - '.github/actions/setup-android-build/**'
       - '.github/workflows/android.yml'
   workflow_call:
